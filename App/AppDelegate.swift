@@ -1,44 +1,45 @@
 import AppKit
+import SwiftUI
 import TimetrackMockData
 
-/// Owns the menu bar status item. An `NSStatusItem` (rather than SwiftUI's `MenuBarExtra`) is used
-/// because the spec needs a tooltip on the icon.
+/// Holds the prototype's mock state and wires the menu bar to the windows.
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    private var statusItem: NSStatusItem?
     private let mockData = MockData.make(now: LaunchOptions.now)
-    private lazy var reportWindow = ReportWindowController(data: mockData)
+    /// When the user stopped tracking in the prototype; `nil` while the mock Time Entry runs.
+    private var stoppedAt: Date? = LaunchOptions.tracking == false ? LaunchOptions.now : nil
+    private var menuBar: MenuBarController?
+    private lazy var reportWindow = ReportWindowController { [unowned self] in data }
+
+    private var data: MockDataSet {
+        stoppedAt.map { mockData.stoppingTracking(at: $0) } ?? mockData
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        item.button?.image = NSImage(systemSymbolName: "timer", accessibilityDescription: String(localized: "Timetrack"))
+        menuBar = MenuBarController(actions: .init(
+            status: { [unowned self] in MenuBarStatus(data: data, now: LaunchOptions.now) },
+            setTracking: { [unowned self] isTracking in stoppedAt = isTracking ? nil : LaunchOptions.now },
+            openReport: { [unowned self] in reportWindow.show() }))
 
-        // Minimal menu; the full menu arrives with #7.
-        let menu = NSMenu()
-        let report = menu.addItem(withTitle: String(localized: "Open Report…"), action: #selector(openReport), keyEquivalent: "r")
-        report.target = self
-        menu.addItem(.separator())
-        menu.addItem(withTitle: String(localized: "Quit Timetrack"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
-        item.menu = menu
-        statusItem = item
-
+        if LaunchOptions.describeMenuBar, let menuBar {
+            print(menuBar.describe())
+            exit(0)
+        }
         if let snapshot = LaunchOptions.snapshot {
             takeSnapshot(window: snapshot.window, path: snapshot.path)
         }
     }
 
     private func takeSnapshot(window name: String, path: String) {
-        let window: NSWindow? = switch name {
-        case "report": reportWindow.show()
+        let view: NSView? = switch name {
+        case "report": reportWindow.show()?.contentView?.superview
+        case "menubar": menuBar?.statusItem.button
+        case "menu-header": DebugSnapshot.host(MenuBarHeader(status: MenuBarStatus(data: data, now: LaunchOptions.now)))
         default: nil
         }
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(1.5))
-            DebugSnapshot.capture(window, to: path)
+            DebugSnapshot.capture(view, to: path)
         }
-    }
-
-    @objc private func openReport() {
-        reportWindow.show()
     }
 }

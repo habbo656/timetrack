@@ -16,6 +16,25 @@ enum LaunchOptions {
         value(after: "--report-period").flatMap(ReportPeriod.init(argument:))
     }
 
+    /// `--tracking on|off` starts the prototype with the mock Time Entry running (default) or stopped.
+    static var tracking: Bool? {
+        switch value(after: "--tracking") {
+        case "on": true
+        case "off": false
+        default: nil
+        }
+    }
+
+    /// `--menu-bar-display icon|duration|total` overrides the mock menu bar display setting.
+    static var menuBarDisplay: MenuBarDisplay? {
+        value(after: "--menu-bar-display").flatMap(MenuBarDisplay.init(rawValue:))
+    }
+
+    /// `--describe-menubar` prints icon, title, tooltip and menu as text and quits.
+    static var describeMenuBar: Bool {
+        ProcessInfo.processInfo.arguments.contains("--describe-menubar")
+    }
+
     /// `--snapshot <window> <png-path>`: render the named window into a PNG and quit.
     static var snapshot: (window: String, path: String)? {
         guard let window = value(after: "--snapshot"), let path = value(after: "--snapshot", offset: 2) else { return nil }

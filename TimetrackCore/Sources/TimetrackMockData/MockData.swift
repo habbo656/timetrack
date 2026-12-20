@@ -70,6 +70,16 @@ public struct MockDataSet: Sendable {
     public var runningTimeEntry: MockTimeEntry? {
         timeEntries.first(where: \.isRunning)
     }
+
+    /// The data set with the running Time Entry ended at `moment` (never before its start);
+    /// unchanged when nothing runs. Backs the prototype's tracking toggle and "Stop Tracking".
+    public func stoppingTracking(at moment: Date) -> MockDataSet {
+        var copy = self
+        if let index = copy.timeEntries.firstIndex(where: \.isRunning) {
+            copy.timeEntries[index].end = max(moment, copy.timeEntries[index].start)
+        }
+        return copy
+    }
 }
 
 public enum MockData {

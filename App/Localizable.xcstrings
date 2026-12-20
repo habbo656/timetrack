@@ -61,6 +61,36 @@
         }
       }
     },
+    "Icon Only": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur Symbol"
+          }
+        }
+      }
+    },
+    "Manage Projects…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projekte verwalten …"
+          }
+        }
+      }
+    },
+    "Menu Bar Shows": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menüleiste zeigt"
+          }
+        }
+      }
+    },
     "Month": {
       "localizations": {
         "de": {
@@ -121,6 +151,26 @@
         }
       }
     },
+    "Not tracking": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Erfassung"
+          }
+        }
+      }
+    },
+    "Open Input Line…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eingabezeile öffnen …"
+          }
+        }
+      }
+    },
     "Open Report…": {
       "localizations": {
         "de": {
@@ -171,6 +221,16 @@
         }
       }
     },
+    "Prototype": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prototyp"
+          }
+        }
+      }
+    },
     "Quit Timetrack": {
       "localizations": {
         "de": {
@@ -191,12 +251,42 @@
         }
       }
     },
+    "Running Duration": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laufende Dauer"
+          }
+        }
+      }
+    },
+    "Settings…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einstellungen …"
+          }
+        }
+      }
+    },
     "Show weekend": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Wochenende anzeigen"
+          }
+        }
+      }
+    },
+    "Stop Tracking": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erfassung stoppen"
           }
         }
       }
@@ -241,12 +331,42 @@
         }
       }
     },
+    "Today's Total": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heutige Summe"
+          }
+        }
+      }
+    },
+    "Today: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heute: %@"
+          }
+        }
+      }
+    },
     "Tracked": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Erfasst"
+          }
+        }
+      }
+    },
+    "Tracking": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erfassung läuft"
           }
         }
       }

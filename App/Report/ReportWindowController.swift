@@ -7,16 +7,17 @@ import TimetrackMockData
 @MainActor
 final class ReportWindowController {
     private var window: NSWindow?
-    private let data: MockDataSet
+    /// Read on every opening, so the window reflects the prototype's current mock state.
+    private let data: () -> MockDataSet
 
-    init(data: MockDataSet) {
+    init(data: @escaping () -> MockDataSet) {
         self.data = data
     }
 
     @discardableResult
     func show() -> NSWindow? {
         // Rebuilt on every opening so the running Time Entry reflects the moment of opening.
-        let model = ReportPrototypeModel(data: data, openedAt: LaunchOptions.now)
+        let model = ReportPrototypeModel(data: data(), openedAt: LaunchOptions.now)
         let content = NSHostingController(rootView: ReportView(model: model))
 
         if let window {
