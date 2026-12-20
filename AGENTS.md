@@ -22,6 +22,8 @@ Homebrew tools (`xcodegen`, `gh`) live in `/opt/homebrew/bin`; add it to `PATH` 
 
 Layout: `App/` is the thin app layer; `TimetrackCore/` is a local Swift package with the `TimetrackCore` library (domain, Phase 2) and the `TimetrackMockData` library (mock data for the Phase 1 UI prototype).
 
+UI language: every user-facing string is localizable through the String Catalog, with English as the source and default language and German as a translation (more languages may follow). Use `LocalizedStringKey`/`String(localized:)`, never plain `String` literals, for text the user sees; add the German translation in the same change.
+
 Gotcha: inside Swift Testing's `#expect`, write predicates as closures (`contains { $0.isEdited }`), not key paths (`contains(where: \.isEdited)`): the macro expansion fails to compile with a spurious "call can throw" error.
 
 ## Knowledge base
