@@ -1,0 +1,20 @@
+// swift-tools-version: 6.2
+import PackageDescription
+
+let package = Package(
+    name: "TimetrackCore",
+    platforms: [.macOS("27.0")],
+    products: [
+        .library(name: "TimetrackCore", targets: ["TimetrackCore"]),
+        .library(name: "TimetrackMockData", targets: ["TimetrackMockData"]),
+    ],
+    targets: [
+        // Domain behaviour (Phase 2). Public API is the primary test seam.
+        .target(name: "TimetrackCore"),
+        .testTarget(name: "TimetrackCoreTests", dependencies: ["TimetrackCore"]),
+
+        // Mock data rendered by the Phase 1 UI prototype.
+        .target(name: "TimetrackMockData"),
+        .testTarget(name: "TimetrackMockDataTests", dependencies: ["TimetrackMockData"]),
+    ]
+)

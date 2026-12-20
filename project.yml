@@ -1,0 +1,42 @@
+name: Timetrack
+options:
+  bundleIdPrefix: de.habbo656
+  deploymentTarget:
+    macOS: "27.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    ARCHS: arm64
+    MACOSX_DEPLOYMENT_TARGET: "27.0"
+packages:
+  TimetrackCore:
+    path: TimetrackCore
+targets:
+  Timetrack:
+    type: application
+    platform: macOS
+    sources:
+      - App
+    dependencies:
+      - package: TimetrackCore
+        product: TimetrackCore
+      - package: TimetrackCore
+        product: TimetrackMockData
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Timetrack
+        CFBundleShortVersionString: "0.1.0"
+        CFBundleVersion: "1"
+        LSUIElement: true
+        LSMinimumSystemVersion: "27.0"
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: de.habbo656.timetrack
+        PRODUCT_NAME: Timetrack
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "-"
+        DEVELOPMENT_TEAM: ""
+        ENABLE_HARDENED_RUNTIME: NO
+        GENERATE_INFOPLIST_FILE: NO

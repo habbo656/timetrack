@@ -10,6 +10,19 @@ Mac app for logging working hours and assigning activities to projects. Core out
 - Build MVP-first: ship the smallest useful version, then extend. Deferred ideas become GitHub issues labelled `needs-triage`.
 - Conversation language is German; all repo documentation is written in English.
 
+## Build, run, test
+
+Homebrew tools (`xcodegen`, `gh`) live in `/opt/homebrew/bin`; add it to `PATH` if the shell lacks it.
+
+- **Generate the Xcode project** (after cloning or editing `project.yml`; the `.xcodeproj` and `App/Info.plist` are generated and not committed): `xcodegen generate`
+- **Build the app:** `xcodebuild -project Timetrack.xcodeproj -scheme Timetrack -configuration Debug -derivedDataPath build build`
+- **Run the app:** `open build/Build/Products/Debug/Timetrack.app` (quit a running instance first: `pkill -x Timetrack`)
+- **Test the core:** `swift test` inside `TimetrackCore/`
+
+Layout: `App/` is the thin app layer; `TimetrackCore/` is a local Swift package with the `TimetrackCore` library (domain, Phase 2) and the `TimetrackMockData` library (mock data for the Phase 1 UI prototype).
+
+Gotcha: inside Swift Testing's `#expect`, write predicates as closures (`contains { $0.isEdited }`), not key paths (`contains(where: \.isEdited)`): the macro expansion fails to compile with a spurious "call can throw" error.
+
 ## Knowledge base
 
 The agent maintains the repo's knowledge base and keeps it current in the same change that alters the facts:

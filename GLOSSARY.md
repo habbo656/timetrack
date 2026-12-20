@@ -30,11 +30,15 @@ The view of tracked time over a period (Day, Week or Month), grouped by Day and,
 _Avoid_: Timesheet, overview, Auswertung
 
 **Timeline**:
-The in-app time grid of a Report's Day or Week, showing each Time Entry as a block that can be moved, resized or created directly.
+The in-app time grid of a Report's Day or Week, showing each Time Entry as a block.
 _Avoid_: Calendar (reserved for macOS Calendar events), schedule
 
 **Calendar**:
 The user's macOS Calendar and its events; outside the app.
+
+**No Project**:
+The group in a Report that collects Activities without a Project; it is treated like a Project there, including its own Project Summary.
+_Avoid_: Unassigned, Other
 
 **Project Summary**:
 Bullet points describing what was done for one Project on one Day, generated from its Activities and editable by the user.

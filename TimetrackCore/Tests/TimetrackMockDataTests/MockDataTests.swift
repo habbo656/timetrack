@@ -1,0 +1,91 @@
+import Foundation
+import Testing
+@testable import TimetrackMockData
+
+/// The mock data must exercise every case the Phase 1 UI renders, whatever moment it is generated at.
+struct MockDataTests {
+    static let calendar = MockData.calendar
+
+    static func date(_ y: Int, _ m: Int, _ d: Int, _ h: Int, _ min: Int) -> Date {
+        calendar.date(from: DateComponents(year: y, month: m, day: d, hour: h, minute: min))!
+    }
+
+    /// Just after midnight (twice), a Wednesday afternoon, Sunday late evening.
+    static let moments = [
+        date(2026, 12, 14, 0, 30),
+        date(2026, 12, 15, 0, 10),
+        date(2026, 12, 16, 15, 0),
+        date(2026, 12, 20, 23, 0),
+    ]
+
+    @Test(arguments: moments)
+    func hasSeveralProjectsWithDistinctColoursOneArchived(now: Date) {
+        let data = MockData.make(now: now)
+        #expect(data.projects.count >= 3)
+        #expect(Set(data.projects.map(\.colorHex)).count == data.projects.count)
+        #expect(data.projects.filter { $0.isArchived }.count == 1)
+    }
+
+    @Test(arguments: moments)
+    func hasActivitiesWithAndWithoutProject(now: Date) {
+        let data = MockData.make(now: now)
+        #expect(data.activities.contains { $0.projectID == nil })
+        #expect(data.activities.contains { $0.projectID != nil })
+        #expect(data.activities.allSatisfy { $0.projectID == nil || data.project($0.projectID) != nil })
+    }
+
+    @Test(arguments: moments)
+    func timeEntriesCoverAFullWeek(now: Date) {
+        let data = MockData.make(now: now)
+        let days = Set(data.timeEntries.map { Self.calendar.startOfDay(for: $0.start) })
+        let span = Self.calendar.dateComponents([.day], from: days.min()!, to: days.max()!).day!
+        #expect(span >= 6)
+        #expect(data.timeEntries.allSatisfy { data.activity($0.activityID) != nil })
+    }
+
+    @Test(arguments: moments)
+    func oneTimeEntryCrossesMidnight(now: Date) {
+        let data = MockData.make(now: now)
+        let crossing = data.timeEntries.filter { entry in
+            guard let end = entry.end else { return false }
+            return !Self.calendar.isDate(entry.start, inSameDayAs: end)
+        }
+        #expect(crossing.count == 1)
+    }
+
+    @Test(arguments: moments)
+    func exactlyOneTimeEntryRunsAndEndsAreAfterStarts(now: Date) {
+        let data = MockData.make(now: now)
+        #expect(data.timeEntries.filter { $0.isRunning }.count == 1)
+        #expect(data.runningTimeEntry!.start < now)
+        #expect(Self.calendar.isDate(data.runningTimeEntry!.start, inSameDayAs: now))
+        #expect(data.timeEntries.allSatisfy { entry in entry.end.map { $0 > entry.start } ?? true })
+    }
+
+    @Test(arguments: moments)
+    func timeEntriesNeverOverlap(now: Date) {
+        let data = MockData.make(now: now)
+        let sorted = data.timeEntries.sorted { $0.start < $1.start }
+        for (a, b) in zip(sorted, sorted.dropFirst()) {
+            #expect((a.end ?? now) <= b.start, "\(a) overlaps \(b)")
+        }
+    }
+
+    @Test(arguments: moments)
+    func projectSummariesIncludeEditedAndOutdated(now: Date) {
+        let data = MockData.make(now: now)
+        #expect(data.projectSummaries.contains { $0.isEdited })
+        #expect(data.projectSummaries.contains { $0.isOutdated })
+        #expect(data.projectSummaries.contains { $0.projectID == nil })
+    }
+
+    @Test(arguments: moments)
+    func hasTargetHoursAndADayOffWithoutTimeEntries(now: Date) {
+        let data = MockData.make(now: now)
+        #expect(data.targetMinutes.count == 7)
+        #expect(data.targetMinutes[.monday] == 480)
+        #expect(data.targetMinutes[.sunday] == 0)
+        let dayOff = data.daysOff.first!
+        #expect(!data.timeEntries.contains { Self.calendar.isDate($0.start, inSameDayAs: dayOff) })
+    }
+}
