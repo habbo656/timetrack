@@ -1,0 +1,58 @@
+# timetrack
+
+A personal Mac app for logging working hours, assigning them to projects, and producing a daily summary per project.
+
+## Language
+
+**Project**:
+Something the user works for, maintained as a list in the app; the unit the daily summary groups by.
+_Avoid_: Client, customer, category
+
+**Activity**:
+A description of work, optionally assigned to one Project. The same description with the same Project is the same Activity, however often it is started.
+_Avoid_: Task, job, Tätigkeit
+
+**Time Entry**:
+One continuous interval of tracked time belonging to exactly one Activity. Every start of tracking creates a new Time Entry; at most one Time Entry is running at any moment.
+_Avoid_: Session, log, record
+
+**Away Time**:
+The interval between tracking stopping automatically (inactivity, screen lock, sleep, shutdown or crash) and the user's return. On return the user assigns it to the last Activity, a new Activity or a chosen Activity, or discards it.
+_Avoid_: Idle time, break, pause
+
+**Day**:
+A calendar day in local time. A Time Entry spanning midnight counts towards both Days, split at midnight.
+
+## Reporting
+
+**Report**:
+The view of tracked time over a period (Day, Week or Month), grouped by Day and, within each Day, by Project.
+_Avoid_: Timesheet, overview, Auswertung
+
+**Timeline**:
+The in-app time grid of a Report's Day or Week, showing each Time Entry as a block that can be moved, resized or created directly.
+_Avoid_: Calendar (reserved for macOS Calendar events), schedule
+
+**Calendar**:
+The user's macOS Calendar and its events; outside the app.
+
+**Project Summary**:
+Bullet points describing what was done for one Project on one Day, generated from its Activities and editable by the user.
+_Avoid_: Description, notes, Zusammenfassung
+
+**Summary Prompt**:
+The user-editable instruction that tells the language model how to write Project Summaries.
+
+## Working hours
+
+**Target Hours**:
+The working time the user intends to work on a Day, set per weekday.
+_Avoid_: Soll, quota, expected hours
+
+**Day Off**:
+A Day marked as vacation, holiday or sick leave; its Target Hours are zero.
+_Avoid_: Absence, leave
+
+**Overtime Balance**:
+The running sum of tracked time minus Target Hours over all Days since a user-chosen start date.
+_Avoid_: Flextime, Gleitzeit, Überstundenkonto

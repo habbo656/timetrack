@@ -5,6 +5,8 @@ Mac app for logging working hours and assigning activities to projects. Core out
 ## Working with the user
 
 - Resolve ambiguity by asking the user. Every product, tech-stack and design decision is theirs; record the answer (see Knowledge base) so it is asked once.
+- When a requirement inflates complexity disproportionately, tell the user and propose simpler alternatives; the user decides.
+- Build MVP-first: ship the smallest useful version, then extend. Deferred ideas live in `.scratch/ideas/`.
 - Conversation language is German; all repo documentation is written in English.
 
 ## Knowledge base
