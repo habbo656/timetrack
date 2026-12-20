@@ -1,0 +1,146 @@
+import SwiftUI
+import TimetrackMockData
+
+/// View-only time grid for a Day or Week (editing arrives in #12, drag & drop is deferred to #2).
+struct ReportTimeline: View {
+    let model: ReportPrototypeModel
+    let days: [Date]
+
+    private let hourHeight: CGFloat = 44
+    private let gutterWidth: CGFloat = 48
+    @State private var scrollPosition = ScrollPosition(y: 0)
+
+    var body: some View {
+        VStack(spacing: 0) {
+            header
+            Divider()
+            ScrollView(.vertical) {
+                HStack(alignment: .top, spacing: 0) {
+                    hourGutter
+                    ForEach(days, id: \.self) { day in
+                        dayColumn(day)
+                        if day != days.last { Divider() }
+                    }
+                }
+                .frame(height: hourHeight * 24)
+            }
+            .scrollPosition($scrollPosition)
+            .task {
+                // Scrolling in onAppear is ignored before the first layout pass.
+                try? await Task.sleep(for: .milliseconds(50))
+                scrollToCurrentTime()
+            }
+            .onChange(of: days) { scrollToCurrentTime() }
+        }
+    }
+
+    private var header: some View {
+        HStack(spacing: 0) {
+            Color.clear.frame(width: gutterWidth, height: 1)
+            ForEach(days, id: \.self) { day in
+                let isToday = model.calendar.isDate(day, inSameDayAs: model.openedAt)
+                VStack(spacing: 2) {
+                    Text(day.formatted(.dateTime.weekday(.abbreviated)))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Text(day.formatted(.dateTime.day()))
+                        .font(.title3.weight(isToday ? .bold : .regular))
+                        .foregroundStyle(isToday ? Color.accentColor : .primary)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 6)
+            }
+        }
+    }
+
+    private var hourGutter: some View {
+        VStack(spacing: 0) {
+            ForEach(0..<24, id: \.self) { hour in
+                Text(String(format: "%02d:00", hour))
+                    .font(.caption2.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    .padding(.trailing, 6)
+                    .offset(y: hour == 0 ? 0 : -6)
+                    .frame(width: gutterWidth, height: hourHeight, alignment: .topTrailing)
+            }
+        }
+        .frame(width: gutterWidth)
+    }
+
+    private func dayColumn(_ day: Date) -> some View {
+        let dayStart = model.calendar.startOfDay(for: day)
+        return ZStack(alignment: .topLeading) {
+            // Hour lines
+            VStack(spacing: 0) {
+                ForEach(0..<24, id: \.self) { _ in
+                    Rectangle().fill(.quaternary).frame(height: 0.5)
+                    Spacer(minLength: 0).frame(height: hourHeight - 0.5)
+                }
+            }
+            if model.data.daysOff.contains(dayStart) {
+                Rectangle().fill(.quaternary.opacity(0.4))
+                    .overlay(alignment: .top) {
+                        Text("Day Off").font(.caption).foregroundStyle(.secondary).padding(.top, 8)
+                    }
+            }
+            GeometryReader { geometry in
+                ForEach(model.segments(on: dayStart)) { segment in
+                    TimelineBlock(segment: segment)
+                        .frame(width: geometry.size.width - 4, height: max(height(for: segment), 16))
+                        .offset(x: 2, y: offset(of: segment.start, from: dayStart))
+                }
+                if model.calendar.isDate(day, inSameDayAs: model.openedAt) {
+                    Rectangle().fill(.red).frame(height: 1.5)
+                        .offset(y: offset(of: model.openedAt, from: dayStart))
+                }
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func offset(of date: Date, from dayStart: Date) -> CGFloat {
+        CGFloat(date.timeIntervalSince(dayStart) / 3600) * hourHeight
+    }
+
+    private func height(for segment: EntrySegment) -> CGFloat {
+        CGFloat(segment.end.timeIntervalSince(segment.start) / 3600) * hourHeight
+    }
+
+    /// Opens with the current time in view, two hours of context above it.
+    private func scrollToCurrentTime() {
+        let hour = model.calendar.component(.hour, from: model.openedAt)
+        scrollPosition.scrollTo(y: CGFloat(max(hour - 2, 0)) * hourHeight)
+    }
+}
+
+private struct TimelineBlock: View {
+    let segment: EntrySegment
+
+    var body: some View {
+        let color = Color.project(segment.project)
+        VStack(alignment: .leading, spacing: 1) {
+            HStack(spacing: 4) {
+                if segment.isRunning {
+                    Image(systemName: "record.circle")
+                }
+                Text(segment.activity.description).fontWeight(.medium).lineLimit(2)
+            }
+            Text(segment.timeRange)
+                .opacity(0.85)
+        }
+        .font(.caption)
+        .foregroundStyle(.white)
+        .padding(.horizontal, 5)
+        .padding(.vertical, 3)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(color.opacity(segment.isRunning ? 1 : 0.8), in: RoundedRectangle(cornerRadius: 5))
+        .overlay {
+            if segment.isRunning {
+                RoundedRectangle(cornerRadius: 5)
+                    .strokeBorder(.white, style: StrokeStyle(lineWidth: 2, dash: [4, 3]))
+            }
+        }
+        .clipped()
+        .help("\(segment.activity.description)\n\(segment.project?.name ?? "No Project") · \(Format.duration(minutes: segment.minutes))")
+    }
+}

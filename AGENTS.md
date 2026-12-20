@@ -18,6 +18,7 @@ Homebrew tools (`xcodegen`, `gh`) live in `/opt/homebrew/bin`; add it to `PATH` 
 - **Build the app:** `xcodebuild -project Timetrack.xcodeproj -scheme Timetrack -configuration Debug -derivedDataPath build build`
 - **Run the app:** `open build/Build/Products/Debug/Timetrack.app` (quit a running instance first: `pkill -x Timetrack`)
 - **Test the core:** `swift test` inside `TimetrackCore/`
+- **See the UI** (the agent has no screen-recording permission): `timeout 20 build/Build/Products/Debug/Timetrack.app/Contents/MacOS/Timetrack --now 2026-12-17T15:20:00 --snapshot report <png>` renders a window into a PNG from inside the app and quits. `--now` pins the clock for reproducible mock data; `--report-period day|week|month` picks the Report period. Add new window names to `AppDelegate.takeSnapshot` as UI tickets add windows. After adding source files, re-run `xcodegen generate` or the build misses them.
 
 Layout: `App/` is the thin app layer; `TimetrackCore/` is a local Swift package with the `TimetrackCore` library (domain, Phase 2) and the `TimetrackMockData` library (mock data for the Phase 1 UI prototype).
 

@@ -217,7 +217,7 @@ private struct Builder {
     }
 
     /// One Project Summary per Project and Day for Days before today (today is left unsummarized).
-    /// The first one is marked edited, the second outdated.
+    /// The last one is marked edited, the one before it outdated.
     func summaries(before today: Date) -> [MockProjectSummary] {
         var groups: [Date: [MockProject.ID?: [String]]] = [:]
         for entry in timeEntries where !entry.isRunning {
@@ -238,11 +238,12 @@ private struct Builder {
                     isEdited: false, isOutdated: false))
             }
         }
-        if result.count > 0 {
-            result[0].isEdited = true
-            result[0].bullets.append("Aligned next steps with the team")
+        // On the most recent summarized Days, so the default Week usually shows both markers.
+        if let last = result.indices.last {
+            result[last].isEdited = true
+            result[last].bullets.append("Aligned next steps with the team")
         }
-        if result.count > 1 { result[1].isOutdated = true }
+        if result.count > 1 { result[result.count - 2].isOutdated = true }
         return result
     }
 }
