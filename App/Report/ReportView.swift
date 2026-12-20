@@ -44,7 +44,7 @@ struct ReportView: View {
     private var toolbar: some View {
         HStack(spacing: 12) {
             Picker("Period", selection: $period) {
-                ForEach(ReportPeriod.allCases) { Text($0.rawValue).tag($0) }
+                ForEach(ReportPeriod.allCases) { Text($0.title).tag($0) }
             }
             .pickerStyle(.segmented)
             .labelsHidden()
@@ -81,7 +81,9 @@ struct ReportView: View {
             let interval = calendar.dateInterval(of: .weekOfYear, for: anchor)!
             let last = calendar.date(byAdding: .day, value: 6, to: interval.start)!
             let week = calendar.component(.weekOfYear, from: anchor)
-            return "Week \(week) · \(interval.start.formatted(.dateTime.day().month(.abbreviated))) – \(last.formatted(.dateTime.day().month(.abbreviated).year()))"
+            let first = interval.start.formatted(.dateTime.day().month(.abbreviated))
+            let lastDay = last.formatted(.dateTime.day().month(.abbreviated).year())
+            return String(localized: "Week \(week) · \(first) – \(lastDay)", comment: "Report title: week number and date range")
         case .month:
             return anchor.formatted(.dateTime.month(.wide).year())
         }

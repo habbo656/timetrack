@@ -25,6 +25,11 @@ enum Format {
         return "\(sign)\(value / 60):" + String(format: "%02d", value % 60)
     }
 
+    /// The Project's name, or "No Project" for Activities without one.
+    static func projectName(_ project: MockProject?) -> String {
+        project?.name ?? String(localized: "No Project", comment: "Group of Activities without a Project")
+    }
+
     static func time(_ date: Date) -> String {
         date.formatted(date: .omitted, time: .shortened)
     }

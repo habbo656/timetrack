@@ -23,7 +23,7 @@ final class ReportWindowController {
             window.contentViewController = content
         } else {
             let window = NSWindow(contentViewController: content)
-            window.title = "Report"
+            window.title = String(localized: "Report", comment: "Report window title")
             window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
             window.setContentSize(NSSize(width: 1200, height: 760))
             window.isReleasedWhenClosed = false

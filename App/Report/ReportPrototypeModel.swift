@@ -6,11 +6,20 @@ import TimetrackMockData
 
 /// The kind of period a Report shows.
 enum ReportPeriod: String, CaseIterable, Identifiable {
-    case day = "Day", week = "Week", month = "Month"
+    case day, week, month
     var id: Self { self }
 
+    /// Shown in the Report's period picker.
+    var title: LocalizedStringResource {
+        switch self {
+        case .day: LocalizedStringResource("Day", comment: "Report period")
+        case .week: LocalizedStringResource("Week", comment: "Report period")
+        case .month: LocalizedStringResource("Month", comment: "Report period")
+        }
+    }
+
     init?(argument: String) {
-        self.init(rawValue: argument.capitalized)
+        self.init(rawValue: argument.lowercased())
     }
 }
 
@@ -27,7 +36,10 @@ struct EntrySegment: Identifiable {
     var isRunning: Bool { entry.isRunning }
 
     /// "09:15–12:00", or "14:40–now" while running.
-    var timeRange: String { "\(Format.time(start))–\(isRunning ? "now" : Format.time(end))" }
+    var timeRange: String {
+        let end = isRunning ? String(localized: "now", comment: "End of a running Time Entry, as in 14:40–now") : Format.time(end)
+        return "\(Format.time(start))–\(end)"
+    }
 }
 
 struct ActivityGroup: Identifiable {

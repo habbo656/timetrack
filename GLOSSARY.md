@@ -60,3 +60,18 @@ _Avoid_: Absence, leave
 **Overtime Balance**:
 The running sum of tracked time minus Target Hours over all Days since a user-chosen start date.
 _Avoid_: Flextime, Gleitzeit, Überstundenkonto
+
+## German UI terms
+
+The UI's German translation (String Catalog `App/Localizable.xcstrings`) uses these words for the terms above. They apply only to German UI text; code, docs and the _Avoid_ lists above stay English.
+
+| Term | German UI |
+|---|---|
+| Report | Bericht |
+| Project | Projekt |
+| No Project | Ohne Projekt |
+| Project Summary | Projektzusammenfassung |
+| Day / Week / Month | Tag / Woche / Monat (Week title: "KW 51 · …") |
+| Tracked / Target / Difference | Erfasst / Soll / Differenz |
+| Overtime Balance | Überstundensaldo |
+| Day Off | Freier Tag |

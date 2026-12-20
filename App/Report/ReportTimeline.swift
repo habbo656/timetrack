@@ -56,7 +56,7 @@ struct ReportTimeline: View {
     private var hourGutter: some View {
         VStack(spacing: 0) {
             ForEach(0..<24, id: \.self) { hour in
-                Text(String(format: "%02d:00", hour))
+                Text(verbatim: String(format: "%02d:00", hour))
                     .font(.caption2.monospacedDigit())
                     .foregroundStyle(.secondary)
                     .padding(.trailing, 6)
@@ -141,6 +141,10 @@ private struct TimelineBlock: View {
             }
         }
         .clipped()
-        .help("\(segment.activity.description)\n\(segment.project?.name ?? "No Project") · \(Format.duration(minutes: segment.minutes))")
+        .help(tooltip)
+    }
+
+    private var tooltip: String {
+        "\(segment.activity.description)\n\(Format.projectName(segment.project)) · \(Format.duration(minutes: segment.minutes))"
     }
 }

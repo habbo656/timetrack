@@ -11,14 +11,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        item.button?.image = NSImage(systemSymbolName: "timer", accessibilityDescription: "Timetrack")
+        item.button?.image = NSImage(systemSymbolName: "timer", accessibilityDescription: String(localized: "Timetrack"))
 
         // Minimal menu; the full menu arrives with #7.
         let menu = NSMenu()
-        let report = menu.addItem(withTitle: "Open Report…", action: #selector(openReport), keyEquivalent: "r")
+        let report = menu.addItem(withTitle: String(localized: "Open Report…"), action: #selector(openReport), keyEquivalent: "r")
         report.target = self
         menu.addItem(.separator())
-        menu.addItem(withTitle: "Quit Timetrack", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        menu.addItem(withTitle: String(localized: "Quit Timetrack"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         item.menu = menu
         statusItem = item
 

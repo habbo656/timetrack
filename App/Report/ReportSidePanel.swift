@@ -51,14 +51,14 @@ struct ReportSidePanel: View {
 }
 
 private struct Figure: View {
-    let label: String
+    let label: LocalizedStringKey
     let value: String
     var tint: Color = .primary
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(label).font(.caption).foregroundStyle(.secondary)
-            Text(value).font(.title3.monospacedDigit().weight(.semibold)).foregroundStyle(tint)
+            Text(verbatim: value).font(.title3.monospacedDigit().weight(.semibold)).foregroundStyle(tint)
         }
     }
 }
@@ -75,7 +75,7 @@ private struct DaySection: View {
                     Badge(text: "Day Off", color: .secondary)
                 }
                 Spacer()
-                Text("\(Format.duration(minutes: day.trackedMinutes)) / \(Format.duration(minutes: day.targetMinutes))")
+                Text(verbatim: "\(Format.duration(minutes: day.trackedMinutes)) / \(Format.duration(minutes: day.targetMinutes))")
                     .font(.subheadline.monospacedDigit())
                     .foregroundStyle(.secondary)
             }
@@ -96,7 +96,7 @@ private struct ProjectCard: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Circle().fill(Color.project(group.project)).frame(width: 9, height: 9)
-                Text(group.project?.name ?? "No Project").fontWeight(.semibold)
+                Text(Format.projectName(group.project)).fontWeight(.semibold)
                 Spacer()
                 Text(Format.duration(minutes: group.roundedMinutes))
                     .font(.body.monospacedDigit().weight(.semibold))
@@ -122,7 +122,7 @@ private struct ProjectCard: View {
                 }
                 ForEach(summary.bullets, id: \.self) { bullet in
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text("•")
+                        Text(verbatim: "•")
                         Text(bullet)
                     }
                     .font(.callout)
@@ -163,7 +163,7 @@ private struct ActivityRow: View {
 }
 
 private struct Badge: View {
-    let text: String
+    let text: LocalizedStringKey
     let color: Color
 
     var body: some View {
