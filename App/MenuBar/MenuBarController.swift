@@ -1,4 +1,5 @@
 import AppKit
+import KeyboardShortcuts
 import SwiftUI
 
 /// Owns the menu bar status item. An `NSStatusItem` (rather than SwiftUI's `MenuBarExtra`) is used
@@ -9,6 +10,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     struct Actions {
         var status: () -> MenuBarStatus
         var setTracking: (Bool) -> Void
+        var openInputLine: () -> Void
         var openReport: () -> Void
     }
 
@@ -75,10 +77,12 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         let stop = item(String(localized: "Stop Tracking"), #selector(stopTracking), key: ".")
         if !status.isTracking { stop.action = nil } // disabled while idle
         menu.addItem(stop)
-        // No function in the prototype: input line #8, Projects and Settings #13.
-        menu.addItem(item(String(localized: "Open Input Line…"), #selector(noFunctionYet)))
+        let inputLine = item(String(localized: "Open Input Line…"), #selector(openInputLine))
+        inputLine.setShortcut(for: .openInputLine)
+        menu.addItem(inputLine)
         menu.addItem(item(String(localized: "Open Report…"), #selector(openReport), key: "r"))
         menu.addItem(.separator())
+        // No function in the prototype: Projects and Settings #13.
         menu.addItem(item(String(localized: "Manage Projects…"), #selector(noFunctionYet)))
         menu.addItem(item(String(localized: "Settings…"), #selector(noFunctionYet), key: ","))
         menu.addItem(.separator())
@@ -128,6 +132,10 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         refresh()
     }
 
+    @objc private func openInputLine() {
+        actions.openInputLine()
+    }
+
     @objc private func openReport() {
         actions.openReport()
     }
@@ -152,12 +160,20 @@ final class MenuBarController: NSObject, NSMenuDelegate {
                 if item.view != nil { lines.append("\(indent)[header]"); continue }
                 let mark = item.state == .on ? "✓ " : ""
                 let flags = [item.action == nil && item.submenu == nil && !item.isSectionHeader ? "disabled" : nil,
-                             item.keyEquivalent.isEmpty ? nil : "⌘\(item.keyEquivalent)"].compactMap { $0 }
+                             item.keyEquivalent.isEmpty ? nil : Self.shortcut(item)].compactMap { $0 }
                 lines.append("\(indent)\(mark)\(item.title)\(flags.isEmpty ? "" : " (\(flags.joined(separator: ", ")))")")
                 if let submenu = item.submenu { walk(submenu, indent: indent + "  ") }
             }
         }
         walk(menu, indent: "  ")
         return lines.joined(separator: "\n")
+    }
+
+    /// "⌘R", "⌃⌥Space".
+    private static func shortcut(_ item: NSMenuItem) -> String {
+        let flags = item.keyEquivalentModifierMask
+        let symbols: [(NSEvent.ModifierFlags, String)] = [(.control, "⌃"), (.option, "⌥"), (.shift, "⇧"), (.command, "⌘")]
+        let key = item.keyEquivalent == " " ? "Space" : item.keyEquivalent.uppercased()
+        return symbols.filter { flags.contains($0.0) }.map(\.1).joined() + key
     }
 }

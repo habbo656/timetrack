@@ -15,6 +15,9 @@ settings:
 packages:
   TimetrackCore:
     path: TimetrackCore
+  KeyboardShortcuts:
+    url: https://github.com/sindresorhus/KeyboardShortcuts
+    from: 2.4.0
 targets:
   Timetrack:
     type: application
@@ -26,6 +29,7 @@ targets:
         product: TimetrackCore
       - package: TimetrackCore
         product: TimetrackMockData
+      - package: KeyboardShortcuts
     info:
       path: App/Info.plist
       properties:

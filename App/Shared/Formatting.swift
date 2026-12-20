@@ -25,9 +25,10 @@ enum Format {
         return "\(sign)\(value / 60):" + String(format: "%02d", value % 60)
     }
 
-    /// The Project's name, or "No Project" for Activities without one.
+    /// "Acme · Acme Portal" (name plus description, when it has one), or "No Project" for Activities without one.
     static func projectName(_ project: MockProject?) -> String {
-        project?.name ?? String(localized: "No Project", comment: "Group of Activities without a Project")
+        guard let project else { return String(localized: "No Project", comment: "Group of Activities without a Project") }
+        return [project.name, project.description].compactMap { $0 }.joined(separator: " · ")
     }
 
     static func time(_ date: Date) -> String {

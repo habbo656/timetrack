@@ -56,7 +56,7 @@ struct MenuBarStatus {
         guard let running else {
             return "\(String(localized: "Not tracking"))\n\(todayLine)"
         }
-        return "\(running.activity)\n\(Format.projectName(running.project)) · \(Format.duration(minutes: running.minutes))\n\(todayLine)"
+        return "\(running.activity)\n\(Format.projectName(running.project)) (\(Format.duration(minutes: running.minutes)))\n\(todayLine)"
     }
 
     /// Text next to the icon; empty for icon only, and for the running duration while idle.

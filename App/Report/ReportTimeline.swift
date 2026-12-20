@@ -145,6 +145,6 @@ private struct TimelineBlock: View {
     }
 
     private var tooltip: String {
-        "\(segment.activity.description)\n\(Format.projectName(segment.project)) · \(Format.duration(minutes: segment.minutes))"
+        "\(segment.activity.description)\n\(Format.projectName(segment.project)) (\(Format.duration(minutes: segment.minutes)))"
     }
 }

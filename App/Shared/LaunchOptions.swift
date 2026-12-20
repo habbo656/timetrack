@@ -30,6 +30,11 @@ enum LaunchOptions {
         value(after: "--menu-bar-display").flatMap(MenuBarDisplay.init(rawValue:))
     }
 
+    /// `--input-text "Fix @ac"` pre-fills the input line, for the `input-line` snapshot.
+    static var inputText: String {
+        value(after: "--input-text") ?? ""
+    }
+
     /// `--describe-menubar` prints icon, title, tooltip and menu as text and quits.
     static var describeMenuBar: Bool {
         ProcessInfo.processInfo.arguments.contains("--describe-menubar")

@@ -5,7 +5,7 @@ A personal Mac app for logging working hours, assigning them to projects, and pr
 ## Language
 
 **Project**:
-Something the user works for, maintained as a list in the app; the unit the daily summary groups by.
+Something the user works for, maintained as a list in the app; the unit the daily summary groups by. Its name is a single word, written as `@Name` in the input line; an optional description gives a longer designation shown next to the name.
 _Avoid_: Client, customer, category
 
 **Activity**:
@@ -15,6 +15,10 @@ _Avoid_: Task, job, Tätigkeit
 **Time Entry**:
 One continuous interval of tracked time belonging to exactly one Activity. Every start of tracking creates a new Time Entry; at most one Time Entry is running at any moment.
 _Avoid_: Session, log, record
+
+**Input Line**:
+The Spotlight-like field, opened by a global shortcut, where the user types an Activity with an optional `@Name` to start tracking it, or `stop` to stop.
+_Avoid_: Quick entry, command bar, search field
 
 **Away Time**:
 The interval between tracking stopping automatically (inactivity, screen lock, sleep, shutdown or crash) and the user's return. On return the user assigns it to the last Activity, a new Activity or a chosen Activity, or discards it.
@@ -69,6 +73,8 @@ The UI's German translation (String Catalog `App/Localizable.xcstrings`) uses th
 |---|---|
 | Report | Bericht |
 | Project | Projekt |
+| Activity | Aktivität |
+| Input Line | Eingabezeile |
 | No Project | Ohne Projekt |
 | Project Summary | Projektzusammenfassung |
 | Day / Week / Month | Tag / Woche / Monat (Week title: "KW 51 · …") |

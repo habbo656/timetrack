@@ -5,7 +5,10 @@ import Foundation
 
 public struct MockProject: Identifiable, Hashable, Sendable {
     public let id: UUID
+    /// A single word, written as `@Name` in the input line.
     public var name: String
+    /// Optional longer designation, shown next to the name; never used for `@Name`.
+    public var description: String?
     /// sRGB hex, e.g. "#3B82F6".
     public var colorHex: String
     public var isArchived: Bool
@@ -71,12 +74,20 @@ public struct MockDataSet: Sendable {
         timeEntries.first(where: \.isRunning)
     }
 
-    /// The data set with the running Time Entry ended at `moment` (never before its start);
-    /// unchanged when nothing runs. Backs the prototype's tracking toggle and "Stop Tracking".
+    /// The data set with the running Time Entry ended at `moment`; unchanged when nothing runs.
+    /// A Time Entry that would end at or before its start is discarded, and its Activity with it
+    /// once it has no Time Entries left. Backs "Stop Tracking" and starting from the input line.
     public func stoppingTracking(at moment: Date) -> MockDataSet {
         var copy = self
-        if let index = copy.timeEntries.firstIndex(where: \.isRunning) {
-            copy.timeEntries[index].end = max(moment, copy.timeEntries[index].start)
+        guard let index = copy.timeEntries.firstIndex(where: \.isRunning) else { return copy }
+        let entry = copy.timeEntries[index]
+        if moment > entry.start {
+            copy.timeEntries[index].end = moment
+        } else {
+            copy.timeEntries.remove(at: index)
+            if !copy.timeEntries.contains(where: { $0.activityID == entry.activityID }) {
+                copy.activities.removeAll { $0.id == entry.activityID }
+            }
         }
         return copy
     }
@@ -104,10 +115,10 @@ private struct Builder {
     let calendar: Calendar
 
     // Projects
-    let acme = MockProject(id: UUID(), name: "Acme Portal", colorHex: "#3B82F6", isArchived: false)
-    let internalProject = MockProject(id: UUID(), name: "Internal", colorHex: "#10B981", isArchived: false)
-    let website = MockProject(id: UUID(), name: "Website Relaunch", colorHex: "#F59E0B", isArchived: false)
-    let legacy = MockProject(id: UUID(), name: "Legacy Migration", colorHex: "#8B5CF6", isArchived: true)
+    let acme = MockProject(id: UUID(), name: "Acme", description: "Acme Portal", colorHex: "#3B82F6", isArchived: false)
+    let internalProject = MockProject(id: UUID(), name: "Internal", description: nil, colorHex: "#10B981", isArchived: false)
+    let website = MockProject(id: UUID(), name: "Website", description: "Website Relaunch", colorHex: "#F59E0B", isArchived: false)
+    let legacy = MockProject(id: UUID(), name: "Legacy", description: "Legacy Migration", colorHex: "#8B5CF6", isArchived: true)
 
     var activities: [MockActivity] = []
     var timeEntries: [MockTimeEntry] = []
