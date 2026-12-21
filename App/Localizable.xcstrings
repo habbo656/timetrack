@@ -51,6 +51,16 @@
         }
       }
     },
+    "Allow Timetrack under Login Items in System Settings to launch it at login.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erlaube Timetrack unter „Anmeldeobjekte“ in den Systemeinstellungen, damit es bei der Anmeldung startet."
+          }
+        }
+      }
+    },
     "Another Project already has this name.": {
       "localizations": {
         "de": {
@@ -687,6 +697,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Eingabezeile öffnen …"
+          }
+        }
+      }
+    },
+    "Open Login Items": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anmeldeobjekte öffnen"
           }
         }
       }

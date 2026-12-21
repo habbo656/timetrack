@@ -25,6 +25,8 @@ public enum AwayTimeAssignment: Equatable {
 /// Why tracking stopped automatically.
 enum AwayCause {
     case inactivity, lock, sleep
+    /// The app was not running: crash, shutdown, restart or quit with a running Time Entry (AppLaunch.swift).
+    case appNotRunning
 }
 
 /// Tracking stopped automatically and the user has not answered yet.
@@ -41,7 +43,8 @@ struct AwayState {
 
 /// Away Time (spec #5, stories 17–23): system events end the running Time Entry when the user leaves; on return,
 /// short Away Time after a lock or sleep extends it, any other becomes pending Away Time to resolve.
-/// Not persisted: a quit while away loses only the question (crash and shutdown recovery: #19).
+/// Not persisted: a quit while away loses only the question; a quit while tracking is recovered at the next
+/// launch (AppLaunch.swift).
 extension ProjectBook {
     /// Away Time awaiting the user's answer: set once the user is back.
     public var pendingAwayTime: AwayTime? {

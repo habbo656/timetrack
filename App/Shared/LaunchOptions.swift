@@ -47,6 +47,10 @@ enum LaunchOptions {
         value(after: "--away-choice").flatMap(AwayTimeModel.Choice.init(rawValue:))
     }
 
+    /// `--away-cause lock|crash` makes the `away-time` snapshot follow a screen lock (default) or a crash:
+    /// the app's last heartbeat 25 minutes ago and a launch now.
+    static var awayCause: String? { value(after: "--away-cause") }
+
     /// `--report-editor edit|running|create|split|activity` opens that editor in the Report,
     /// for the `report-editor` snapshot.
     static var reportEditor: String? { value(after: "--report-editor") }

@@ -39,7 +39,7 @@ public final class ProjectBook {
         } else {
             ModelConfiguration(isStoredInMemoryOnly: true)
         }
-        let container = try ModelContainer(for: Project.self, Activity.self, TimeEntry.self, StoredSettings.self, configurations: configuration)
+        let container = try ModelContainer(for: Project.self, Activity.self, TimeEntry.self, StoredSettings.self, Heartbeat.self, configurations: configuration)
         context = ModelContext(container)
     }
 

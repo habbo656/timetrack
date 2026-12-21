@@ -21,7 +21,7 @@ The Spotlight-like field, opened by a global shortcut, where the user types an A
 _Avoid_: Quick entry, command bar, search field
 
 **Away Time**:
-The interval between tracking stopping automatically (inactivity, screen lock, sleep, shutdown or crash) and the user's return. On return the user assigns it to the last Activity, a new Activity or a chosen Activity, or discards it.
+The interval between tracking stopping automatically (inactivity, screen lock, sleep, shutdown or crash) and the user's return. After a shutdown or crash, tracking counts as stopped at the app's last heartbeat, which it records every minute while it runs, and the user returns at the next launch. On return the user assigns it to the last Activity, a new Activity or a chosen Activity, or discards it.
 _Avoid_: Idle time, break, pause
 
 **Day**:

@@ -21,4 +21,17 @@ struct SettingsTests {
         let reopened = try ProjectBook(url: url)
         #expect(reopened.menuBarDisplay == "total")
     }
+
+    @Test func launchAtLoginIsOnByDefaultAndPersists() throws {
+        let url = URL.temporaryDirectory.appending(path: "SettingsTests-\(UUID().uuidString).store")
+        defer { try? FileManager.default.removeItem(at: url) }
+        do {
+            let book = try ProjectBook(url: url)
+            #expect(book.launchesAtLogin)
+            try book.setLaunchesAtLogin(false)
+        }
+        let reopened = try ProjectBook(url: url)
+        #expect(!reopened.launchesAtLogin)
+    }
 }
+
