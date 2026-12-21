@@ -26,6 +26,17 @@ final class PrototypeStore {
                     NSLog("Timetrack: cannot store the Away Time thresholds: \(error)")
                 }
             }
+            if settings.isReminderOn != oldValue.isReminderOn || settings.reminderDelayMinutes != oldValue.reminderDelayMinutes
+                || settings.reminderIntervalMinutes != oldValue.reminderIntervalMinutes {
+                do {
+                    try projectBook.setReminderOn(settings.isReminderOn)
+                    try projectBook.setReminderDelayMinutes(settings.reminderDelayMinutes)
+                    try projectBook.setReminderIntervalMinutes(settings.reminderIntervalMinutes)
+                } catch {
+                    NSLog("Timetrack: cannot store the reminder settings: \(error)")
+                }
+                if settings.isReminderOn, !oldValue.isReminderOn { onReminderSwitchedOn?() }
+            }
             if settings.launchesAtLogin != oldValue.launchesAtLogin {
                 do {
                     try projectBook.setLaunchesAtLogin(settings.launchesAtLogin)
@@ -50,6 +61,8 @@ final class PrototypeStore {
     private(set) var refreshedAt = LaunchOptions.now
 
     @ObservationIgnored var onChange: (() -> Void)?
+    /// The user switched the no-timer reminder on: the app asks for notification permission.
+    @ObservationIgnored var onReminderSwitchedOn: (() -> Void)?
     /// Asked before the Report edits tracked time; `false` refuses (an Away Time dialog is waiting for its answer).
     @ObservationIgnored var requestEdit: () -> Bool = { true }
 
@@ -62,9 +75,12 @@ final class PrototypeStore {
         data.projects = Self.projects(in: projectBook)
         self.data = data
         settings = MockSettings()
-        // The menu bar display (#16), the Away Time thresholds (#18) and launch at login (#19) are stored with
-        // the data (docs/adr/0001); the other settings are still the prototype's.
+        // The menu bar display (#16), the Away Time thresholds (#18), launch at login (#19) and the reminder (#20)
+        // are stored with the data (docs/adr/0001); the other settings are still the prototype's.
         settings.launchesAtLogin = projectBook.launchesAtLogin
+        settings.isReminderOn = projectBook.isReminderOn
+        settings.reminderDelayMinutes = projectBook.reminderDelayMinutes
+        settings.reminderIntervalMinutes = projectBook.reminderIntervalMinutes
         settings.inactivityMinutes = projectBook.inactivityMinutes
         settings.shortAwayMinutes = projectBook.shortAwayMinutes
         let saved = projectBook.menuBarDisplay.flatMap(MockSettings.MenuBarDisplay.init(rawValue:))

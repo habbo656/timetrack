@@ -24,6 +24,10 @@ _Avoid_: Quick entry, command bar, search field
 The interval between tracking stopping automatically (inactivity, screen lock, sleep, shutdown or crash) and the user's return. After a shutdown or crash, tracking counts as stopped at the app's last heartbeat, which it records every minute while it runs, and the user returns at the next launch. On return the user assigns it to the last Activity, a new Activity or a chosen Activity, or discards it.
 _Avoid_: Idle time, break, pause
 
+**No-timer Reminder**:
+A notification shown when the user has been active for a while (default 10 minutes) with nothing tracking, repeated at an interval (default 30 minutes) while that lasts; its "Start" action opens the Input Line. Inactivity, a screen lock or sleep end the stretch of activity, and a pending Away Time question suppresses it.
+_Avoid_: Nag, alert
+
 **Day**:
 A calendar day in local time. A Time Entry spanning midnight counts towards both Days, split at midnight.
 
@@ -78,6 +82,7 @@ The UI's German translation (String Catalog `App/Localizable.xcstrings`) uses th
 | Input Line | Eingabezeile |
 | Away Time | Abwesenheit |
 | No Project | Ohne Projekt |
+| No-timer Reminder | Erinnerung |
 | Project Summary | Projektzusammenfassung |
 | Day / Week / Month | Tag / Woche / Monat (Week title: "KW 51 · …") |
 | Tracked / Target / Difference | Erfasst / Soll / Differenz |

@@ -2,7 +2,7 @@ import KeyboardShortcuts
 import SwiftUI
 import TimetrackMockData
 
-/// All settings of spec #5 on mock state. Rounding, weekend, menu bar display, Target Hours and Days Off
+/// All settings of spec #5, on mock state unless stored in TimetrackCore (PrototypeStore). Rounding, weekend, menu bar display, Target Hours and Days Off
 /// already show in the prototype; the others only keep their value until the app quits.
 struct SettingsView: View {
     enum Tab: String, CaseIterable {

@@ -671,6 +671,16 @@
         }
       }
     },
+    "Nothing is being tracked": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es wird nichts erfasst"
+          }
+        }
+      }
+    },
     "One bullet point per line": {
       "localizations": {
         "de": {
@@ -1351,6 +1361,16 @@
         }
       }
     },
+    "You are working without a running timer. Start an Activity so the time counts.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du arbeitest ohne laufenden Timer. Starte eine Aktivität, damit die Zeit zählt."
+          }
+        }
+      }
+    },
     "You were away from %@ to %@ (%@).": {
       "localizations": {
         "de": {
@@ -1367,6 +1387,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "jetzt"
+          }
+        }
+      }
+    },
+    "reminder.action.start": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start"
           }
         }
       }
