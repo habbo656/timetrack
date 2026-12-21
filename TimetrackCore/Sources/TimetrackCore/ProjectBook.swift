@@ -22,6 +22,10 @@ public final class ProjectBook {
     /// the system clock itself.
     public var clock: () -> Date
 
+    /// Told when ending the running Time Entry discards it because it ended within the minute it started
+    /// (Tracker.swift), so the app can name the lost Activity to the user.
+    public var onDiscard: ((DiscardedTimeEntry) -> Void)?
+
     /// Opens the store at `url`, or an in-memory store when `inMemory` (tests, snapshots).
     public init(inMemory: Bool = false, url: URL? = nil, clock: @escaping () -> Date = { .now }) throws {
         self.clock = clock

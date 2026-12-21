@@ -19,6 +19,18 @@ public enum InputLineRejection: Error, Equatable, Sendable {
     case missingDescription
 }
 
+/// A Time Entry discarded because it ended within the minute it started; its Activity's description and
+/// Project name, taken before the deletion.
+public struct DiscardedTimeEntry: Equatable, Sendable {
+    public let activityDescription: String
+    public let projectName: String?
+
+    public init(activityDescription: String, projectName: String?) {
+        self.activityDescription = activityDescription
+        self.projectName = projectName
+    }
+}
+
 /// Starting and stopping tracking (spec #5, stories 3–16). At most one Time Entry runs; times are
 /// taken from `clock` and stored to the minute.
 extension ProjectBook {
@@ -122,7 +134,7 @@ extension ProjectBook {
     }
 
     /// Ends the running Time Entry at `moment`. One ended within the minute it started is discarded, together
-    /// with its Activity once that has no Time Entries left. When the clock went back behind its start, it is
+    /// with its Activity once that has no Time Entries left, and reported to `onDiscard`. When the clock went back behind its start, it is
     /// kept and ends at its start: its real length is unknown, and deleting it would lose the record. Does not save.
     private func endRunningTimeEntry(at moment: Date) {
         guard let running = runningTimeEntry else { return }
@@ -131,10 +143,13 @@ extension ProjectBook {
             return
         }
         let activity = running.activity
+        let discarded = DiscardedTimeEntry(activityDescription: activity?.descriptionText ?? "",
+                                           projectName: activity?.project?.name)
         context.delete(running)
         if let activity, activity.timeEntries.allSatisfy({ $0 == running || $0.isDeleted }) {
             context.delete(activity)
         }
+        onDiscard?(discarded)
     }
 
     private func insertActivity(description: String, project: Project?) -> Activity {

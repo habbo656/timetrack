@@ -1413,6 +1413,28 @@
           }
         }
       }
+    },
+    "“%@” (%@) was not recorded: it lasted less than a minute.": {
+      "comment": "Hint after a Time Entry under a minute was discarded; Activity and Project",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%1$@“ (%2$@) wurde nicht erfasst: kürzer als eine Minute."
+          }
+        }
+      }
+    },
+    "“%@” was not recorded: it lasted less than a minute.": {
+      "comment": "Hint after a Time Entry under a minute was discarded; Activity without Project",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%@“ wurde nicht erfasst: kürzer als eine Minute."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
