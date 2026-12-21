@@ -11,6 +11,13 @@ extension Color {
             blue: Double(value & 0xFF) / 255)
     }
 
+    /// "#RRGGBB" in sRGB.
+    var hex: String {
+        guard let color = NSColor(self).usingColorSpace(.sRGB) else { return "#8E8E93" }
+        let parts = [color.redComponent, color.greenComponent, color.blueComponent]
+        return "#" + parts.map { String(format: "%02X", Int((min(max($0, 0), 1) * 255).rounded())) }.joined()
+    }
+
     /// A Project's colour; gray for Activities without a Project.
     static func project(_ project: MockProject?) -> Color {
         project.map { Color(hex: $0.colorHex) } ?? .gray

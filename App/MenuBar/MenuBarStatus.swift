@@ -3,12 +3,7 @@ import TimetrackMockData
 
 // Prototype-only presentation of the menu bar (spec #5, Phase 1); Phase 2 feeds it from TimetrackCore.
 
-/// What the menu bar shows next to the icon. Mock setting; the real one lives in Settings (#13).
-enum MenuBarDisplay: String, CaseIterable {
-    case iconOnly = "icon", runningDuration = "duration", todayTotal = "total"
-
-    static let defaultsKey = "prototype.menuBarDisplay"
-
+extension MockSettings.MenuBarDisplay {
     var title: String {
         switch self {
         case .iconOnly: String(localized: "Icon Only", comment: "Menu bar display setting")
@@ -31,8 +26,8 @@ struct MenuBarStatus {
     /// Today's tracked time, rounded per Project like the Report's Day total.
     let todayMinutes: Int
 
-    init(data: MockDataSet, now: Date) {
-        let model = ReportPrototypeModel(data: data, openedAt: now)
+    init(data: MockDataSet, now: Date, roundingGridMinutes: Int) {
+        let model = ReportPrototypeModel(data: data, openedAt: now, roundingGridMinutes: roundingGridMinutes)
         todayMinutes = model.dayGroup(for: now).trackedMinutes
         running = data.runningTimeEntry.flatMap { entry in
             guard let activity = data.activity(entry.activityID) else { return nil }
@@ -60,7 +55,7 @@ struct MenuBarStatus {
     }
 
     /// Text next to the icon; empty for icon only, and for the running duration while idle.
-    func buttonTitle(_ display: MenuBarDisplay) -> String {
+    func buttonTitle(_ display: MockSettings.MenuBarDisplay) -> String {
         switch display {
         case .iconOnly: ""
         case .runningDuration: running.map { Format.duration(minutes: $0.minutes) } ?? ""

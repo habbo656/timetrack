@@ -83,3 +83,5 @@ The UI's German translation (String Catalog `App/Localizable.xcstrings`) uses th
 | Tracked / Target / Difference | Erfasst / Soll / Differenz |
 | Overtime Balance | Überstundensaldo |
 | Day Off | Freier Tag |
+| Target Hours | Sollstunden |
+| Summary Prompt | Prompt für Zusammenfassungen |

@@ -15,8 +15,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         get { store.data }
         set { store.data = newValue }
     }
+    private var status: MenuBarStatus {
+        MenuBarStatus(data: data, now: LaunchOptions.now, roundingGridMinutes: store.settings.roundingGridMinutes)
+    }
     private var menuBar: MenuBarController?
     private lazy var reportWindow = ReportWindowController(store: store)
+    private lazy var projectsWindow = HostedWindowController(
+        title: String(localized: "Projects"), name: "ProjectsWindow") { [store] in ProjectsView(store: store) }
+    private lazy var settingsWindow = HostedWindowController(
+        title: String(localized: "Settings"), name: "SettingsWindow") { [store] in SettingsView(store: store) }
     private lazy var inputLine = InputLineController(
         data: { [unowned self] in data },
         submit: { [unowned self] command in perform(command) })
@@ -27,10 +34,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         menuBar = MenuBarController(actions: .init(
-            status: { [unowned self] in MenuBarStatus(data: data, now: LaunchOptions.now) },
+            status: { [unowned self] in status },
+            display: { [unowned self] in store.settings.menuBarDisplay },
             setTracking: { [unowned self] isTracking in setTracking(isTracking) },
             openInputLine: { [unowned self] in inputLine.show() },
             openReport: { [unowned self] in reportWindow.show() },
+            openProjects: { [unowned self] in projectsWindow.show() },
+            openSettings: { [unowned self] in settingsWindow.show() },
             canSimulateAwayTime: { [unowned self] in awayTimeSimulation != nil },
             simulateAwayTime: { [unowned self] in simulateAwayTime() }))
         store.onChange = { [unowned self] in menuBar?.refresh() }
@@ -40,6 +50,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return false
         }
         KeyboardShortcuts.onKeyUp(for: .openInputLine) { [unowned self] in inputLine.toggle() }
+        KeyboardShortcuts.onKeyUp(for: .stopTracking) { [unowned self] in setTracking(false) }
 
         if LaunchOptions.describeMenuBar, let menuBar {
             print(menuBar.describe())
@@ -111,8 +122,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         let view: NSView? = switch name {
         case "report": reportWindow.show()?.contentView?.superview
+        case "projects": projectsWindow.show().contentView?.superview
+        case "settings": settingsWindow.show().contentView?.superview
         case "menubar": menuBar?.statusItem.button
-        case "menu-header": DebugSnapshot.host(MenuBarHeader(status: MenuBarStatus(data: data, now: LaunchOptions.now)))
+        case "menu-header": DebugSnapshot.host(MenuBarHeader(status: status))
         case "input-line": inputLine.show(text: LaunchOptions.inputText).contentView?.superview
         case "away-time":
             simulateAwayTime(choice: LaunchOptions.awayChoice ?? .lastActivity, newActivityText: LaunchOptions.inputText)?

@@ -2,14 +2,12 @@ import SwiftUI
 import TimetrackMockData
 
 struct ReportView: View {
-    private let store: PrototypeStore
+    @Bindable private var store: PrototypeStore
     private let openedAt: Date
     @State private var editing: ReportEditing
 
     @State private var period: ReportPeriod
     @State private var anchor: Date
-    /// Mock setting; the real one lives in Settings (#13).
-    @AppStorage("prototype.showWeekend") private var showWeekend = true
 
     init(store: PrototypeStore, openedAt: Date) {
         self.store = store
@@ -21,8 +19,11 @@ struct ReportView: View {
 
     /// The running Time Entry's length is as of the opening or the last change, whichever is later.
     private var model: ReportPrototypeModel {
-        ReportPrototypeModel(data: store.data, openedAt: max(openedAt, store.changedAt))
+        ReportPrototypeModel(data: store.data, openedAt: max(openedAt, store.changedAt),
+                             roundingGridMinutes: store.settings.roundingGridMinutes)
     }
+
+    private var showWeekend: Bool { store.settings.showsWeekend }
 
     private var days: [Date] { model.days(period: period, anchor: anchor, showWeekend: showWeekend) }
     private var periodDays: [Date] { model.days(period: period, anchor: anchor, showWeekend: true) }
@@ -104,7 +105,7 @@ struct ReportView: View {
             Text(title).font(.title3.weight(.semibold))
             Spacer()
             if period != .day {
-                Toggle("Show weekend", isOn: $showWeekend).toggleStyle(.checkbox)
+                Toggle("Show weekend", isOn: $store.settings.showsWeekend).toggleStyle(.checkbox)
             }
         }
         .padding(.horizontal, 12)

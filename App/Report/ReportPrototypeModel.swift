@@ -70,7 +70,7 @@ struct ReportPrototypeModel {
     let data: MockDataSet
     /// The running Time Entry is shown with its length as of this moment (no live growth).
     let openedAt: Date
-    var roundingGridMinutes = 15
+    let roundingGridMinutes: Int
 
     var calendar: Calendar { data.calendar }
 

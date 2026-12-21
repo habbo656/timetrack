@@ -1,6 +1,16 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%lld min": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min"
+          }
+        }
+      }
+    },
     "Activities": {
       "localizations": {
         "de": {
@@ -21,12 +31,32 @@
         }
       }
     },
+    "Add": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hinzufügen"
+          }
+        }
+      }
+    },
     "Afterwards": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Danach"
+          }
+        }
+      }
+    },
+    "Another Project already has this name.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein anderes Projekt hat bereits diesen Namen."
           }
         }
       }
@@ -47,6 +77,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Übernehmen"
+          }
+        }
+      }
+    },
+    "Archive": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archivieren"
+          }
+        }
+      }
+    },
+    "Archived": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archiviert"
+          }
+        }
+      }
+    },
+    "Archived Projects are not offered in the Input Line but stay in Reports.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archivierte Projekte werden in der Eingabezeile nicht angeboten, bleiben aber in Berichten."
+          }
+        }
+      }
+    },
+    "Assign Away Time without asking if shorter than": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abwesenheit ohne Nachfrage zuordnen, wenn kürzer als"
           }
         }
       }
@@ -91,6 +161,16 @@
         }
       }
     },
+    "Colour": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Farbe"
+          }
+        }
+      }
+    },
     "Copy": {
       "localizations": {
         "de": {
@@ -131,6 +211,16 @@
         }
       }
     },
+    "Days Off": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freie Tage"
+          }
+        }
+      }
+    },
     "Delete": {
       "localizations": {
         "de": {
@@ -157,6 +247,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Löschen …"
+          }
+        }
+      }
+    },
+    "Description": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beschreibung"
           }
         }
       }
@@ -261,12 +361,52 @@
         }
       }
     },
+    "English": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Englisch"
+          }
+        }
+      }
+    },
     "Existing Activity:": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Bestehende Aktivität:"
+          }
+        }
+      }
+    },
+    "First reminder after": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erste Erinnerung nach"
+          }
+        }
+      }
+    },
+    "General": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allgemein"
+          }
+        }
+      }
+    },
+    "German": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deutsch"
           }
         }
       }
@@ -301,12 +441,42 @@
         }
       }
     },
+    "Keyboard Shortcuts": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tastenkurzbefehle"
+          }
+        }
+      }
+    },
+    "Language": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprache"
+          }
+        }
+      }
+    },
     "Last Activity:": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Letzte Aktivität:"
+          }
+        }
+      }
+    },
+    "Launch at login": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bei der Anmeldung starten"
           }
         }
       }
@@ -381,12 +551,42 @@
         }
       }
     },
+    "Name": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name"
+          }
+        }
+      }
+    },
     "New Activity:": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Neue Aktivität:"
+          }
+        }
+      }
+    },
+    "New Day Off": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neuer freier Tag"
+          }
+        }
+      }
+    },
+    "New Project": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neues Projekt"
           }
         }
       }
@@ -471,6 +671,16 @@
         }
       }
     },
+    "Open Input Line": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eingabezeile öffnen"
+          }
+        }
+      }
+    },
     "Open Input Line…": {
       "localizations": {
         "de": {
@@ -487,6 +697,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bericht öffnen …"
+          }
+        }
+      }
+    },
+    "Optional, e.g. the full name": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optional, z. B. der volle Name"
+          }
+        }
+      }
+    },
+    "Other colour": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andere Farbe"
           }
         }
       }
@@ -541,6 +771,16 @@
         }
       }
     },
+    "Project Summaries": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projektzusammenfassungen"
+          }
+        }
+      }
+    },
     "Projects": {
       "localizations": {
         "de": {
@@ -591,12 +831,82 @@
         }
       }
     },
+    "Remind me when nothing is tracked": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erinnern, wenn nichts erfasst wird"
+          }
+        }
+      }
+    },
+    "Reminder": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erinnerung"
+          }
+        }
+      }
+    },
+    "Remove": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entfernen"
+          }
+        }
+      }
+    },
+    "Repeat every": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wiederholen alle"
+          }
+        }
+      }
+    },
     "Report": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Bericht"
+          }
+        }
+      }
+    },
+    "Reset to Default": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zurücksetzen"
+          }
+        }
+      }
+    },
+    "Round durations to": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dauern runden auf"
+          }
+        }
+      }
+    },
+    "Rounded per Project and Day. Activities and Time Entries stay exact.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gerundet pro Projekt und Tag. Aktivitäten und Zeiteinträge bleiben exakt."
           }
         }
       }
@@ -621,12 +931,42 @@
         }
       }
     },
+    "Select a Project": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projekt auswählen"
+          }
+        }
+      }
+    },
+    "Settings": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einstellungen"
+          }
+        }
+      }
+    },
     "Settings…": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Einstellungen …"
+          }
+        }
+      }
+    },
+    "Short Away Time after a lock or sleep goes to the last Activity.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kurze Abwesenheit nach Bildschirmsperre oder Ruhezustand geht an die letzte Aktivität."
           }
         }
       }
@@ -647,6 +987,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abwesenheit simulieren"
+          }
+        }
+      }
+    },
+    "Single word, typed as @Name": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Wort, getippt als @Name"
           }
         }
       }
@@ -701,6 +1051,16 @@
         }
       }
     },
+    "Start date": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Startdatum"
+          }
+        }
+      }
+    },
     "Stop Tracking": {
       "localizations": {
         "de": {
@@ -721,12 +1081,32 @@
         }
       }
     },
+    "Stop tracking when inactive for": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erfassung stoppen bei Inaktivität von"
+          }
+        }
+      }
+    },
     "Summarize": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Zusammenfassen"
+          }
+        }
+      }
+    },
+    "Summary Prompt": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prompt für Zusammenfassungen"
           }
         }
       }
@@ -741,12 +1121,32 @@
         }
       }
     },
+    "Target Hours": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sollstunden"
+          }
+        }
+      }
+    },
     "The end must be after the start.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Das Ende muss nach dem Beginn liegen."
+          }
+        }
+      }
+    },
+    "The name must be a single word.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Name muss ein einzelnes Wort sein."
           }
         }
       }
@@ -771,12 +1171,32 @@
         }
       }
     },
+    "This Project has Time Entries and cannot be deleted. Archive it instead.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Projekt hat Zeiteinträge und kann nicht gelöscht werden. Archiviere es stattdessen."
+          }
+        }
+      }
+    },
     "Time Entries cannot be in the future.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Zeiteinträge können nicht in der Zukunft liegen."
+          }
+        }
+      }
+    },
+    "Time Tracking": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erfassung"
           }
         }
       }
@@ -851,12 +1271,42 @@
         }
       }
     },
+    "Type a name.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gib einen Namen ein."
+          }
+        }
+      }
+    },
+    "Unarchive": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wiederherstellen"
+          }
+        }
+      }
+    },
     "Use only one @Project.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Nur ein @Projekt angeben."
+          }
+        }
+      }
+    },
+    "Vacation, holidays and sick leave: the Target Hours of these Days are zero.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Urlaub, Feiertage und Krankheit: Die Sollstunden dieser Tage sind null."
           }
         }
       }
@@ -897,6 +1347,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Woran arbeitest du?"
+          }
+        }
+      }
+    },
+    "Working Hours": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arbeitszeit"
           }
         }
       }

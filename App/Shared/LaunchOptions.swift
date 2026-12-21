@@ -1,4 +1,5 @@
 import Foundation
+import TimetrackMockData
 
 /// Command-line options, used by the agent's UI feedback loop (see AGENTS.md, "See the UI").
 enum LaunchOptions {
@@ -25,9 +26,17 @@ enum LaunchOptions {
         }
     }
 
-    /// `--menu-bar-display icon|duration|total` overrides the mock menu bar display setting.
-    static var menuBarDisplay: MenuBarDisplay? {
-        value(after: "--menu-bar-display").flatMap(MenuBarDisplay.init(rawValue:))
+    /// `--menu-bar-display icon|duration|total` starts with that menu bar display instead of the icon only.
+    static var menuBarDisplay: MockSettings.MenuBarDisplay? {
+        value(after: "--menu-bar-display").flatMap(MockSettings.MenuBarDisplay.init(rawValue:))
+    }
+
+    /// `--project new|<name>` pre-selects that Project, for the `projects` snapshot.
+    static var project: String? { value(after: "--project") }
+
+    /// `--settings-tab general|tracking|report|hours` opens Settings on that tab.
+    static var settingsTab: SettingsView.Tab? {
+        value(after: "--settings-tab").flatMap(SettingsView.Tab.init(rawValue:))
     }
 
     /// `--away-choice last|new|existing|discard` pre-selects the Away Time option, for the `away-time` snapshot.

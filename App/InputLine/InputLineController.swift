@@ -4,8 +4,10 @@ import SwiftUI
 import TimetrackMockData
 
 extension KeyboardShortcuts.Name {
-    /// Opens the input line from any app. Recorder control in Settings: #13.
+    /// Opens the input line from any app.
     static let openInputLine = Self("openInputLine", default: .init(.space, modifiers: [.control, .option]))
+    /// Stops tracking from any app; not set by default.
+    static let stopTracking = Self("stopTracking")
 }
 
 /// Shows the input line as a floating, centred, non-activating panel above all apps, full-screen ones

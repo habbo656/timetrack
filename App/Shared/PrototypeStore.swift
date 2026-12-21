@@ -13,7 +13,10 @@ final class PrototypeStore {
             onChange?()
         }
     }
-    /// The moment of the last change; an open Report shows the running Time Entry as of then.
+    var settings: MockSettings {
+        didSet { onChange?() }
+    }
+    /// The moment of the last change to `data`; an open Report shows the running Time Entry as of then.
     private(set) var changedAt = LaunchOptions.now
 
     @ObservationIgnored var onChange: (() -> Void)?
@@ -22,5 +25,7 @@ final class PrototypeStore {
 
     init(data: MockDataSet) {
         self.data = data
+        settings = MockSettings()
+        if let display = LaunchOptions.menuBarDisplay { settings.menuBarDisplay = display }
     }
 }

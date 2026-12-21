@@ -1,6 +1,7 @@
 import AppKit
 import KeyboardShortcuts
 import SwiftUI
+import TimetrackMockData
 
 /// Owns the menu bar status item. An `NSStatusItem` (rather than SwiftUI's `MenuBarExtra`) is used
 /// because the spec needs a tooltip on the icon. The menu is rebuilt each time it opens.
@@ -9,9 +10,12 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     /// The prototype's mock actions, provided by the app delegate.
     struct Actions {
         var status: () -> MenuBarStatus
+        var display: () -> MockSettings.MenuBarDisplay
         var setTracking: (Bool) -> Void
         var openInputLine: () -> Void
         var openReport: () -> Void
+        var openProjects: () -> Void
+        var openSettings: () -> Void
         var canSimulateAwayTime: () -> Bool
         var simulateAwayTime: () -> Void
     }
@@ -19,21 +23,6 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let actions: Actions
     private let menu = NSMenu()
-
-    /// `--menu-bar-display` applies to this run only, until a display is chosen in the menu.
-    private var launchDisplay = LaunchOptions.menuBarDisplay
-
-    private var display: MenuBarDisplay {
-        get {
-            launchDisplay
-                ?? UserDefaults.standard.string(forKey: MenuBarDisplay.defaultsKey).flatMap(MenuBarDisplay.init)
-                ?? .iconOnly
-        }
-        set {
-            launchDisplay = nil
-            UserDefaults.standard.set(newValue.rawValue, forKey: MenuBarDisplay.defaultsKey)
-        }
-    }
 
     init(actions: Actions) {
         self.actions = actions
@@ -56,7 +45,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         let status = actions.status()
         guard let button = statusItem.button else { return }
         button.image = NSImage(systemSymbolName: status.symbolName, accessibilityDescription: String(localized: "Timetrack"))
-        button.title = status.buttonTitle(display)
+        button.title = status.buttonTitle(actions.display())
         button.toolTip = status.tooltip
     }
 
@@ -84,9 +73,8 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         menu.addItem(inputLine)
         menu.addItem(item(String(localized: "Open Report…"), #selector(openReport), key: "r"))
         menu.addItem(.separator())
-        // No function in the prototype: Projects and Settings #13.
-        menu.addItem(item(String(localized: "Manage Projects…"), #selector(noFunctionYet)))
-        menu.addItem(item(String(localized: "Settings…"), #selector(noFunctionYet), key: ","))
+        menu.addItem(item(String(localized: "Manage Projects…"), #selector(openProjects)))
+        menu.addItem(item(String(localized: "Settings…"), #selector(openSettings), key: ","))
         menu.addItem(.separator())
         menu.addItem(prototypeItem(status: status))
         menu.addItem(.separator())
@@ -102,14 +90,6 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         let away = item(String(localized: "Simulate Away Time"), #selector(simulateAwayTime))
         if !actions.canSimulateAwayTime() { away.action = nil } // needs a running Time Entry
         submenu.addItem(away)
-        submenu.addItem(.separator())
-        submenu.addItem(.sectionHeader(title: String(localized: "Menu Bar Shows")))
-        for option in MenuBarDisplay.allCases {
-            let entry = item(option.title, #selector(chooseDisplay(_:)))
-            entry.representedObject = option.rawValue
-            entry.state = option == display ? .on : .off
-            submenu.addItem(entry)
-        }
         let parent = NSMenuItem(title: String(localized: "Prototype"), action: nil, keyEquivalent: "")
         parent.submenu = submenu
         return parent
@@ -131,12 +111,6 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         refresh()
     }
 
-    @objc private func chooseDisplay(_ sender: NSMenuItem) {
-        guard let raw = sender.representedObject as? String, let option = MenuBarDisplay(rawValue: raw) else { return }
-        display = option
-        refresh()
-    }
-
     @objc private func simulateAwayTime() {
         actions.simulateAwayTime()
     }
@@ -149,7 +123,13 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         actions.openReport()
     }
 
-    @objc private func noFunctionYet() {}
+    @objc private func openProjects() {
+        actions.openProjects()
+    }
+
+    @objc private func openSettings() {
+        actions.openSettings()
+    }
 
     // MARK: Debug
 

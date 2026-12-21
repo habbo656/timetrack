@@ -1,0 +1,221 @@
+import SwiftUI
+import TimetrackMockData
+
+/// Project management: the list on the left, the selected or new Project's form on the right.
+struct ProjectsView: View {
+    let store: PrototypeStore
+
+    enum Selection: Hashable {
+        case project(MockProject.ID)
+        case new
+    }
+
+    @State private var selection: Selection?
+
+    init(store: PrototypeStore) {
+        self.store = store
+        _selection = State(initialValue: Self.launchSelection(in: store) ?? Self.projects(in: store, archived: false).first.map { .project($0.id) })
+    }
+
+    var body: some View {
+        HStack(spacing: 0) {
+            VStack(spacing: 0) {
+                List(selection: $selection) {
+                    Section("Projects") { rows(archived: false) }
+                    if store.data.projects.contains(where: \.isArchived) {
+                        Section("Archived") { rows(archived: true) }
+                    }
+                    if selection == .new {
+                        Section {
+                            Text("New Project").italic().tag(Selection.new)
+                        }
+                    }
+                }
+                Divider()
+                HStack {
+                    Button("New Project", systemImage: "plus") { selection = .new }
+                        .buttonStyle(.borderless)
+                    Spacer()
+                }
+                .padding(8)
+            }
+            .frame(width: 240)
+            Divider()
+            Group {
+                switch selection {
+                case .new:
+                    ProjectForm(store: store, project: nil) { selection = .project($0) }
+                case let .project(id):
+                    if let project = store.data.project(id) {
+                        ProjectForm(store: store, project: project) { _ in }.id(id)
+                    } else {
+                        placeholder
+                    }
+                case nil:
+                    placeholder
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .frame(width: 680, height: 420)
+    }
+
+    private var placeholder: some View {
+        Text("Select a Project").foregroundStyle(.secondary)
+    }
+
+    private func rows(archived: Bool) -> some View {
+        ForEach(Self.projects(in: store, archived: archived)) { project in
+            HStack(spacing: 8) {
+                Circle().fill(Color.project(project)).frame(width: 10, height: 10)
+                Text(verbatim: Format.projectName(project)).lineLimit(1)
+            }
+            .foregroundStyle(archived ? .secondary : .primary)
+            .tag(Selection.project(project.id))
+        }
+    }
+
+    private static func projects(in store: PrototypeStore, archived: Bool) -> [MockProject] {
+        store.data.projects
+            .filter { $0.isArchived == archived }
+            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
+    /// `--project new|<name>` pre-selects, for the `projects` snapshot.
+    private static func launchSelection(in store: PrototypeStore) -> Selection? {
+        guard let name = LaunchOptions.project else { return nil }
+        return name == "new" ? .new : store.data.projects.first { $0.name == name }.map { .project($0.id) }
+    }
+}
+
+/// Edits a Project's name, description and colour, applied with Save; archiving and deleting act at once.
+private struct ProjectForm: View {
+    let store: PrototypeStore
+    /// `nil` creates a Project.
+    let project: MockProject?
+    /// Called with the saved Project's id.
+    let didSave: (MockProject.ID) -> Void
+
+    @State private var name: String
+    @State private var description: String
+    @State private var colorHex: String
+
+    private static let palette = ["#3B82F6", "#10B981", "#F59E0B", "#8B5CF6", "#EF4444", "#EC4899", "#14B8A6", "#84CC16"]
+
+    init(store: PrototypeStore, project: MockProject?, didSave: @escaping (MockProject.ID) -> Void) {
+        self.store = store
+        self.project = project
+        self.didSave = didSave
+        let used = Set(store.data.projects.map(\.colorHex))
+        _name = State(initialValue: project?.name ?? "")
+        _description = State(initialValue: project?.description ?? "")
+        _colorHex = State(initialValue: project?.colorHex ?? Self.palette.first { !used.contains($0) } ?? Self.palette[0])
+    }
+
+    private var nameError: ProjectNameError? { store.data.projectNameError(name, for: project?.id) }
+
+    private var isChanged: Bool {
+        project.map { $0.name != name || ($0.description ?? "") != description || $0.colorHex != colorHex } ?? true
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 12) {
+                GridRow {
+                    label("Name")
+                    TextField("Single word, typed as @Name", text: $name).textFieldStyle(.roundedBorder)
+                }
+                // An empty name only disables the button.
+                if let nameError, nameError != .empty {
+                    GridRow {
+                        Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
+                        NoticeLabel(text: nameError.notice)
+                    }
+                }
+                GridRow {
+                    label("Description")
+                    TextField("Optional, e.g. the full name", text: $description).textFieldStyle(.roundedBorder)
+                }
+                GridRow {
+                    label("Colour")
+                    colorChoice
+                }
+            }
+            HStack {
+                Spacer()
+                Button(project == nil ? "Create" : "Save", action: save)
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(nameError != nil || !isChanged)
+            }
+            if let project {
+                Divider()
+                lifecycle(of: project)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(20)
+    }
+
+    private var colorChoice: some View {
+        HStack(spacing: 8) {
+            ForEach(Self.palette, id: \.self) { hex in
+                Button { colorHex = hex } label: {
+                    Circle().fill(Color(hex: hex)).frame(width: 18, height: 18)
+                        .padding(3)
+                        .overlay { if hex == colorHex { Circle().strokeBorder(.primary, lineWidth: 1.5) } }
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(hex == colorHex ? .isSelected : [])
+            }
+            ColorPicker(selection: Binding(get: { Color(hex: colorHex) }, set: { colorHex = $0.hex }), supportsOpacity: false) {
+                EmptyView()
+            }
+            .labelsHidden()
+            .help("Other colour")
+        }
+    }
+
+    @ViewBuilder private func lifecycle(of project: MockProject) -> some View {
+        let hasTimeEntries = store.data.hasTimeEntries(projectID: project.id)
+        VStack(alignment: .leading, spacing: 6) {
+            Button(project.isArchived ? "Unarchive" : "Archive") {
+                store.data = store.data.settingProject(project.id, archived: !project.isArchived)
+            }
+            caption("Archived Projects are not offered in the Input Line but stay in Reports.")
+        }
+        VStack(alignment: .leading, spacing: 6) {
+            Button("Delete", role: .destructive) { store.data = store.data.deletingProject(project.id) }
+                .disabled(hasTimeEntries)
+            if hasTimeEntries {
+                caption("This Project has Time Entries and cannot be deleted. Archive it instead.")
+            }
+        }
+    }
+
+    private func save() {
+        guard case let .success(saved) = store.data.savingProject(project?.id, name: name, description: description, colorHex: colorHex) else { return }
+        store.data = saved.data
+        // Show what was stored (without "@" and surrounding spaces).
+        name = saved.data.project(saved.id)?.name ?? name
+        description = saved.data.project(saved.id)?.description ?? ""
+        didSave(saved.id)
+    }
+
+    private func label(_ text: LocalizedStringKey) -> some View {
+        Text(text).foregroundStyle(.secondary).gridColumnAlignment(.trailing)
+    }
+
+    private func caption(_ text: LocalizedStringKey) -> some View {
+        Text(text).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+private extension ProjectNameError {
+    var notice: String {
+        switch self {
+        case .empty: String(localized: "Type a name.", comment: "Project name notice")
+        case .containsWhitespace: String(localized: "The name must be a single word.", comment: "Project name notice")
+        case .taken: String(localized: "Another Project already has this name.", comment: "Project name notice")
+        }
+    }
+}
