@@ -37,7 +37,7 @@ extension ProjectBook {
 
     /// All Activities, the one used last first; an Activity's last use is the latest end of its Time Entries,
     /// the running one counted as now.
-    private var activitiesByRecentUse: [Activity] {
+    public var activitiesByRecentUse: [Activity] {
         let now = currentMinute
         let lastUse = Dictionary(uniqueKeysWithValues: activities.map { activity in
             (activity.id, activity.timeEntries.map { $0.end ?? max(now, $0.start) }.max() ?? .distantPast)

@@ -791,16 +791,6 @@
         }
       }
     },
-    "Prototype": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Prototyp"
-          }
-        }
-      }
-    },
     "Quit Timetrack": {
       "localizations": {
         "de": {
@@ -957,16 +947,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wochenende anzeigen"
-          }
-        }
-      }
-    },
-    "Simulate Away Time": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abwesenheit simulieren"
           }
         }
       }

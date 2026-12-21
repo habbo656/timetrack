@@ -18,6 +18,14 @@ final class PrototypeStore {
     }
     var settings: MockSettings {
         didSet {
+            if settings.inactivityMinutes != oldValue.inactivityMinutes || settings.shortAwayMinutes != oldValue.shortAwayMinutes {
+                do {
+                    try projectBook.setInactivityMinutes(settings.inactivityMinutes)
+                    try projectBook.setShortAwayMinutes(settings.shortAwayMinutes)
+                } catch {
+                    NSLog("Timetrack: cannot store the Away Time thresholds: \(error)")
+                }
+            }
             if settings.menuBarDisplay != oldValue.menuBarDisplay {
                 do {
                     try projectBook.setMenuBarDisplay(settings.menuBarDisplay.rawValue)
@@ -45,7 +53,10 @@ final class PrototypeStore {
         data.projects = Self.projects(in: projectBook)
         self.data = data
         settings = MockSettings()
-        // The menu bar display is stored with the data (#16, docs/adr/0001); the other settings are still the prototype's.
+        // The menu bar display (#16) and the Away Time thresholds (#18) are stored with the data (docs/adr/0001);
+        // the other settings are still the prototype's.
+        settings.inactivityMinutes = projectBook.inactivityMinutes
+        settings.shortAwayMinutes = projectBook.shortAwayMinutes
         let saved = projectBook.menuBarDisplay.flatMap(MockSettings.MenuBarDisplay.init(rawValue:))
         if let display = LaunchOptions.menuBarDisplay ?? saved {
             settings.menuBarDisplay = display
@@ -56,6 +67,7 @@ final class PrototypeStore {
 
     /// Starts the Activity with this description and Project now, ending the running Time Entry.
     func start(description: String, projectID: MockProject.ID?) {
+        mockAwayStart = nil // starting by hand discards Away Time
         let running = projectBook.runningTimeEntry?.id
         do {
             // Starting the running Activity again keeps its Time Entry running.
@@ -68,6 +80,7 @@ final class PrototypeStore {
     }
 
     func stopTracking() {
+        mockAwayStart = nil
         do {
             try projectBook.stopTracking()
         } catch {
@@ -75,6 +88,52 @@ final class PrototypeStore {
             return
         }
         data = data.stoppingTracking(at: LaunchOptions.now)
+    }
+
+    // MARK: Away Time
+
+    /// Where the mock running Time Entry stopped for Away Time, to resume it there.
+    @ObservationIgnored private var mockAwayStart: Date?
+
+    /// Passes a system event (AwayMonitor) to the core and mirrors its effect on tracking into the mock data.
+    func handleSystemEvent(_ event: (ProjectBook) -> Void) {
+        let before = projectBook.runningTimeEntry
+        event(projectBook)
+        let after = projectBook.runningTimeEntry
+        if let before, after == nil, let end = before.end {
+            mockAwayStart = end
+            data = data.stoppingTracking(at: end)
+        } else if before == nil, let after, let start = mockAwayStart {
+            // Short Away Time: the stopped Time Entry runs on.
+            mockAwayStart = nil
+            if let index = data.timeEntries.lastIndex(where: { $0.end == start }) {
+                data.timeEntries[index].end = nil
+            } else if let activity = after.activity {
+                data = data.startingActivity(description: activity.descriptionText, projectID: activity.project?.id, at: start)
+            }
+        }
+    }
+
+    /// Resolves the pending Away Time in the core and mirrors it into the mock data.
+    func resolveAwayTime(_ assignment: AwayTimeAssignment, thenTracking: Bool) {
+        guard let away = projectBook.pendingAwayTime else { return }
+        let last = (description: away.lastActivity.descriptionText, projectID: away.lastActivity.project?.id)
+        do {
+            try projectBook.resolveAwayTime(assignment, thenTracking: thenTracking)
+        } catch {
+            NSLog("Timetrack: cannot resolve the Away Time: \(error)")
+            return
+        }
+        mockAwayStart = nil
+        guard let lastID = data.activities.first(where: { $0.description == last.description && $0.projectID == last.projectID })?.id
+        else { return }
+        let mockAssignment: MockAwayTimeAssignment = switch assignment {
+        case .lastActivity: .lastActivity
+        case let .activity(description, project): .activity(description: description, projectID: project?.id)
+        case .discard: .discard
+        }
+        data = data.resolvingAwayTime(MockAwayTime(start: away.start, end: away.end, lastActivityID: lastID),
+                                      assigningTo: mockAssignment, thenTracking: thenTracking)
     }
 
     /// Parses the Input Line against the real Projects, in the input line's terms.

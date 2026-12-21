@@ -11,10 +11,16 @@ public struct MockAwayTime: Equatable, Sendable {
     public let lastActivityID: MockActivity.ID
 
     public var minutes: Int { Int(end.timeIntervalSince(start) / 60) }
+
+    public init(start: Date, end: Date, lastActivityID: MockActivity.ID) {
+        self.start = start
+        self.end = end
+        self.lastActivityID = lastActivityID
+    }
 }
 
 /// Where the user puts the Away Time.
-public enum AwayTimeAssignment: Equatable, Sendable {
+public enum MockAwayTimeAssignment: Equatable, Sendable {
     case lastActivity
     /// A new or a chosen existing Activity; an existing description and Project combination is reused.
     case activity(description: String, projectID: MockProject.ID?)
@@ -32,7 +38,7 @@ extension MockDataSet {
     }
 
     /// Resolves `awayTime` by assigning it, then either keeps tracking the assigned Activity or stops.
-    public func resolvingAwayTime(_ awayTime: MockAwayTime, assigningTo assignment: AwayTimeAssignment, thenTracking: Bool) -> MockDataSet {
+    public func resolvingAwayTime(_ awayTime: MockAwayTime, assigningTo assignment: MockAwayTimeAssignment, thenTracking: Bool) -> MockDataSet {
         var copy = self
         var assignment = assignment
         if case let .activity(description, projectID) = assignment,

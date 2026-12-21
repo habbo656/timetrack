@@ -53,6 +53,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// The open Away Time dialog. Until it is answered, starting and stopping only bring it back
     /// to the front, so tracking cannot change under it.
     private var pendingAwayTime: AwayTimeModel?
+    /// Inactivity, lock and sleep. Not in isolated runs: their pinned clock does not match the system's idle time.
+    private lazy var awayMonitor = AwayMonitor { [unowned self] event in handleSystemEvent(event) }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         menuBar = MenuBarController(actions: .init(
@@ -62,9 +64,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             openInputLine: { [unowned self] in inputLine.show() },
             openReport: { [unowned self] in reportWindow.show() },
             openProjects: { [unowned self] in projectsWindow.show() },
-            openSettings: { [unowned self] in settingsWindow.show() },
-            canSimulateAwayTime: { [unowned self] in awayTimeSimulation != nil },
-            simulateAwayTime: { [unowned self] in simulateAwayTime() }))
+            openSettings: { [unowned self] in settingsWindow.show() }))
         store.onChange = { [unowned self] in menuBar?.refresh() }
         store.projectBook.onDiscard = { [unowned self] discarded in discardHint.show(discarded.hint) }
         store.requestEdit = { [unowned self] in
@@ -74,6 +74,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         KeyboardShortcuts.onKeyUp(for: .openInputLine) { [unowned self] in inputLine.toggle() }
         KeyboardShortcuts.onKeyUp(for: .stopTracking) { [unowned self] in perform(.stop) }
+        if !LaunchOptions.usesIsolatedStore { awayMonitor.start() }
 
         if let text = LaunchOptions.submit {
             switch store.parseInputLine(text) {
@@ -91,6 +92,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func perform(_ command: InputLineCommand) {
+        awayMonitor.pollIdleTime()
         if let pendingAwayTime {
             awayTimeWindow.show(pendingAwayTime)
             return
@@ -103,24 +105,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     // MARK: Away Time
 
-    /// The prototype's Away Time: tracking stopped 25 minutes ago (never before the running Time Entry
-    /// started) and the user returns now. `nil` while nothing runs or it started too recently.
-    private var awayTimeSimulation: (data: MockDataSet, awayTime: MockAwayTime)? {
-        let now = LaunchOptions.now
-        guard pendingAwayTime == nil, let running = data.runningTimeEntry else { return nil }
-        let start = max(now.addingTimeInterval(-25 * 60), running.start.addingTimeInterval(60))
-        guard start < now else { return nil }
-        return data.simulatingAwayTime(from: start, returningAt: now)
+    private func handleSystemEvent(_ event: (ProjectBook) -> Void) {
+        store.handleSystemEvent(event)
+        menuBar?.refresh()
+        showPendingAwayTime()
     }
 
+    /// Shows the Away Time dialog once the user is back from Away Time that needs an answer.
     @discardableResult
-    private func simulateAwayTime(choice: AwayTimeModel.Choice = .lastActivity, newActivityText: String = "") -> NSWindow? {
-        guard let (away, awayTime) = awayTimeSimulation else { return nil }
-        data = away
-        let model = AwayTimeModel(data: { [store] in store.data }, awayTime: awayTime, choice: choice, newActivityText: newActivityText) {
+    private func showPendingAwayTime(choice: AwayTimeModel.Choice = .lastActivity, newActivityText: String = "") -> NSWindow? {
+        guard pendingAwayTime == nil, let awayTime = store.projectBook.pendingAwayTime else { return nil }
+        let model = AwayTimeModel(store: store, awayTime: awayTime, choice: choice, newActivityText: newActivityText) {
             [unowned self] assignment, thenTracking in
-            data = data.resolvingAwayTime(awayTime, assigningTo: assignment, thenTracking: thenTracking)
-            followMockTracking()
+            store.resolveAwayTime(assignment, thenTracking: thenTracking)
             menuBar?.refresh()
             pendingAwayTime = nil
             awayTimeWindow.close()
@@ -129,13 +126,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return awayTimeWindow.show(model)
     }
 
-    /// The simulated Away Time is resolved on mock data (until #18); real tracking follows what tracks there.
-    private func followMockTracking() {
-        guard let entry = data.runningTimeEntry, let activity = data.activity(entry.activityID) else {
-            try? store.projectBook.stopTracking()
-            return
+    /// For the `away-time` snapshot: the screen locked 25 minutes ago (never before the running Time Entry's
+    /// first minute) and unlocks now, as system events on the pinned clock.
+    private func simulateAwayTime(choice: AwayTimeModel.Choice, newActivityText: String) -> NSWindow? {
+        let book = store.projectBook
+        guard let running = book.runningTimeEntry else { return nil }
+        let now = LaunchOptions.now
+        let lockedAt = max(now.addingTimeInterval(-25 * 60), running.start.addingTimeInterval(60))
+        store.handleSystemEvent { book in
+            book.clock = { lockedAt }
+            book.screenLocked()
+            book.clock = { LaunchOptions.now }
+            book.screenUnlocked()
         }
-        try? store.projectBook.start(activity.description, project: activity.projectID.flatMap(store.projectBook.project))
+        return showPendingAwayTime(choice: choice, newActivityText: newActivityText)
     }
 
     private func takeSnapshot(window name: String, path: String) {

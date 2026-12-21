@@ -1,4 +1,5 @@
 import SwiftUI
+import TimetrackCore
 import TimetrackMockData
 
 /// Asks what to do with the Away Time: assign it (last, new or chosen Activity) or discard it,
@@ -16,7 +17,7 @@ struct AwayTimeView: View {
                 RadioRow(.lastActivity, selection: $model.choice) {
                     HStack(spacing: 6) {
                         Text("Last Activity:")
-                        if let last = model.lastActivity { ActivityLabel(activity: last, data: model.data) }
+                        ActivityLabel(activity: model.lastActivity, data: model.data)
                     }
                 }
                 RadioRow(.newActivity, selection: $model.choice) {
@@ -36,8 +37,8 @@ struct AwayTimeView: View {
                     HStack {
                         Text("Existing Activity:")
                         Picker(selection: $model.existingActivityID) {
-                            ForEach(model.existingActivities) { activity in
-                                Text(verbatim: "\(activity.description) (\(Format.projectName(model.data.project(activity.projectID))))")
+                            ForEach(model.existingActivities, id: \.id) { activity in
+                                Text(verbatim: "\(activity.descriptionText) (\(Format.projectName(model.data.project(activity.project?.id))))")
                                     .tag(Optional(activity.id))
                             }
                         } label: {
@@ -96,13 +97,13 @@ struct AwayTimeView: View {
 
 /// An Activity's description with its Project colour and name.
 private struct ActivityLabel: View {
-    let activity: MockActivity
+    let activity: Activity
     let data: MockDataSet
 
     var body: some View {
-        let project = data.project(activity.projectID)
+        let project = data.project(activity.project?.id)
         HStack(spacing: 5) {
-            Text(verbatim: activity.description).fontWeight(.medium)
+            Text(verbatim: activity.descriptionText).fontWeight(.medium)
             Circle().fill(Color.project(project)).frame(width: 8, height: 8)
             Text(verbatim: Format.projectName(project)).foregroundStyle(.secondary)
         }

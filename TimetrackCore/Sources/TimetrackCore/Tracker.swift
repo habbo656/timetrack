@@ -69,9 +69,11 @@ extension ProjectBook {
 
     /// Starts tracking the Activity with this description and Project now, reusing it when the combination
     /// exists. The running Time Entry ends at that moment; when it already belongs to this Activity, it keeps running.
+    /// Starting or stopping by hand while away discards the Away Time.
     @discardableResult
     public func start(_ description: String, project: Project?) throws -> TimeEntry {
         let now = currentMinute
+        away = nil
         if let running = runningTimeEntry, let activity = running.activity,
            Self.isSame(activity, description: description, project: project) {
             return running
@@ -85,8 +87,9 @@ extension ProjectBook {
         return entry
     }
 
-    /// Ends the running Time Entry now; does nothing while idle.
+    /// Ends the running Time Entry now; does nothing while idle. Discards Away Time, if any.
     public func stopTracking() throws {
+        away = nil
         guard runningTimeEntry != nil else { return }
         endRunningTimeEntry(at: currentMinute)
         try save()
@@ -136,7 +139,7 @@ extension ProjectBook {
     /// Ends the running Time Entry at `moment`. One ended within the minute it started is discarded, together
     /// with its Activity once that has no Time Entries left, and reported to `onDiscard`. When the clock went back behind its start, it is
     /// kept and ends at its start: its real length is unknown, and deleting it would lose the record. Does not save.
-    private func endRunningTimeEntry(at moment: Date) {
+    func endRunningTimeEntry(at moment: Date) {
         guard let running = runningTimeEntry else { return }
         guard moment == running.start else {
             running.end = max(moment, running.start)
@@ -152,14 +155,14 @@ extension ProjectBook {
         onDiscard?(discarded)
     }
 
-    private func insertActivity(description: String, project: Project?) -> Activity {
+    func insertActivity(description: String, project: Project?) -> Activity {
         let activity = Activity(descriptionText: description, project: project)
         context.insert(activity)
         return activity
     }
 
     /// An Activity is identified by its description and Project.
-    private static func isSame(_ activity: Activity, description: String, project: Project?) -> Bool {
+    static func isSame(_ activity: Activity, description: String, project: Project?) -> Bool {
         activity.project?.id == project?.id && activity.descriptionText == description
     }
 }

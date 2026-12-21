@@ -7,6 +7,9 @@ import SwiftData
 final class StoredSettings {
     /// How the menu bar shows tracking, as the app's raw value; `nil`: the default.
     var menuBarDisplay: String?
+    /// `nil`: the default (AwayTime.swift), as for all settings here.
+    var inactivityMinutes: Int?
+    var shortAwayMinutes: Int?
 
     init() {}
 }
@@ -18,16 +21,19 @@ extension ProjectBook {
     }
 
     public func setMenuBarDisplay(_ display: String) throws {
-        let settings = storedSettings ?? {
-            let settings = StoredSettings()
-            context.insert(settings)
-            return settings
-        }()
-        settings.menuBarDisplay = display
+        settingsForChange.menuBarDisplay = display
         try save()
     }
 
-    private var storedSettings: StoredSettings? {
+    var storedSettings: StoredSettings? {
         (try? context.fetch(FetchDescriptor<StoredSettings>()))?.first
+    }
+
+    /// The settings record, inserted on first change.
+    var settingsForChange: StoredSettings {
+        if let settings = storedSettings { return settings }
+        let settings = StoredSettings()
+        context.insert(settings)
+        return settings
     }
 }
