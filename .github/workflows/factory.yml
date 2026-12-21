@@ -1,17 +1,21 @@
 name: Factory
 
-# Takes one ready-for-agent ticket to a reviewed pull request. See docs/agents/factory.md.
+# Takes one ready-for-agent ticket to a reviewed pull request, and reworks it when the owner's
+# acceptance test requests changes. See docs/agents/factory.md.
 on:
   issues:
     types: [labeled, closed]
+  pull_request_review:
+    types: [submitted]
   workflow_dispatch:
 
 permissions: {}
 
-# One ticket at a time. A waiting run re-reads the queue when its turn comes.
+# One run at a time. All waiting runs are kept, so acceptance feedback is never dropped.
 concurrency:
   group: factory
   cancel-in-progress: false
+  queue: max
 
 env:
   GH_REPO: ${{ github.repository }}
@@ -23,7 +27,11 @@ jobs:
     if: >-
       vars.FACTORY_ENABLED == 'true' && github.actor == github.repository_owner &&
       (github.event_name == 'workflow_dispatch' || github.event.action == 'closed' ||
-      github.event.label.name == 'ready-for-agent')
+      github.event.label.name == 'ready-for-agent' ||
+      (github.event.review.state == 'changes_requested' &&
+      github.event.pull_request.state == 'open' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      startsWith(github.event.pull_request.head.ref, 'factory/issue-')))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -33,6 +41,7 @@ jobs:
     outputs:
       issue: ${{ steps.pick.outputs.issue }}
       branch: ${{ steps.pick.outputs.branch }}
+      pr: ${{ steps.pick.outputs.pr }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -41,12 +50,14 @@ jobs:
       - id: pick
         env:
           GH_TOKEN: ${{ github.token }}
+          FEEDBACK_PR: ${{ github.event.pull_request.number }}
+          FEEDBACK_BRANCH: ${{ github.event.pull_request.head.ref }}
         run: .github/factory/pick-ticket.sh
 
   implement:
     name: Implement
     needs: pick
-    if: needs.pick.outputs.issue != ''
+    if: needs.pick.outputs.issue != '' && needs.pick.outputs.pr == ''
     runs-on: xcode-27
     timeout-minutes: 60
     permissions:
@@ -107,10 +118,41 @@ jobs:
           PR: ${{ steps.result.outputs.pr }}
         run: .factory/tools/publish-snapshots.sh
 
+  feedback:
+    name: Rework after acceptance test
+    needs: pick
+    if: needs.pick.outputs.pr != ''
+    runs-on: xcode-27
+    timeout-minutes: 60
+    permissions: &fix-permissions
+      contents: write
+      issues: read
+      pull-requests: write
+      id-token: write
+    outputs:
+      status: ${{ steps.fix.outputs.status }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - id: fix
+        uses: ./.github/actions/factory-fix
+        with:
+          issue: ${{ needs.pick.outputs.issue }}
+          branch: ${{ needs.pick.outputs.branch }}
+          pr: ${{ needs.pick.outputs.pr }}
+          review-id: ${{ github.event.review.id }}
+          claude-token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github-token: ${{ github.token }}
+
+  # From here on, either implement or feedback was skipped. !cancelled() replaces the implicit
+  # success(), which would skip these jobs too.
   verify-1:
     name: Verify (1)
-    needs: [pick, implement]
-    if: needs.implement.outputs.status == 'pr'
+    needs: [pick, implement, feedback]
+    if: "!cancelled() && (needs.implement.outputs.status == 'pr' || needs.feedback.outputs.status == 'fixed')"
     runs-on: ubuntu-latest
     timeout-minutes: 75
     permissions: &verify-permissions
@@ -133,38 +175,38 @@ jobs:
         with:
           issue: ${{ needs.pick.outputs.issue }}
           branch: ${{ needs.pick.outputs.branch }}
-          pr: ${{ needs.implement.outputs.pr }}
+          pr: ${{ needs.implement.outputs.pr || needs.pick.outputs.pr }}
           claude-token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github-token: ${{ github.token }}
 
   fix-1:
     name: Fix (1)
     needs: [pick, implement, verify-1]
-    if: needs.verify-1.outputs.verdict == 'changes'
+    if: "!cancelled() && needs.verify-1.outputs.verdict == 'changes'"
     runs-on: xcode-27
     timeout-minutes: 60
-    permissions: &fix-permissions
-      contents: write
-      issues: read
-      pull-requests: write
-      id-token: write
+    permissions: *fix-permissions
+    outputs:
+      status: ${{ steps.fix.outputs.status }}
     steps: &fix-steps
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           ref: main
           fetch-depth: 0
           persist-credentials: false
-      - uses: ./.github/actions/factory-fix
+      - id: fix
+        uses: ./.github/actions/factory-fix
         with:
           issue: ${{ needs.pick.outputs.issue }}
           branch: ${{ needs.pick.outputs.branch }}
-          pr: ${{ needs.implement.outputs.pr }}
+          pr: ${{ needs.implement.outputs.pr || needs.pick.outputs.pr }}
           claude-token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github-token: ${{ github.token }}
 
   verify-2:
     name: Verify (2)
     needs: [pick, implement, fix-1]
+    if: "!cancelled() && needs.fix-1.outputs.status == 'fixed'"
     runs-on: ubuntu-latest
     timeout-minutes: 75
     permissions: *verify-permissions
@@ -175,15 +217,18 @@ jobs:
   fix-2:
     name: Fix (2)
     needs: [pick, implement, verify-2]
-    if: needs.verify-2.outputs.verdict == 'changes'
+    if: "!cancelled() && needs.verify-2.outputs.verdict == 'changes'"
     runs-on: xcode-27
     timeout-minutes: 60
     permissions: *fix-permissions
+    outputs:
+      status: ${{ steps.fix.outputs.status }}
     steps: *fix-steps
 
   verify-3:
     name: Verify (3)
     needs: [pick, implement, fix-2]
+    if: "!cancelled() && needs.fix-2.outputs.status == 'fixed'"
     runs-on: ubuntu-latest
     timeout-minutes: 75
     permissions: *verify-permissions
@@ -193,7 +238,7 @@ jobs:
 
   finish:
     name: Hand over
-    needs: [pick, implement, verify-1, fix-1, verify-2, fix-2, verify-3]
+    needs: [pick, implement, feedback, verify-1, fix-1, verify-2, fix-2, verify-3]
     if: always() && needs.pick.outputs.issue != ''
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -210,9 +255,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           ISSUE: ${{ needs.pick.outputs.issue }}
           BRANCH: ${{ needs.pick.outputs.branch }}
-          STATUS: ${{ needs.implement.outputs.status }}
-          PR: ${{ needs.implement.outputs.pr }}
+          ASKED: ${{ contains(needs.*.outputs.status, 'needs-info') }}
+          PR: ${{ needs.implement.outputs.pr || needs.pick.outputs.pr }}
           VERDICT: ${{ needs.verify-3.outputs.verdict || needs.verify-2.outputs.verdict || needs.verify-1.outputs.verdict }}
-          FIX_FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+          JOB_FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: .github/factory/hand-over.sh

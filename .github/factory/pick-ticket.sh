@@ -1,8 +1,19 @@
 #!/bin/bash
 # Output the lowest unblocked ready-for-agent ticket written by the owner, or nothing.
-# Env: GH_TOKEN, GH_REPO, OWNER
+# After an acceptance test, output the reviewed pull request and its ticket instead.
+# Env: GH_TOKEN, GH_REPO, OWNER, FEEDBACK_PR, FEEDBACK_BRANCH (the last two may be empty)
 set -euo pipefail
 out=${GITHUB_OUTPUT:-/dev/stdout}
+
+if [ -n "${FEEDBACK_PR:-}" ]; then
+  issue=${FEEDBACK_BRANCH#factory/issue-}
+  if ! [[ $issue =~ ^[0-9]+$ ]]; then
+    echo "::error::Not a factory branch."
+    exit 1
+  fi
+  { echo "issue=$issue"; echo "branch=factory/issue-$issue"; echo "pr=$FEEDBACK_PR"; } >> "$out"
+  exit 0
+fi
 
 open_pr=$(gh pr list --state open --limit 100 --json number,headRefName \
   --jq '[.[] | select(.headRefName | startswith("factory/")) | .number][0] // empty')

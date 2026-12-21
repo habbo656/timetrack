@@ -31,6 +31,7 @@ When the full test suite and the app build pass, open a pull request against `ma
 
 - `Closes #<ticket>`
 - `## Acceptance criteria`: every criterion of the ticket with its evidence (test name, snapshot), or what the user has to check by hand
+- `## Acceptance test`: numbered steps for the maintainer, who tests the running app and does not read the code. Cover every criterion that shows in the app: what to do, then what to expect. Start with what to set up, if anything.
 - `## Decisions`: details you settled yourself, if any
 
 Return `status: pr` and an empty `questions`. If the build or tests cannot be made to pass, push the work and end without a pull request, saying why.

@@ -1,8 +1,10 @@
 #!/bin/bash
 # Fill .factory/ (gitignored): tools from main, pinned skills, and the ticket with trusted comments only.
-# Usage: prepare.sh <issue>   Env: GH_TOKEN, GH_REPO, OWNER
+# With a pull request, also the owner's acceptance test findings.
+# Usage: prepare.sh <issue> [<pr>]   Env: GH_TOKEN, GH_REPO, OWNER
 set -euo pipefail
 issue=$1
+pr=${2:-}
 skills_commit=49dd158d1076134a641b33efb035946536778336 # mattpocock-skills 1.3.1
 
 rm -rf .factory
@@ -25,4 +27,12 @@ git -C .factory/skills checkout -q FETCH_HEAD
 parent=$(gh api "repos/$GH_REPO/issues/$issue" --jq '.parent_issue_url // empty')
 if [ -n "$parent" ]; then
   gh api "$parent" --jq '"# Spec #\(.number) \(.title)\n\n\(.body // "")"' > .factory/spec.md
+fi
+
+if [ -n "$pr" ]; then
+  gh api --paginate "repos/$GH_REPO/pulls/$pr/reviews" \
+    --jq ".[] | select(.user.login == \"$OWNER\" and .state == \"CHANGES_REQUESTED\") | .id" |
+    while read -r review; do
+      .factory/tools/print-feedback.sh "$pr" "$review"
+    done > .factory/feedback.md
 fi

@@ -21,7 +21,7 @@ runs:
         BRANCH: ${{ inputs.branch }}
         PR: ${{ inputs.pr }}
       run: |
-        .github/factory/prepare.sh "$ISSUE"
+        .github/factory/prepare.sh "$ISSUE" "$PR"
         gh pr view "$PR" --json title,body --jq '"# \(.title)\n\n\(.body)"' > .factory/pr.md
         git switch "$BRANCH"
     - name: Wait for CI

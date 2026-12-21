@@ -1,11 +1,16 @@
 name: Factory fix
-description: Address the latest factory review on the pull request branch.
+description: Address the owner's acceptance test, or else the latest factory review, on the pull request branch.
 inputs:
   issue: { description: Ticket number, required: true }
   branch: { description: Factory branch, required: true }
   pr: { description: Pull request number, required: true }
+  review-id: { description: Acceptance test review to address, default: "" }
   claude-token: { description: Claude subscription token, required: true }
   github-token: { description: Workflow token, required: true }
+outputs:
+  status:
+    description: fixed or needs-info
+    value: ${{ steps.result.outputs.status }}
 runs:
   using: composite
   steps:
@@ -16,19 +21,28 @@ runs:
         ISSUE: ${{ inputs.issue }}
         BRANCH: ${{ inputs.branch }}
         PR: ${{ inputs.pr }}
+        REVIEW_ID: ${{ inputs.review-id }}
       run: |
-        .github/factory/prepare.sh "$ISSUE"
+        .github/factory/prepare.sh "$ISSUE" "$PR"
         .factory/tools/setup-macos.sh
-        gh api --paginate "repos/$GH_REPO/issues/$PR/comments" --jq \
-          '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- factory-review -->"))) | .body | @base64' \
-          | tail -1 | base64 --decode > .factory/review-result.md
+        if [ -n "$REVIEW_ID" ]; then
+          .factory/tools/print-feedback.sh "$PR" "$REVIEW_ID" > .factory/review-result.md
+        else
+          gh api --paginate "repos/$GH_REPO/issues/$PR/comments" --jq \
+            '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- factory-review -->"))) | .body | @base64' \
+            | tail -1 | base64 --decode > .factory/review-result.md
+        fi
         test -s .factory/review-result.md
         git switch "$BRANCH"
         git rev-parse HEAD > .factory/before
     - name: Fix findings
+      id: claude
       uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1
       with:
         claude_code_oauth_token: ${{ inputs.claude-token }}
+        # The action treats bot-authored pull requests as untrusted and denies builds and tests.
+        # Here the author is this factory, and only the owner can start a run.
+        restrict_untrusted_prs: "false"
         prompt: |
           Address the review in .factory/review-result.md for ticket #${{ inputs.issue }}, pull request #${{ inputs.pr }}, branch ${{ inputs.branch }}.
           Read .factory/tools/fix.md first and follow it.
@@ -37,17 +51,16 @@ runs:
           --plugin-dir .factory/skills
           --allowedTools "Read,Edit,Glob,Grep,Skill,Bash(swift build:*),Bash(swift test:*),Bash(xcodegen generate:*),Bash(xcodebuild:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git add:*),Bash(git commit:*),Bash(git push origin ${{ inputs.branch }}),Bash(gh issue view:*),Bash(gh pr view:*),Bash(gh pr edit:*)"
           --disallowedTools "Bash(gh pr merge:*),Bash(gh workflow:*),Bash(gh secret:*),Bash(gh variable:*),Bash(gh repo:*)"
-    - name: Require a pushed fix
+          --json-schema '{"type":"object","properties":{"status":{"type":"string","enum":["fixed","needs-info"]},"questions":{"type":"string"}},"required":["status","questions"]}'
+    - name: Record result
+      id: result
       shell: bash
       env:
         GH_TOKEN: ${{ inputs.github-token }}
         BRANCH: ${{ inputs.branch }}
-      run: |
-        head=$(gh api "repos/$GH_REPO/commits/$BRANCH" --jq .sha)
-        if [ "$head" = "$(cat .factory/before)" ]; then
-          echo "::error::The fix run pushed no commit."
-          exit 1
-        fi
+        PR: ${{ inputs.pr }}
+        RESULT: ${{ steps.claude.outputs.structured_output }}
+      run: .factory/tools/record-fix.sh
     - name: Publish snapshots
       shell: bash
       env:

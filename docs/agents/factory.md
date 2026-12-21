@@ -11,10 +11,29 @@ GitHub Actions takes one `ready-for-agent` ticket at a time to a reviewed pull r
 | `ready-for-agent` applied, or an issue closed | `factory.yml` picks the lowest unblocked ticket, unless a factory pull request is open. |
 | Ticket has an open question | The agent asks on the issue and sets `needs-info`. |
 | Pull request opened | CI, then a review for spec, standards and correctness. Up to two fix rounds. |
-| Review passes | The maintainer is requested as reviewer. Merging closes the ticket and starts the next one. |
-| Still failing, or a job failed | `ready-for-human` on the ticket. The open pull request pauses the queue. |
+| Review passes | The maintainer is asked for an acceptance test. |
+| Acceptance test: review with **Request changes** | The agent reworks the pull request, then CI, review and up to two fix rounds run again, and the maintainer is asked once more. Repeats as often as needed. |
+| Acceptance test: approved and merged | The ticket closes and the next one starts. |
+| Still failing, or a job failed | `ready-for-human` on the ticket. The open pull request pauses the queue; **Request changes** starts another attempt. |
 
 Only issues written by the owner are implemented, and only the owner's actions start a run. Specs (issues with sub-issues) are skipped. To implement someone else's issue, write your own ticket for it.
+
+## Acceptance test
+
+The maintainer tests the app, not the code. The pull request lists the steps under `## Acceptance test`.
+
+1. Get and start the build:
+
+   ```sh
+   gh pr checkout <n> && xcodegen generate
+   xcodebuild -project Timetrack.xcodeproj -scheme Timetrack -configuration Debug -derivedDataPath build build
+   pkill -x Timetrack; open build/Build/Products/Debug/Timetrack.app
+   ```
+
+2. Collect all findings in one review: *Files changed › Review changes › Request changes*, or `gh pr review <n> --request-changes --body "..."`. Say what you did, what you saw and what you expected. The agent reads text only, not attached images.
+3. If everything fits, approve and merge.
+
+A plain comment on the pull request starts nothing. When the agent has a question about a finding, it asks in a comment; answer with another **Request changes** review.
 
 ## Operating it
 

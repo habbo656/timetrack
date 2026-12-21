@@ -1,23 +1,24 @@
 #!/bin/bash
 # End of a run: request the maintainer's review, or mark the ticket ready-for-human.
-# Env: GH_TOKEN, GH_REPO, OWNER, ISSUE, BRANCH, STATUS, PR, VERDICT, FIX_FAILED, RUN_URL
+# Env: GH_TOKEN, GH_REPO, OWNER, ISSUE, BRANCH, ASKED, PR, VERDICT, JOB_FAILED, RUN_URL
 set -euo pipefail
-if [ "$STATUS" = needs-info ]; then
+if [ "$ASKED" = true ] && [ "$JOB_FAILED" != true ]; then
   echo "Waiting for the maintainer's answer on #$ISSUE."
   exit 0
 fi
-if [ "$VERDICT" = pass ] && [ "$FIX_FAILED" != true ]; then
+if [ "$VERDICT" = pass ] && [ "$JOB_FAILED" != true ]; then
+  gh pr comment "$PR" --body "Ready for your acceptance test, @$OWNER. The steps are in the description. Approve and merge, or submit a review with **Request changes** and your findings."
   gh pr edit "$PR" --add-reviewer "$OWNER"
   exit 0
 fi
 
-if [ "$FIX_FAILED" = true ]; then
+if [ "$JOB_FAILED" = true ]; then
   reason="A factory job failed or ran out of time."
 else
   reason="The review still has blocking findings after two fix rounds."
 fi
 if [ -n "$PR" ]; then
-  where="Pull request #$PR stays open and pauses the queue until it is merged or closed."
+  where="Pull request #$PR stays open and pauses the queue until it is merged or closed. A review with **Request changes** starts another attempt."
 else
   where="There is no pull request. Pushed work, if any, is on branch \`$BRANCH\`."
 fi
