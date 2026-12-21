@@ -72,7 +72,6 @@ struct ReportView: View {
         switch name {
         case "edit", "running": editing.open(.edit(entry))
         case "split": editing.open(.split(entry))
-        case "reassign": editing.open(.reassign(entry))
         case "activity": if let activity = store.data.activity(entry.activityID) { editing.open(.changeActivity(activity)) }
         case "create": _ = editing.create(at: model.calendar.startOfDay(for: openedAt).addingTimeInterval(12.5 * 3600))
         default: return

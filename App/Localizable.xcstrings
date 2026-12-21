@@ -811,26 +811,6 @@
         }
       }
     },
-    "Reassign Activity": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aktivität neu zuordnen"
-          }
-        }
-      }
-    },
-    "Reassign Activity…": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aktivität neu zuordnen …"
-          }
-        }
-      }
-    },
     "Remind me when nothing is tracked": {
       "localizations": {
         "de": {

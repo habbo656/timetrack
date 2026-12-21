@@ -55,7 +55,6 @@ final class ReportEditorModel: Identifiable {
         case edit(MockTimeEntry)
         case create(DateInterval)
         case split(MockTimeEntry)
-        case reassign(MockTimeEntry)
         /// Changes the Activity for all its Time Entries.
         case changeActivity(MockActivity)
     }
@@ -82,7 +81,7 @@ final class ReportEditorModel: Identifiable {
         let now = LaunchOptions.now
         var activity: MockActivity?
         switch kind {
-        case let .edit(entry), let .split(entry), let .reassign(entry):
+        case let .edit(entry), let .split(entry):
             start = entry.start
             end = entry.end ?? now
             splitTime = store.data.defaultSplit(of: entry, now: now)
@@ -162,8 +161,6 @@ final class ReportEditorModel: Identifiable {
         case .create:
             finish(store.data.addingTimeEntry(
                 description: input.description, projectID: input.projectID, start: start, end: end, now: now))
-        case let .reassign(entry):
-            finish(.success(store.data.reassigningTimeEntry(entry.id, description: input.description, projectID: input.projectID)))
         case let .changeActivity(activity):
             switch store.data.changingActivity(activity.id, description: input.description, projectID: input.projectID, merging: merging) {
             case let .success(data): finish(.success(data))

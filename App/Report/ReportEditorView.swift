@@ -1,7 +1,7 @@
 import SwiftUI
 import TimetrackMockData
 
-/// The form behind every Report editor: edit, create, split and reassign a Time Entry, change an Activity.
+/// The form behind every Report editor: edit, create and split a Time Entry, change an Activity.
 struct ReportEditorView: View {
     @Bindable var model: ReportEditorModel
     @FocusState private var isTextFocused: Bool
@@ -72,7 +72,6 @@ struct ReportEditorView: View {
         case .edit: "Edit Time Entry"
         case .create: "New Time Entry"
         case .split: "Split Time Entry"
-        case .reassign: "Reassign Activity"
         case .changeActivity: "Edit Activity"
         }
     }
@@ -87,7 +86,7 @@ struct ReportEditorView: View {
 
     private var hint: LocalizedStringKey? {
         switch model.kind {
-        case .reassign: "Changes this Time Entry only."
+        case .edit: "Changes this Time Entry only."
         case .changeActivity: "Applies to all Time Entries of this Activity."
         default: nil
         }
@@ -111,7 +110,6 @@ struct TimeEntryMenu: View {
     var body: some View {
         let neighbours = editing.store.data.adjacentTimeEntries(to: entry.id)
         Button("Edit…") { editing.open(.edit(entry)) }
-        Button("Reassign Activity…") { editing.open(.reassign(entry)) }
         Divider()
         Button("Split…") { editing.open(.split(entry)) }
         if let previous = neighbours.previous { mergeButton(previous) }

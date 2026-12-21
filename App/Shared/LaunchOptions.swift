@@ -47,7 +47,7 @@ enum LaunchOptions {
         value(after: "--away-choice").flatMap(AwayTimeModel.Choice.init(rawValue:))
     }
 
-    /// `--report-editor edit|running|create|split|reassign|activity` opens that editor in the Report,
+    /// `--report-editor edit|running|create|split|activity` opens that editor in the Report,
     /// for the `report-editor` snapshot.
     static var reportEditor: String? { value(after: "--report-editor") }
 
