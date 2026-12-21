@@ -6,6 +6,17 @@ public enum ParsedInputLine: Equatable {
     /// Start tracking the Activity with this description and Project (`nil`: No Project).
     case start(description: String, project: Project?)
     case stop
+
+    /// Written out: the compiler sees the `Equatable` that `@Model` gives `Project` only in some file batches,
+    /// so the synthesized version failed to build on machines with few cores.
+    public static func == (lhs: Self, rhs: Self) -> Bool {
+        switch (lhs, rhs) {
+        case let (.start(lhsDescription, lhsProject), .start(rhsDescription, rhsProject)):
+            lhsDescription == rhsDescription && lhsProject === rhsProject
+        case (.stop, .stop): true
+        default: false
+        }
+    }
 }
 
 /// Why an Input Line cannot be submitted; nothing changes.
