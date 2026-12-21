@@ -12,19 +12,25 @@ public enum ProjectError: Error, Equatable, Sendable {
     case hasTimeEntries
 }
 
-/// The Projects and their lifecycle rules, on a SwiftData store.
+/// The app's data on a SwiftData store: Projects and their lifecycle rules, Activities and Time Entries
+/// with tracking (Tracker.swift), and the stored settings (Settings.swift).
 @MainActor
 public final class ProjectBook {
     let context: ModelContext
 
+    /// The current time; injected so that tests and pinned app runs control it. The core never reads
+    /// the system clock itself.
+    public var clock: () -> Date
+
     /// Opens the store at `url`, or an in-memory store when `inMemory` (tests, snapshots).
-    public init(inMemory: Bool = false, url: URL? = nil) throws {
+    public init(inMemory: Bool = false, url: URL? = nil, clock: @escaping () -> Date = { .now }) throws {
+        self.clock = clock
         let configuration = if let url, !inMemory {
             ModelConfiguration(url: url)
         } else {
             ModelConfiguration(isStoredInMemoryOnly: true)
         }
-        let container = try ModelContainer(for: Project.self, Activity.self, TimeEntry.self, configurations: configuration)
+        let container = try ModelContainer(for: Project.self, Activity.self, TimeEntry.self, StoredSettings.self, configurations: configuration)
         context = ModelContext(container)
     }
 
@@ -50,7 +56,7 @@ public final class ProjectBook {
     @discardableResult
     public func createProject(id: UUID = UUID(), name: String, description: String?, colorHex: String) throws -> Project {
         if let error = nameError(name, for: nil) { throw error }
-        let createdAt = max(.now, (projects.last?.createdAt ?? .distantPast).addingTimeInterval(0.001))
+        let createdAt = max(clock(), (projects.last?.createdAt ?? .distantPast).addingTimeInterval(0.001))
         let project = Project(id: id, name: Self.normalizedName(name), descriptionText: Self.normalizedDescription(description),
                               colorHex: colorHex, createdAt: createdAt)
         context.insert(project)
@@ -112,20 +118,8 @@ public final class ProjectBook {
         try save()
     }
 
-    /// Starts tracking a new Activity at `start`. Minimal for now: Input Line parsing, reusing
-    /// an existing Activity and stopping the running Time Entry follow with #16.
-    @discardableResult
-    public func startActivity(_ description: String, project: Project?, at start: Date) throws -> TimeEntry {
-        let activity = Activity(descriptionText: description, project: project)
-        context.insert(activity)
-        let entry = TimeEntry(activity: activity, start: start)
-        context.insert(entry)
-        try save()
-        return entry
-    }
-
     /// Saves the pending changes; when that fails, discards them so the store and the context agree.
-    private func save() throws {
+    func save() throws {
         do {
             try context.save()
         } catch {

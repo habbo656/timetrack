@@ -57,6 +57,10 @@ enum LaunchOptions {
         value(after: "--input-text") ?? ""
     }
 
+    /// `--submit "Fix login @Acme"` submits that text to the Input Line at launch, as if typed and
+    /// confirmed with Enter (e.g. `--submit stop`); before a snapshot or `--describe-menubar`.
+    static var submit: String? { value(after: "--submit") }
+
     /// Snapshot, `--describe-menubar` and `--now` runs use an in-memory store seeded with the demo
     /// Projects: reproducible, and the user's store is never read or written (docs/adr/0006).
     static var usesIsolatedStore: Bool {

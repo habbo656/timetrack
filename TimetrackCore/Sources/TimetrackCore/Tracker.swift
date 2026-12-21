@@ -1,0 +1,150 @@
+import Foundation
+import SwiftData
+
+/// What a submitted Input Line asks for.
+public enum ParsedInputLine: Equatable {
+    /// Start tracking the Activity with this description and Project (`nil`: No Project).
+    case start(description: String, project: Project?)
+    case stop
+}
+
+/// Why an Input Line cannot be submitted; nothing changes.
+public enum InputLineRejection: Error, Equatable, Sendable {
+    case empty
+    /// `@Name` names no non-archived Project; carries the name as typed.
+    case unknownProject(String)
+    /// `@` words naming different Projects.
+    case multipleProjects
+    /// Only `@Name`, no description.
+    case missingDescription
+}
+
+/// Starting and stopping tracking (spec #5, stories 3–16). At most one Time Entry runs; times are
+/// taken from `clock` and stored to the minute.
+extension ProjectBook {
+    /// Parses the Input Line: free text with `@Name` (a single word) for one non-archived Project anywhere,
+    /// matched ignoring case, or the literal `stop`.
+    public func parseInputLine(_ text: String) -> Result<ParsedInputLine, InputLineRejection> {
+        let words = text.split(whereSeparator: \.isWhitespace).map(String.init)
+        guard !words.isEmpty else { return .failure(.empty) }
+        if words.count == 1, words[0].caseInsensitiveCompare("stop") == .orderedSame { return .success(.stop) }
+        var project: Project?
+        var descriptionWords: [String] = []
+        for word in words {
+            if word.hasPrefix("@"), word.count > 1 {
+                let name = String(word.dropFirst())
+                guard let named = autocompleteProjects.first(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame })
+                else { return .failure(.unknownProject(name)) }
+                if let project, project != named { return .failure(.multipleProjects) }
+                project = named
+            } else {
+                descriptionWords.append(word)
+            }
+        }
+        guard !descriptionWords.isEmpty else { return .failure(.missingDescription) }
+        return .success(.start(description: descriptionWords.joined(separator: " "), project: project))
+    }
+
+    /// Submits the Input Line: starts the Activity it names or stops tracking. Throws `InputLineRejection`
+    /// and changes nothing when the text cannot be parsed.
+    public func submitInputLine(_ text: String) throws {
+        switch parseInputLine(text) {
+        case let .success(.start(description, project)): try start(description, project: project)
+        case .success(.stop): try stopTracking()
+        case let .failure(rejection): throw rejection
+        }
+    }
+
+    /// Starts tracking the Activity with this description and Project now, reusing it when the combination
+    /// exists. The running Time Entry ends at that moment; when it already belongs to this Activity, it keeps running.
+    @discardableResult
+    public func start(_ description: String, project: Project?) throws -> TimeEntry {
+        let now = currentMinute
+        if let running = runningTimeEntry, let activity = running.activity,
+           Self.isSame(activity, description: description, project: project) {
+            return running
+        }
+        endRunningTimeEntry(at: now)
+        let activity = activities.first { Self.isSame($0, description: description, project: project) }
+            ?? insertActivity(description: description, project: project)
+        let entry = TimeEntry(activity: activity, start: now)
+        context.insert(entry)
+        try save()
+        return entry
+    }
+
+    /// Ends the running Time Entry now; does nothing while idle.
+    public func stopTracking() throws {
+        guard runningTimeEntry != nil else { return }
+        endRunningTimeEntry(at: currentMinute)
+        try save()
+    }
+
+    /// The Time Entry without an end, if any.
+    public var runningTimeEntry: TimeEntry? {
+        (try? context.fetch(FetchDescriptor<TimeEntry>(predicate: #Predicate { $0.end == nil })))?.first
+    }
+
+    /// All Activities.
+    public var activities: [Activity] {
+        (try? context.fetch(FetchDescriptor<Activity>())) ?? []
+    }
+
+    /// All Time Entries by start.
+    public var timeEntries: [TimeEntry] {
+        (try? context.fetch(FetchDescriptor<TimeEntry>(sortBy: [SortDescriptor(\.start)]))) ?? []
+    }
+
+    /// Tracked minutes on the Day containing `moment`, the running Time Entry counted up to now: each Project's
+    /// (and No Project's) time rounded to the nearest step of the grid, then summed (spec #5, story 82).
+    public func trackedMinutes(onDayOf moment: Date, calendar: Calendar, roundingGridMinutes: Int) -> Int {
+        let dayStart = calendar.startOfDay(for: moment)
+        guard let dayEnd = calendar.date(byAdding: .day, value: 1, to: dayStart) else { return 0 }
+        let now = currentMinute
+        var secondsByProject: [UUID?: TimeInterval] = [:]
+        for entry in timeEntries {
+            let start = max(entry.start, dayStart)
+            let end = min(entry.end ?? max(now, entry.start), dayEnd)
+            guard end > start else { continue }
+            secondsByProject[entry.activity?.project?.id, default: 0] += end.timeIntervalSince(start)
+        }
+        let grid = max(roundingGridMinutes, 1)
+        return secondsByProject.values.reduce(0) { total, seconds in
+            total + Int((seconds / 60 / Double(grid)).rounded(.toNearestOrAwayFromZero)) * grid
+        }
+    }
+
+    // MARK: Internals
+
+    /// The clock's time cut to the minute, like every stored Time Entry (spec #5, story 84).
+    var currentMinute: Date {
+        Date(timeIntervalSinceReferenceDate: (clock().timeIntervalSinceReferenceDate / 60).rounded(.down) * 60)
+    }
+
+    /// Ends the running Time Entry at `moment`. One ended within the minute it started is discarded, together
+    /// with its Activity once that has no Time Entries left. When the clock went back behind its start, it is
+    /// kept and ends at its start: its real length is unknown, and deleting it would lose the record. Does not save.
+    private func endRunningTimeEntry(at moment: Date) {
+        guard let running = runningTimeEntry else { return }
+        guard moment == running.start else {
+            running.end = max(moment, running.start)
+            return
+        }
+        let activity = running.activity
+        context.delete(running)
+        if let activity, activity.timeEntries.allSatisfy({ $0 == running || $0.isDeleted }) {
+            context.delete(activity)
+        }
+    }
+
+    private func insertActivity(description: String, project: Project?) -> Activity {
+        let activity = Activity(descriptionText: description, project: project)
+        context.insert(activity)
+        return activity
+    }
+
+    /// An Activity is identified by its description and Project.
+    private static func isSame(_ activity: Activity, description: String, project: Project?) -> Bool {
+        activity.project?.id == project?.id && activity.descriptionText == description
+    }
+}

@@ -7,18 +7,34 @@ import TimetrackMockData
 /// Holds the prototype's mock state and wires the menu bar to the windows.
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    /// The prototype's mock state; starting and stopping from the menu or the input line change it.
+    /// Projects and tracking (real), the Report's history (mock until #21).
     private let store: PrototypeStore = {
-        let data = MockData.make(now: LaunchOptions.now)
-        return PrototypeStore(data: LaunchOptions.tracking == false ? data.stoppingTracking(at: LaunchOptions.now) : data,
-                              projectBook: ProjectBook.openForApp())
+        let now = LaunchOptions.now
+        let book = ProjectBook.openForApp()
+        var data = MockData.make(now: now)
+        if LaunchOptions.usesIsolatedStore {
+            // Reproducible runs track the mock running Time Entry unless `--tracking off`.
+            if LaunchOptions.tracking == false {
+                data = data.stoppingTracking(at: now)
+            } else if let running = data.runningTimeEntry, let activity = data.activity(running.activityID) {
+                book.seedRunning(activity.description, projectID: activity.projectID, since: running.start)
+            }
+        } else {
+            // The real running Time Entry, if any, replaces the mock one in the Report.
+            data = data.stoppingTracking(at: now)
+            if let running = book.runningTimeEntry, let activity = running.activity {
+                data = data.startingActivity(description: activity.descriptionText, projectID: activity.project?.id, at: running.start)
+            }
+        }
+        return PrototypeStore(data: data, projectBook: book)
     }()
     private var data: MockDataSet {
         get { store.data }
         set { store.data = newValue }
     }
     private var status: MenuBarStatus {
-        MenuBarStatus(data: data, now: LaunchOptions.now, roundingGridMinutes: store.settings.roundingGridMinutes)
+        MenuBarStatus(book: store.projectBook, projects: data.projects, now: LaunchOptions.now,
+                      roundingGridMinutes: store.settings.roundingGridMinutes)
     }
     private var menuBar: MenuBarController?
     private lazy var reportWindow = ReportWindowController(store: store)
@@ -28,6 +44,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         title: String(localized: "Settings"), name: "SettingsWindow") { [store] in SettingsView(store: store) }
     private lazy var inputLine = InputLineController(
         data: { [unowned self] in data },
+        parse: { [unowned self] text in store.parseInputLine(text) },
+        running: { [unowned self] in status.running.map { InputLineModel.Running(activity: $0.activity, project: $0.project) } },
         submit: { [unowned self] command in perform(command) })
     private let awayTimeWindow = AwayTimeWindowController()
     /// The open Away Time dialog. Until it is answered, starting and stopping only bring it back
@@ -38,7 +56,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menuBar = MenuBarController(actions: .init(
             status: { [unowned self] in status },
             display: { [unowned self] in store.settings.menuBarDisplay },
-            setTracking: { [unowned self] isTracking in setTracking(isTracking) },
+            stopTracking: { [unowned self] in perform(.stop) },
             openInputLine: { [unowned self] in inputLine.show() },
             openReport: { [unowned self] in reportWindow.show() },
             openProjects: { [unowned self] in projectsWindow.show() },
@@ -52,8 +70,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return false
         }
         KeyboardShortcuts.onKeyUp(for: .openInputLine) { [unowned self] in inputLine.toggle() }
-        KeyboardShortcuts.onKeyUp(for: .stopTracking) { [unowned self] in setTracking(false) }
+        KeyboardShortcuts.onKeyUp(for: .stopTracking) { [unowned self] in perform(.stop) }
 
+        if let text = LaunchOptions.submit {
+            switch store.parseInputLine(text) {
+            case let .success(command): perform(command)
+            case let .failure(error): print("--submit refused: \(error)")
+            }
+        }
         if LaunchOptions.describeMenuBar, let menuBar {
             print(menuBar.describe())
             exit(0)
@@ -69,21 +93,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
         switch command {
-        case .stop:
-            data = data.stoppingTracking(at: LaunchOptions.now)
-        case let .start(description, projectID):
-            data = data.startingActivity(description: description, projectID: projectID, at: LaunchOptions.now)
-        }
-    }
-
-    /// The prototype's tracking toggle resumes the most recently used Activity.
-    private func setTracking(_ isTracking: Bool) {
-        if let pendingAwayTime {
-            awayTimeWindow.show(pendingAwayTime)
-        } else if !isTracking {
-            perform(.stop)
-        } else if data.runningTimeEntry == nil, let last = data.activitySuggestions(for: "").first {
-            perform(.start(description: last.description, projectID: last.projectID))
+        case .stop: store.stopTracking()
+        case let .start(description, projectID): store.start(description: description, projectID: projectID)
         }
     }
 
@@ -106,11 +117,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let model = AwayTimeModel(data: { [store] in store.data }, awayTime: awayTime, choice: choice, newActivityText: newActivityText) {
             [unowned self] assignment, thenTracking in
             data = data.resolvingAwayTime(awayTime, assigningTo: assignment, thenTracking: thenTracking)
+            followMockTracking()
+            menuBar?.refresh()
             pendingAwayTime = nil
             awayTimeWindow.close()
         }
         pendingAwayTime = model
         return awayTimeWindow.show(model)
+    }
+
+    /// The simulated Away Time is resolved on mock data (until #18); real tracking follows what tracks there.
+    private func followMockTracking() {
+        guard let entry = data.runningTimeEntry, let activity = data.activity(entry.activityID) else {
+            try? store.projectBook.stopTracking()
+            return
+        }
+        try? store.projectBook.start(activity.description, project: activity.projectID.flatMap(store.projectBook.project))
     }
 
     private func takeSnapshot(window name: String, path: String) {

@@ -4,10 +4,10 @@ The app keeps its SwiftData store at `~/Library/Application Support/Timetrack/Ti
 
 If the store cannot be opened (a failed migration, a damaged file), the app names the error in an alert and quits. Falling back to an in-memory store was rejected: the user would keep working on demo Projects and lose every change at quit without notice.
 
-While the mock history of the Phase 1 prototype is still in use (until #16 and #21), an empty store is seeded on launch with the four demo Projects (Acme, Internal, Website, Legacy) under fixed ids (`MockData.demoProjects`), so mock Activities and Time Entries still line up with real, persistent Projects. Deleting a Project is refused while real or mock Time Entries use it. Once the mock history is gone, the demo Projects are ordinary Projects the user can delete. Leaving the store unseeded was rejected because the Report would show all mock history under "No Project" in the meantime.
+While the mock history of the Phase 1 prototype is still in use (until #21; since #16 tracking is real and only mirrored into it), an empty store is seeded on launch with the four demo Projects (Acme, Internal, Website, Legacy) under fixed ids (`MockData.demoProjects`), so mock Activities and Time Entries still line up with real, persistent Projects. Deleting a Project is refused while real or mock Time Entries use it. Once the mock history is gone, the demo Projects are ordinary Projects the user can delete. Leaving the store unseeded was rejected because the Report would show all mock history under "No Project" in the meantime.
 
-Snapshot, `--describe-menubar` and `--now` runs open an in-memory store seeded the same way, so their output is reproducible and the user's store is never read or written.
+Snapshot, `--describe-menubar` and `--now` runs open an in-memory store seeded the same way (plus the mock running Time Entry unless `--tracking off`), with the clock pinned by `--now`, so their output is reproducible and the user's store is never read or written.
 
 ## Consequences
 
-#16 must drop the seeding together with the mock history, or the demo Projects reappear whenever the user empties the store.
+#21 must drop the seeding together with the mock history, or the demo Projects reappear whenever the user empties the store.

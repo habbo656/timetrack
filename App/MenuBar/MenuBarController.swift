@@ -7,11 +7,11 @@ import TimetrackMockData
 /// because the spec needs a tooltip on the icon. The menu is rebuilt each time it opens.
 @MainActor
 final class MenuBarController: NSObject, NSMenuDelegate {
-    /// The prototype's mock actions, provided by the app delegate.
+    /// The actions, provided by the app delegate.
     struct Actions {
         var status: () -> MenuBarStatus
         var display: () -> MockSettings.MenuBarDisplay
-        var setTracking: (Bool) -> Void
+        var stopTracking: () -> Void
         var openInputLine: () -> Void
         var openReport: () -> Void
         var openProjects: () -> Void
@@ -81,12 +81,9 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         menu.addItem(withTitle: String(localized: "Quit Timetrack"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
     }
 
-    /// Mock controls for clicking through the prototype; removed once real tracking arrives (#16).
+    /// Mock controls for clicking through the prototype; removed once real Away Time arrives (#18).
     private func prototypeItem(status: MenuBarStatus) -> NSMenuItem {
         let submenu = NSMenu()
-        let tracking = item(String(localized: "Tracking"), #selector(toggleTracking))
-        tracking.state = status.isTracking ? .on : .off
-        submenu.addItem(tracking)
         let away = item(String(localized: "Simulate Away Time"), #selector(simulateAwayTime))
         if !actions.canSimulateAwayTime() { away.action = nil } // needs a running Time Entry
         submenu.addItem(away)
@@ -102,12 +99,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     }
 
     @objc private func stopTracking() {
-        actions.setTracking(false)
-        refresh()
-    }
-
-    @objc private func toggleTracking() {
-        actions.setTracking(!actions.status().isTracking)
+        actions.stopTracking()
         refresh()
     }
 
