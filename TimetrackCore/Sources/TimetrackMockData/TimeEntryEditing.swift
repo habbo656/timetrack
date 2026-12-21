@@ -63,20 +63,20 @@ extension MockDataSet {
         guard moment < now, !isTracked else { return nil }
         let previousEnd = timeEntries.map { $0.end ?? now }.filter { $0 <= moment }.max() ?? .distantPast
         let nextStart = timeEntries.map(\.start).filter { $0 > moment }.min() ?? .distantFuture
-        let start = max(fiveMinuteStep(before: moment), previousEnd)
+        let start = max(step(before: moment, minutes: 5), previousEnd)
         return DateInterval(start: start, end: min(start.addingTimeInterval(30 * 60), nextStart, now))
     }
 
-    /// The middle of a Time Entry, on a 5-minute step when one lies inside.
+    /// The middle of a Time Entry, on a 5-minute step when one lies inside, otherwise on a full minute.
     public func defaultSplit(of entry: MockTimeEntry, now: Date) -> Date {
         let middle = entry.start.addingTimeInterval((entry.end ?? now).timeIntervalSince(entry.start) / 2)
-        let step = fiveMinuteStep(before: middle)
-        return step > entry.start ? step : middle
+        let fiveMinutes = step(before: middle, minutes: 5)
+        return fiveMinutes > entry.start ? fiveMinutes : step(before: middle, minutes: 1)
     }
 
-    private func fiveMinuteStep(before moment: Date) -> Date {
-        let day = calendar.startOfDay(for: moment)
-        return day.addingTimeInterval((moment.timeIntervalSince(day) / 300).rounded(.down) * 300)
+    private func step(before moment: Date, minutes: Int) -> Date {
+        let day = calendar.startOfDay(for: moment), seconds = Double(minutes * 60)
+        return day.addingTimeInterval((moment.timeIntervalSince(day) / seconds).rounded(.down) * seconds)
     }
 
     /// Splits a Time Entry in two of the same Activity; the second part of a running one keeps running.
@@ -180,7 +180,8 @@ extension MockDataSet {
 
     // MARK: Project Summaries
 
-    /// Stores a Project Summary written by hand, one bullet per line; an empty text removes it.
+    /// Stores a Project Summary written by hand, one bullet per line; an empty text removes it
+    /// and an unchanged one keeps it as it is.
     public func settingProjectSummary(day: Date, projectID: MockProject.ID?, text: String) -> MockDataSet {
         let bullets = text.split(separator: "\n")
             .map { line in
@@ -190,6 +191,7 @@ extension MockDataSet {
             }
             .filter { !$0.isEmpty }
         var copy = self
+        if projectSummaries.contains(where: { $0.day == day && $0.projectID == projectID && $0.bullets == bullets }) { return copy }
         copy.projectSummaries.removeAll { $0.day == day && $0.projectID == projectID }
         if !bullets.isEmpty {
             copy.projectSummaries.append(MockProjectSummary(

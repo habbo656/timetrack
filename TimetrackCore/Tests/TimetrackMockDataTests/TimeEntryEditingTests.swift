@@ -260,4 +260,17 @@ struct TimeEntryEditingTests {
         #expect(written.projectSummaries.count == data.projectSummaries.count + 1)
         #expect(written.settingProjectSummary(day: today, projectID: nil, text: " \n").projectSummaries.count == data.projectSummaries.count)
     }
+
+    @Test func savingAProjectSummaryUnchangedDoesNotMarkItEdited() throws {
+        let outdated = try #require(data.projectSummaries.first { $0.isOutdated })
+        let saved = data.settingProjectSummary(day: outdated.day, projectID: outdated.projectID, text: outdated.bullets.joined(separator: "\n"))
+        #expect(saved.projectSummaries == data.projectSummaries)
+    }
+
+    @Test func theDefaultSplitIsAFullMinuteInside() throws {
+        let checkout = try entry(startingAt: Self.at(15, 13, 0))
+        #expect(data.defaultSplit(of: checkout, now: Self.now) == Self.at(15, 14, 15))
+        let short = try data.changingTimeEntry(checkout.id, start: Self.at(15, 13, 1), end: Self.at(15, 13, 4), now: Self.now).get()
+        #expect(short.defaultSplit(of: try entry(startingAt: Self.at(15, 13, 1), in: short), now: Self.now) == Self.at(15, 13, 2))
+    }
 }

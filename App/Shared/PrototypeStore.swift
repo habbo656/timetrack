@@ -9,23 +9,28 @@ import TimetrackMockData
 final class PrototypeStore {
     var data: MockDataSet {
         didSet {
-            changedAt = LaunchOptions.now
+            refresh()
             onChange?()
         }
     }
     var settings: MockSettings {
         didSet { onChange?() }
     }
-    /// The moment of the last change to `data`; an open Report shows the running Time Entry as of then.
-    private(set) var changedAt = LaunchOptions.now
+    /// The moment `data` last changed or the Report was brought back; an open Report shows the running
+    /// Time Entry as of then.
+    private(set) var refreshedAt = LaunchOptions.now
 
     @ObservationIgnored var onChange: (() -> Void)?
     /// Asked before the Report edits tracked time; `false` refuses (an Away Time dialog is waiting for its answer).
-    @ObservationIgnored var mayEdit: () -> Bool = { true }
+    @ObservationIgnored var requestEdit: () -> Bool = { true }
 
     init(data: MockDataSet) {
         self.data = data
         settings = MockSettings()
         if let display = LaunchOptions.menuBarDisplay { settings.menuBarDisplay = display }
+    }
+
+    func refresh() {
+        refreshedAt = LaunchOptions.now
     }
 }

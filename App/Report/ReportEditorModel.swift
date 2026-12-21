@@ -17,7 +17,7 @@ final class ReportEditing {
     init(store: PrototypeStore) { self.store = store }
 
     func open(_ kind: ReportEditorModel.Kind) {
-        guard store.mayEdit() else { return }
+        guard store.requestEdit() else { return }
         let model = ReportEditorModel(kind: kind, store: store) { [weak self] in
             self?.sheet = nil
             self?.creating = nil
@@ -33,12 +33,12 @@ final class ReportEditing {
     }
 
     func merge(_ entry: MockTimeEntry, with neighbour: MockTimeEntry) {
-        guard store.mayEdit() else { return }
+        guard store.requestEdit() else { return }
         store.data = store.data.mergingTimeEntry(entry.id, with: neighbour.id)
     }
 
     func delete(_ entry: MockTimeEntry) {
-        guard store.mayEdit() else { return }
+        guard store.requestEdit() else { return }
         store.data = store.data.deletingTimeEntry(entry.id)
     }
 
@@ -134,7 +134,7 @@ final class ReportEditorModel: Identifiable {
         case let .overlaps(entry):
             let name = store.data.activity(entry.activityID)?.description ?? ""
             let day = entry.start.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))
-            let end = entry.end.map(Format.time) ?? Format.now
+            let end = Format.end(entry.end)
             return String(localized: "Overlaps with “\(name)” (\(day), \(Format.time(entry.start))–\(end)).",
                           comment: "Notice naming the conflicting Time Entry: Activity, day, start and end")
         case .endNotAfterStart:
@@ -147,7 +147,7 @@ final class ReportEditorModel: Identifiable {
     }
 
     func apply(merging: Bool = false) {
-        guard store.mayEdit() else { return }
+        guard store.requestEdit() else { return }
         let now = LaunchOptions.now
         if case let .split(entry) = kind {
             return finish(store.data.splittingTimeEntry(entry.id, at: splitTime, now: now))
@@ -156,7 +156,8 @@ final class ReportEditorModel: Identifiable {
         switch kind {
         case .split: break
         case let .edit(entry):
-            finish(store.data.changingTimeEntry(entry.id, start: start, end: end, now: now)
+            // Opened on a running Time Entry, the editor never sets its end, even if tracking stopped meanwhile.
+            finish(store.data.changingTimeEntry(entry.id, start: start, end: isRunning ? nil : end, now: now)
                 .map { $0.reassigningTimeEntry(entry.id, description: input.description, projectID: input.projectID) })
         case .create:
             finish(store.data.addingTimeEntry(

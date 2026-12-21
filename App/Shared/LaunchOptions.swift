@@ -4,8 +4,11 @@ import TimetrackMockData
 /// Command-line options, used by the agent's UI feedback loop (see AGENTS.md, "See the UI").
 enum LaunchOptions {
     /// `--now 2026-12-16T15:00:00` pins the app clock for mock data and views; otherwise the real time.
+    /// Cut to the minute, like every stored Time Entry (spec #5).
     static var now: Date {
-        guard let value = value(after: "--now") else { return .now }
+        guard let value = value(after: "--now") else {
+            return Date(timeIntervalSinceReferenceDate: (Date.now.timeIntervalSinceReferenceDate / 60).rounded(.down) * 60)
+        }
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withFullDate, .withTime, .withColonSeparatorInTime, .withDashSeparatorInDate]
         formatter.timeZone = .current

@@ -44,7 +44,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             canSimulateAwayTime: { [unowned self] in awayTimeSimulation != nil },
             simulateAwayTime: { [unowned self] in simulateAwayTime() }))
         store.onChange = { [unowned self] in menuBar?.refresh() }
-        store.mayEdit = { [unowned self] in
+        store.requestEdit = { [unowned self] in
             guard let pendingAwayTime else { return true }
             awayTimeWindow.show(pendingAwayTime)
             return false
@@ -101,7 +101,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func simulateAwayTime(choice: AwayTimeModel.Choice = .lastActivity, newActivityText: String = "") -> NSWindow? {
         guard let (away, awayTime) = awayTimeSimulation else { return nil }
         data = away
-        let model = AwayTimeModel(data: away, awayTime: awayTime, choice: choice, newActivityText: newActivityText) {
+        let model = AwayTimeModel(data: { [store] in store.data }, awayTime: awayTime, choice: choice, newActivityText: newActivityText) {
             [unowned self] assignment, thenTracking in
             data = data.resolvingAwayTime(awayTime, assigningTo: assignment, thenTracking: thenTracking)
             pendingAwayTime = nil

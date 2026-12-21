@@ -121,13 +121,13 @@ struct TimeEntryMenu: View {
         }
         Divider()
         Button("Delete…", role: .destructive) {
-            if editing.store.mayEdit() { editing.deleting = entry }
+            if editing.store.requestEdit() { editing.deleting = entry }
         }
     }
 
     private func mergeButton(_ neighbour: MockTimeEntry) -> some View {
         let name = editing.store.data.activity(neighbour.activityID)?.description ?? ""
-        let end = neighbour.end.map(Format.time) ?? Format.now
+        let end = Format.end(neighbour.end)
         return Button("Merge with “\(name)” (\(Format.time(neighbour.start))–\(end))") {
             editing.merge(entry, with: neighbour)
         }

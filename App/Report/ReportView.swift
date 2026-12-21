@@ -19,7 +19,7 @@ struct ReportView: View {
 
     /// The running Time Entry's length is as of the opening or the last change, whichever is later.
     private var model: ReportPrototypeModel {
-        ReportPrototypeModel(data: store.data, openedAt: max(openedAt, store.changedAt),
+        ReportPrototypeModel(data: store.data, openedAt: max(openedAt, store.refreshedAt),
                              roundingGridMinutes: store.settings.roundingGridMinutes)
     }
 
@@ -59,7 +59,7 @@ struct ReportView: View {
             Button("Delete", role: .destructive) { editing.delete(entry) }
             Button("Cancel", role: .cancel) {}
         } message: { entry in
-            Text("“\(store.data.activity(entry.activityID)?.description ?? "")” from \(Format.time(entry.start)) to \(entry.end.map(Format.time) ?? Format.now) will be removed.")
+            Text("“\(store.data.activity(entry.activityID)?.description ?? "")” from \(Format.time(entry.start)) to \(Format.end(entry.end)) will be removed.")
         }
         .task { openLaunchEditor() }
     }

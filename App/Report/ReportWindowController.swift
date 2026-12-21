@@ -17,6 +17,13 @@ final class ReportWindowController {
 
     @discardableResult
     func show() -> NSWindow? {
+        // Already open: keep the period, open editors and drafts.
+        if let window, window.isVisible || window.isMiniaturized {
+            store.refresh()
+            NSApp.activate()
+            window.makeKeyAndOrderFront(nil)
+            return window
+        }
         // Rebuilt on every opening so the running Time Entry reflects the moment of opening.
         let content = NSHostingController(rootView: ReportView(store: store, openedAt: LaunchOptions.now))
 

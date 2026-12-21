@@ -11,7 +11,9 @@ final class AwayTimeModel {
         case lastActivity = "last", newActivity = "new", existingActivity = "existing", discard
     }
 
-    let data: MockDataSet
+    /// Read live: Projects can change while the dialog is open.
+    var data: MockDataSet { currentData() }
+    private let currentData: () -> MockDataSet
     let awayTime: MockAwayTime
     private let resolve: (AwayTimeAssignment, _ thenTracking: Bool) -> Void
 
@@ -21,9 +23,9 @@ final class AwayTimeModel {
     var existingActivityID: MockActivity.ID?
     var keepsTracking = true
 
-    init(data: MockDataSet, awayTime: MockAwayTime, choice: Choice = .lastActivity, newActivityText: String = "",
+    init(data: @escaping () -> MockDataSet, awayTime: MockAwayTime, choice: Choice = .lastActivity, newActivityText: String = "",
          resolve: @escaping (AwayTimeAssignment, Bool) -> Void) {
-        self.data = data
+        currentData = data
         self.awayTime = awayTime
         self.choice = choice
         self.newActivityText = newActivityText

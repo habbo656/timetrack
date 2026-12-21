@@ -41,6 +41,9 @@ enum Format {
     /// Stands in for the end of a running Time Entry, as in "14:40–now".
     static var now: String { String(localized: "now", comment: "End of a running Time Entry, as in 14:40–now") }
 
+    /// The end of a Time Entry: its time, or "now" while running.
+    static func end(_ end: Date?) -> String { end.map(time) ?? now }
+
     static func time(_ date: Date) -> String {
         date.formatted(date: .omitted, time: .shortened)
     }
