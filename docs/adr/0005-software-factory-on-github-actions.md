@@ -2,7 +2,7 @@
 
 Tickets are implemented by Claude agents in GitHub Actions, driven by the existing triage labels, and merged only by the maintainer.
 
-- **Public repository with GitHub-hosted runners.** Building the app needs macOS 27, and SwiftData rules out Linux. Hosted macOS minutes are free only for public repositories, which also get branch protection on the free plan. A self-hosted runner was rejected: agents would run unattended on a personal or managed Mac.
+- **Public repository with GitHub-hosted runners.** Building the app needs macOS 27, and SwiftData rules out Linux. Hosted macOS minutes are free only for public repositories, which also get branch protection on the free plan. The maintainer's Mac takes the macOS jobs when it is available: see ADR 0007, which replaces the original rejection of a self-hosted runner.
 - **One ticket at a time.** Most tickets build on each other and share files such as the String Catalog, so parallel work would mainly produce conflicts.
 - **Two fix rounds, then the maintainer.** This caps the usage a stuck ticket can burn.
 - **Review in separate jobs with fresh context**, on three axes (spec, standards, correctness), so the implementer does not grade its own work.
