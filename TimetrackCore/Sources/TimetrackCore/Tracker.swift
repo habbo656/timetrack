@@ -121,12 +121,13 @@ extension ProjectBook {
         Date(timeIntervalSinceReferenceDate: (clock().timeIntervalSinceReferenceDate / 60).rounded(.down) * 60)
     }
 
-    /// Ends the running Time Entry at `moment`. One that would end at or before its start is discarded,
-    /// together with its Activity once that has no Time Entries left. Does not save.
+    /// Ends the running Time Entry at `moment`. One ended within the minute it started is discarded, together
+    /// with its Activity once that has no Time Entries left. When the clock went back behind its start, it is
+    /// kept and ends at its start: its real length is unknown, and deleting it would lose the record. Does not save.
     private func endRunningTimeEntry(at moment: Date) {
         guard let running = runningTimeEntry else { return }
-        guard moment <= running.start else {
-            running.end = moment
+        guard moment == running.start else {
+            running.end = max(moment, running.start)
             return
         }
         let activity = running.activity

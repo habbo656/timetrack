@@ -18,8 +18,12 @@ final class PrototypeStore {
     }
     var settings: MockSettings {
         didSet {
-            if settings.menuBarDisplay != oldValue.menuBarDisplay, !LaunchOptions.usesIsolatedStore {
-                UserDefaults.standard.set(settings.menuBarDisplay.rawValue, forKey: Self.menuBarDisplayKey)
+            if settings.menuBarDisplay != oldValue.menuBarDisplay {
+                do {
+                    try projectBook.setMenuBarDisplay(settings.menuBarDisplay.rawValue)
+                } catch {
+                    NSLog("Timetrack: cannot store the menu bar display: \(error)")
+                }
             }
             onChange?()
         }
@@ -34,7 +38,6 @@ final class PrototypeStore {
 
     /// Projects and tracking, persistent.
     @ObservationIgnored let projectBook: ProjectBook
-    private static let menuBarDisplayKey = "menuBarDisplay"
 
     init(data: MockDataSet, projectBook: ProjectBook) {
         self.projectBook = projectBook
@@ -42,9 +45,9 @@ final class PrototypeStore {
         data.projects = Self.projects(in: projectBook)
         self.data = data
         settings = MockSettings()
-        // The menu bar display persists (#16); the other settings are still the prototype's.
-        let saved = LaunchOptions.usesIsolatedStore ? nil : UserDefaults.standard.string(forKey: Self.menuBarDisplayKey)
-        if let display = LaunchOptions.menuBarDisplay ?? saved.flatMap(MockSettings.MenuBarDisplay.init(rawValue:)) {
+        // The menu bar display is stored with the data (#16, docs/adr/0001); the other settings are still the prototype's.
+        let saved = projectBook.menuBarDisplay.flatMap(MockSettings.MenuBarDisplay.init(rawValue:))
+        if let display = LaunchOptions.menuBarDisplay ?? saved {
             settings.menuBarDisplay = display
         }
     }

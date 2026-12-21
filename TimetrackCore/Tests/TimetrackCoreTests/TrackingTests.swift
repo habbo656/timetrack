@@ -147,6 +147,22 @@ struct TrackingTests {
         #expect(book.activities.map { $0.descriptionText } == ["Email"])
     }
 
+    @Test func aClockGoneBackKeepsTheRunningTimeEntry() throws {
+        try book.submitInputLine("Deploy @Acme")
+        let deploy = try #require(book.runningTimeEntry)
+        advance(minutes: 180)
+        try book.submitInputLine("Email")
+        let email = try #require(book.runningTimeEntry)
+        advance(minutes: -60) // the Mac's clock is set back an hour
+        try book.stopTracking()
+
+        #expect(book.runningTimeEntry == nil)
+        #expect(book.timeEntries.count == 2)
+        #expect(email.end == email.start)
+        #expect(deploy.end == email.start)
+        #expect(book.activities.count == 2)
+    }
+
     // MARK: Today's total
 
     @Test func todaysTotalRoundsPerProject() throws {

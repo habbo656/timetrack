@@ -13,7 +13,7 @@ A description of work, optionally assigned to one Project. The same description 
 _Avoid_: Task, job, Tätigkeit
 
 **Time Entry**:
-One continuous interval of tracked time belonging to exactly one Activity. Every start of tracking creates a new Time Entry; at most one Time Entry is running at any moment.
+One continuous interval of tracked time belonging to exactly one Activity. Every start of tracking creates a new Time Entry; at most one Time Entry is running at any moment. Times are stored to the minute; a Time Entry ended within the minute it started is discarded.
 _Avoid_: Session, log, record
 
 **Input Line**:
