@@ -15,7 +15,9 @@ if [ "$(id -u)" -eq 0 ]; then
   echo "Run this as your own user, without sudo." >&2
   exit 1
 fi
-xcodebuild -version | grep -q '^Xcode 27' || { echo "Xcode 27 is not selected." >&2; exit 1; }
+# No "| grep -q" here: it ends the pipe early, which pipefail reports as a failure.
+xcode_version=$(xcodebuild -version)
+[[ $xcode_version == "Xcode 27"* ]] || { echo "Xcode 27 is not selected." >&2; exit 1; }
 gh auth status >/dev/null
 for formula in xcodegen coreutils; do
   brew list "$formula" >/dev/null 2>&1 || brew install "$formula"
@@ -33,7 +35,8 @@ fi
 [ -d "$home" ] || sudo createhomedir -c -u "$user" >/dev/null
 sudo chmod 700 "$home"
 
-if id -Gn "$user" | tr ' ' '\n' | grep -qxE 'admin|staff'; then
+groups=" $(id -Gn "$user") "
+if [[ $groups == *" admin "* || $groups == *" staff "* ]]; then
   echo "$user must not be in the group admin or staff." >&2
   exit 1
 fi
