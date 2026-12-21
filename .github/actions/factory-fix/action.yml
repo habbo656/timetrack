@@ -62,6 +62,7 @@ runs:
         RESULT: ${{ steps.claude.outputs.structured_output }}
       run: .factory/tools/record-fix.sh
     - name: Publish snapshots
+      continue-on-error: true # missing images must not fail a finished ticket
       shell: bash
       env:
         GH_TOKEN: ${{ inputs.github-token }}

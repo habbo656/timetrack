@@ -112,6 +112,7 @@ jobs:
           RESULT: ${{ steps.claude.outputs.structured_output }}
         run: .factory/tools/record-result.sh
       - name: Publish snapshots
+        continue-on-error: true # missing images must not fail a finished ticket
         if: steps.result.outputs.status == 'pr'
         env:
           GH_TOKEN: ${{ github.token }}
