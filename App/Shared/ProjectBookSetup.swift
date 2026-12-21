@@ -21,13 +21,19 @@ extension ProjectBook {
         return book
     }
 
-    /// Starts `activity` as if at `start`, for the isolated store of snapshot runs, so the menu bar
-    /// shows the mock Time Entry running.
-    func seedRunning(_ description: String, projectID: UUID?, since start: Date) {
+    /// Tracks the mock history's Time Entries as if at their times, for the isolated store of snapshot runs,
+    /// so the Input Line suggests its Activities and the menu bar shows its running Time Entry.
+    func seedHistory(_ data: MockDataSet) {
         let clock = self.clock
         defer { self.clock = clock }
-        self.clock = { start }
-        _ = try? self.start(description, project: projectID.flatMap(project))
+        for entry in data.timeEntries.sorted(by: { $0.start < $1.start }) {
+            guard let activity = data.activity(entry.activityID) else { continue }
+            self.clock = { entry.start }
+            _ = try? start(activity.description, project: activity.projectID.flatMap(project))
+            guard let end = entry.end else { continue }
+            self.clock = { end }
+            try? stopTracking()
+        }
     }
 
     /// `~/Library/Application Support/Timetrack/Timetrack.store`, backed up by Time Machine.

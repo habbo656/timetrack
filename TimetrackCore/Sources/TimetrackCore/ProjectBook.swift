@@ -13,7 +13,7 @@ public enum ProjectError: Error, Equatable, Sendable {
 }
 
 /// The app's data on a SwiftData store: Projects and their lifecycle rules, Activities and Time Entries
-/// with tracking (Tracker.swift), and the stored settings (Settings.swift).
+/// with tracking (Tracker.swift) and Input Line suggestions (Suggestions.swift), and the stored settings (Settings.swift).
 @MainActor
 public final class ProjectBook {
     let context: ModelContext

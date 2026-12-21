@@ -3,21 +3,28 @@ import Observation
 import TimetrackMockData
 
 /// State of one opening of the input line: the typed text, the suggestion rows and the selected row.
-/// Parsing and the running Activity come from TimetrackCore; suggestions and completion still from the
-/// mock data (until #17).
+/// Parsing, suggestions and the running Activity come from TimetrackCore; `@` completion from the
+/// Projects in `data`, which mirror the real ones.
 @MainActor
 @Observable
 final class InputLineModel {
     enum Row: Identifiable {
-        case activity(MockActivity, MockProject?)
+        case activity(Suggestion)
         case project(MockProject)
 
         var id: UUID {
             switch self {
-            case let .activity(activity, _): activity.id
+            case let .activity(suggestion): suggestion.id
             case let .project(project): project.id
             }
         }
+    }
+
+    /// A previous Activity offered while typing.
+    struct Suggestion: Identifiable {
+        let id: UUID
+        let description: String
+        let project: MockProject?
     }
 
     /// The running Activity, shown as the placeholder.
@@ -31,6 +38,7 @@ final class InputLineModel {
     /// The running Activity as it was when the input line opened; `nil` while idle.
     let running: Running?
     private let parse: (String) -> Result<InputLineCommand, InputLineError>
+    private let suggest: (String) -> [Suggestion]
     private let submit: (InputLineCommand) -> Void
     private let close: () -> Void
 
@@ -50,10 +58,11 @@ final class InputLineModel {
     private var submitError: InputLineError?
 
     init(data: MockDataSet, running: Running?, text: String = "", parse: @escaping (String) -> Result<InputLineCommand, InputLineError>,
-         submit: @escaping (InputLineCommand) -> Void, close: @escaping () -> Void) {
+         suggest: @escaping (String) -> [Suggestion], submit: @escaping (InputLineCommand) -> Void, close: @escaping () -> Void) {
         self.data = data
         self.running = running
         self.parse = parse
+        self.suggest = suggest
         self.text = text
         self.submit = submit
         self.close = close
@@ -66,7 +75,7 @@ final class InputLineModel {
     var rows: [Row] {
         let completions = data.projectCompletions(for: text)
         if !completions.isEmpty { return completions.map(Row.project) }
-        return data.activitySuggestions(for: text).map { .activity($0, data.project($0.projectID)) }
+        return suggest(text).map(Row.activity)
     }
 
     var isTracking: Bool { running != nil }
@@ -123,7 +132,7 @@ final class InputLineModel {
     func choose(_ row: Row) {
         switch row {
         case let .project(project): text = data.completingProject(project, in: text)
-        case let .activity(activity, _): submit(.start(description: activity.description, projectID: activity.projectID))
+        case let .activity(suggestion): submit(.start(description: suggestion.description, projectID: suggestion.project?.id))
         }
     }
 

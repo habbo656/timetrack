@@ -60,11 +60,11 @@ private struct RowView: View {
     var body: some View {
         HStack(spacing: 8) {
             switch row {
-            case let .activity(activity, project):
-                dot(project)
-                Text(verbatim: activity.description).lineLimit(1)
+            case let .activity(suggestion):
+                dot(suggestion.project)
+                Text(verbatim: suggestion.description).lineLimit(1)
                 Spacer(minLength: 12)
-                Text(verbatim: Format.projectName(project))
+                Text(verbatim: Format.projectName(suggestion.project))
                     .foregroundStyle(isSelected ? AnyShapeStyle(.white.opacity(0.85)) : AnyShapeStyle(.secondary))
                     .lineLimit(1)
             case let .project(project):

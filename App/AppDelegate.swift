@@ -13,12 +13,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let book = ProjectBook.openForApp()
         var data = MockData.make(now: now)
         if LaunchOptions.usesIsolatedStore {
-            // Reproducible runs track the mock running Time Entry unless `--tracking off`.
+            // Reproducible runs hold the mock history, with the mock running Time Entry unless `--tracking off`.
             if LaunchOptions.tracking == false {
                 data = data.stoppingTracking(at: now)
-            } else if let running = data.runningTimeEntry, let activity = data.activity(running.activityID) {
-                book.seedRunning(activity.description, projectID: activity.projectID, since: running.start)
             }
+            book.seedHistory(data)
         } else {
             // The real running Time Entry, if any, replaces the mock one in the Report.
             data = data.stoppingTracking(at: now)
@@ -45,6 +44,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private lazy var inputLine = InputLineController(
         data: { [unowned self] in data },
         parse: { [unowned self] text in store.parseInputLine(text) },
+        suggest: { [unowned self] text in store.suggestions(for: text) },
         running: { [unowned self] in status.running.map { InputLineModel.Running(activity: $0.activity, project: $0.project) } },
         submit: { [unowned self] command in perform(command) })
     private let awayTimeWindow = AwayTimeWindowController()

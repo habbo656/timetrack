@@ -1,7 +1,7 @@
 import Foundation
 
 // The input line's behaviour on mock data, for the Phase 1 prototype (ticket #8).
-// Phase 2 replaces it with TimetrackCore's "submit input line text" command and suggestions query.
+// Phase 2 replaced its suggestions with TimetrackCore's (#17); the rest follows.
 
 /// What a submitted input line asks for.
 public enum InputLineCommand: Equatable, Sendable {
@@ -42,28 +42,6 @@ extension MockDataSet {
         }
         guard !descriptionWords.isEmpty else { return .failure(.missingDescription) }
         return .success(.start(description: descriptionWords.joined(separator: " "), projectID: projectID))
-    }
-
-    /// Up to 8 previous Activities matching `text`, most recently used first. The text without `@` words
-    /// must be a substring of the description or of the Project's name or description; an `@` word keeps
-    /// Activities whose Project name starts with it. Activities on archived Projects are never suggested.
-    public func activitySuggestions(for text: String) -> [MockActivity] {
-        let words = text.split(whereSeparator: \.isWhitespace).map(String.init)
-        let projectPrefixes = words.filter { $0.hasPrefix("@") && $0.count > 1 }.map { $0.dropFirst() }
-        let query = words.filter { !$0.hasPrefix("@") }.joined(separator: " ")
-
-        func matches(_ activity: MockActivity) -> Bool {
-            let project = project(activity.projectID)
-            for prefix in projectPrefixes {
-                guard let project, project.name.lowercased().hasPrefix(prefix.lowercased()) else { return false }
-            }
-            guard !query.isEmpty else { return true }
-            return [activity.description, project?.name, project?.description]
-                .compactMap { $0 }
-                .contains { $0.localizedCaseInsensitiveContains(query) }
-        }
-
-        return Array(activitiesByRecentUse().filter(matches).prefix(8))
     }
 
     /// All Activities not on an archived Project, most recently used first (a running Time Entry counts as now).
