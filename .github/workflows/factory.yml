@@ -42,6 +42,7 @@ jobs:
       issue: ${{ steps.pick.outputs.issue }}
       branch: ${{ steps.pick.outputs.branch }}
       pr: ${{ steps.pick.outputs.pr }}
+      runner: ${{ steps.choose.outputs.runner }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -53,12 +54,17 @@ jobs:
           FEEDBACK_PR: ${{ github.event.pull_request.number }}
           FEEDBACK_BRANCH: ${{ github.event.pull_request.head.ref }}
         run: .github/factory/pick-ticket.sh
+      - id: choose
+        if: steps.pick.outputs.issue != ''
+        env:
+          RUNNER_STATUS_TOKEN: ${{ secrets.RUNNER_STATUS_TOKEN }}
+        run: .github/factory/choose-runner.sh
 
   implement:
     name: Implement
     needs: pick
     if: needs.pick.outputs.issue != '' && needs.pick.outputs.pr == ''
-    runs-on: xcode-27
+    runs-on: ${{ needs.pick.outputs.runner || 'xcode-27' }}
     timeout-minutes: 60
     permissions:
       contents: write
@@ -123,7 +129,7 @@ jobs:
     name: Rework after acceptance test
     needs: pick
     if: needs.pick.outputs.pr != ''
-    runs-on: xcode-27
+    runs-on: ${{ needs.pick.outputs.runner || 'xcode-27' }}
     timeout-minutes: 60
     permissions: &fix-permissions
       contents: write
@@ -165,6 +171,7 @@ jobs:
       id-token: write
     outputs:
       verdict: ${{ steps.verify.outputs.verdict }}
+      runner: ${{ steps.verify.outputs.runner }}
     steps: &verify-steps
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -177,6 +184,7 @@ jobs:
           issue: ${{ needs.pick.outputs.issue }}
           branch: ${{ needs.pick.outputs.branch }}
           pr: ${{ needs.implement.outputs.pr || needs.pick.outputs.pr }}
+          runner-status-token: ${{ secrets.RUNNER_STATUS_TOKEN }}
           claude-token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github-token: ${{ github.token }}
 
@@ -184,7 +192,7 @@ jobs:
     name: Fix (1)
     needs: [pick, implement, verify-1]
     if: "!cancelled() && needs.verify-1.outputs.verdict == 'changes'"
-    runs-on: xcode-27
+    runs-on: ${{ needs.verify-1.outputs.runner || 'xcode-27' }}
     timeout-minutes: 60
     permissions: *fix-permissions
     outputs:
@@ -213,13 +221,14 @@ jobs:
     permissions: *verify-permissions
     outputs:
       verdict: ${{ steps.verify.outputs.verdict }}
+      runner: ${{ steps.verify.outputs.runner }}
     steps: *verify-steps
 
   fix-2:
     name: Fix (2)
     needs: [pick, implement, verify-2]
     if: "!cancelled() && needs.verify-2.outputs.verdict == 'changes'"
-    runs-on: xcode-27
+    runs-on: ${{ needs.verify-2.outputs.runner || 'xcode-27' }}
     timeout-minutes: 60
     permissions: *fix-permissions
     outputs:

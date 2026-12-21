@@ -6,10 +6,14 @@ inputs:
   pr: { description: Pull request number, required: true }
   claude-token: { description: Claude subscription token, required: true }
   github-token: { description: Workflow token, required: true }
+  runner-status-token: { description: Token to read the runner status, default: "" }
 outputs:
   verdict:
     description: "pass or changes; empty when the review itself failed"
     value: ${{ steps.post.outputs.verdict }}
+  runner:
+    description: "runs-on label for the fix round; only set when the verdict is changes"
+    value: ${{ steps.choose.outputs.runner }}
 runs:
   using: composite
   steps:
@@ -53,3 +57,10 @@ runs:
         PR: ${{ inputs.pr }}
         RESULT: ${{ steps.claude.outputs.structured_output }}
       run: .factory/tools/post-review.sh
+    - name: Choose runner for the fix round
+      id: choose
+      if: steps.post.outputs.verdict == 'changes'
+      shell: bash
+      env:
+        RUNNER_STATUS_TOKEN: ${{ inputs.runner-status-token }}
+      run: .factory/tools/choose-runner.sh
