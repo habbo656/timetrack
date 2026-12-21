@@ -9,6 +9,7 @@ Mac app for logging working hours and assigning activities to projects. Core out
 - Build UI-first: a clickable UI prototype on mock data comes first so the user can verify the experience; real functionality is wired in afterwards.
 - Build MVP-first: ship the smallest useful version, then extend. Deferred ideas become GitHub issues labelled `needs-triage`.
 - Conversation language is German; all repo documentation is written in English.
+- Commit messages and PR titles follow Conventional Commits: `type(scope): summary`, e.g. `feat(report): add Month view (#11)`. Types: `feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `ci`, `build`, `perf`. The scope is optional and names the app area (`report`, `menu-bar`, `input-line`, `away-time`, `settings`, `i18n`).
 
 ## Build, run, test
 
@@ -43,6 +44,10 @@ GitHub Issues on `habbo656/timetrack` via the `gh` CLI. See `docs/agents/issue-t
 ### Triage labels
 
 The five canonical labels, unchanged (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
+
+### Software factory
+
+GitHub Actions implements `ready-for-agent` tickets and opens pull requests. See `docs/agents/factory.md`.
 
 ### Domain docs
 

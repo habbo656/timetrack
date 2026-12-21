@@ -1,0 +1,55 @@
+name: Factory verify
+description: Wait for CI, review the pull request on three axes and post the result.
+inputs:
+  issue: { description: Ticket number, required: true }
+  branch: { description: Factory branch, required: true }
+  pr: { description: Pull request number, required: true }
+  claude-token: { description: Claude subscription token, required: true }
+  github-token: { description: Workflow token, required: true }
+outputs:
+  verdict:
+    description: "pass or changes; empty when the review itself failed"
+    value: ${{ steps.post.outputs.verdict }}
+runs:
+  using: composite
+  steps:
+    - name: Prepare
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        ISSUE: ${{ inputs.issue }}
+        BRANCH: ${{ inputs.branch }}
+        PR: ${{ inputs.pr }}
+      run: |
+        .github/factory/prepare.sh "$ISSUE"
+        gh pr view "$PR" --json title,body --jq '"# \(.title)\n\n\(.body)"' > .factory/pr.md
+        git switch "$BRANCH"
+    - name: Wait for CI
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+      run: .factory/tools/wait-for-ci.sh
+    - name: Review
+      id: claude
+      uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1
+      with:
+        claude_code_oauth_token: ${{ inputs.claude-token }}
+        github_token: ${{ inputs.github-token }}
+        prompt: |
+          /mattpocock-skills:code-review origin/main
+
+          Read .factory/tools/review.md first. It adapts the skill to this unattended run and wins on conflict.
+        claude_args: |
+          --model claude-opus-5-5
+          --plugin-dir .factory/skills
+          --allowedTools "Read,Glob,Grep,Skill,Agent,Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git rev-parse:*)"
+          --disallowedTools "Edit,Write,NotebookEdit,WebFetch,WebSearch,Bash(git push:*),Bash(gh:*)"
+          --json-schema '{"type":"object","properties":{"criteria":{"type":"array","items":{"type":"object","properties":{"text":{"type":"string"},"status":{"type":"string","enum":["met","not-met","needs-human"]},"evidence":{"type":"string"}},"required":["text","status","evidence"]}},"findings":{"type":"array","items":{"type":"object","properties":{"axis":{"type":"string","enum":["spec","standards","correctness"]},"blocking":{"type":"boolean"},"location":{"type":"string"},"problem":{"type":"string"}},"required":["axis","blocking","location","problem"]}}},"required":["criteria","findings"]}'
+    - name: Post review
+      id: post
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        PR: ${{ inputs.pr }}
+        RESULT: ${{ steps.claude.outputs.structured_output }}
+      run: .factory/tools/post-review.sh

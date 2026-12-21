@@ -1,0 +1,56 @@
+name: Factory fix
+description: Address the latest factory review on the pull request branch.
+inputs:
+  issue: { description: Ticket number, required: true }
+  branch: { description: Factory branch, required: true }
+  pr: { description: Pull request number, required: true }
+  claude-token: { description: Claude subscription token, required: true }
+  github-token: { description: Workflow token, required: true }
+runs:
+  using: composite
+  steps:
+    - name: Prepare
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        ISSUE: ${{ inputs.issue }}
+        BRANCH: ${{ inputs.branch }}
+        PR: ${{ inputs.pr }}
+      run: |
+        .github/factory/prepare.sh "$ISSUE"
+        .factory/tools/setup-macos.sh
+        gh api --paginate "repos/$GH_REPO/issues/$PR/comments" --jq \
+          '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- factory-review -->"))) | .body | @base64' \
+          | tail -1 | base64 --decode > .factory/review-result.md
+        test -s .factory/review-result.md
+        git switch "$BRANCH"
+        git rev-parse HEAD > .factory/before
+    - name: Fix findings
+      uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1
+      with:
+        claude_code_oauth_token: ${{ inputs.claude-token }}
+        prompt: |
+          Address the review in .factory/review-result.md for ticket #${{ inputs.issue }}, pull request #${{ inputs.pr }}, branch ${{ inputs.branch }}.
+          Read .factory/tools/fix.md first and follow it.
+        claude_args: |
+          --model claude-opus-5-5
+          --plugin-dir .factory/skills
+          --allowedTools "Read,Edit,Glob,Grep,Skill,Bash(swift build:*),Bash(swift test:*),Bash(xcodegen generate:*),Bash(xcodebuild:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git add:*),Bash(git commit:*),Bash(git push origin ${{ inputs.branch }}),Bash(gh issue view:*),Bash(gh pr view:*),Bash(gh pr edit:*)"
+          --disallowedTools "Bash(gh pr merge:*),Bash(gh workflow:*),Bash(gh secret:*),Bash(gh variable:*),Bash(gh repo:*)"
+    - name: Require a pushed fix
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        BRANCH: ${{ inputs.branch }}
+      run: |
+        head=$(gh api "repos/$GH_REPO/commits/$BRANCH" --jq .sha)
+        if [ "$head" = "$(cat .factory/before)" ]; then
+          echo "::error::The fix run pushed no commit."
+          exit 1
+        fi
+    - name: Publish snapshots
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        PR: ${{ inputs.pr }}
+      run: .factory/tools/publish-snapshots.sh
