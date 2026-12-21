@@ -5,7 +5,7 @@ import TimetrackCore
 /// Project lifecycle rules (spec #5, stories 34–38; docs/adr/0004) through the public API, on an in-memory store.
 @MainActor
 struct ProjectTests {
-    let book = try! ProjectBook(inMemory: true)
+    let book = try! ProjectBook(inMemory: true, clock: { ProjectTests.monday })
 
     @Test func createdProjectIsListed() throws {
         let project = try book.createProject(name: "Acme", description: "Acme Portal", colorHex: "#3B82F6")
@@ -109,7 +109,7 @@ struct ProjectTests {
         }
     }
 
-    static let monday = Date(timeIntervalSinceReferenceDate: 820_000_000)
+    static let monday = Date(timeIntervalSinceReferenceDate: 819_999_960) // on a full minute
 
     @Test func projectWithoutTimeEntriesIsDeleted() throws {
         let acme = try book.createProject(name: "Acme", description: nil, colorHex: "#3B82F6")
@@ -121,7 +121,7 @@ struct ProjectTests {
 
     @Test func projectWithTimeEntriesIsNotDeleted() throws {
         let acme = try book.createProject(name: "Acme", description: nil, colorHex: "#3B82F6")
-        try book.startActivity("Checkout API", project: acme, at: Self.monday)
+        try book.start("Checkout API", project: acme)
 
         #expect(book.hasTimeEntries(acme))
         #expect(throws: ProjectError.hasTimeEntries) { try book.delete(acme) }
@@ -130,7 +130,7 @@ struct ProjectTests {
 
     @Test func archivedProjectKeepsItsTimeEntries() throws {
         let acme = try book.createProject(name: "Acme", description: nil, colorHex: "#3B82F6")
-        let entry = try book.startActivity("Checkout API", project: acme, at: Self.monday)
+        let entry = try book.start("Checkout API", project: acme)
         try book.archive(acme)
 
         #expect(entry.activity?.project?.name == "Acme")
@@ -141,7 +141,7 @@ struct ProjectTests {
 
     @Test func startingAnActivityWithoutProjectLeavesProjectsDeletable() throws {
         let acme = try book.createProject(name: "Acme", description: nil, colorHex: "#3B82F6")
-        try book.startActivity("Email", project: nil, at: Self.monday)
+        try book.start("Email", project: nil)
 
         #expect(!book.hasTimeEntries(acme))
         try book.delete(acme)
