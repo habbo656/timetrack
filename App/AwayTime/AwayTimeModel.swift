@@ -1,9 +1,9 @@
 import Foundation
 import Observation
+import TimetrackCore
 import TimetrackMockData
 
-/// State of the Away Time dialog: where the Away Time goes and what tracks afterwards.
-/// Resolution comes from the mock data (Phase 2: TimetrackCore).
+/// State of the Away Time dialog for TimetrackCore's pending Away Time: where it goes and what tracks afterwards.
 @MainActor
 @Observable
 final class AwayTimeModel {
@@ -11,21 +11,19 @@ final class AwayTimeModel {
         case lastActivity = "last", newActivity = "new", existingActivity = "existing", discard
     }
 
-    /// Read live: Projects can change while the dialog is open.
-    var data: MockDataSet { currentData() }
-    private let currentData: () -> MockDataSet
-    let awayTime: MockAwayTime
+    @ObservationIgnored private let store: PrototypeStore
+    let awayTime: AwayTime
     private let resolve: (AwayTimeAssignment, _ thenTracking: Bool) -> Void
 
     var choice: Choice
     /// Input line syntax: description with optional `@Name`.
     var newActivityText: String
-    var existingActivityID: MockActivity.ID?
+    var existingActivityID: UUID?
     var keepsTracking = true
 
-    init(data: @escaping () -> MockDataSet, awayTime: MockAwayTime, choice: Choice = .lastActivity, newActivityText: String = "",
+    init(store: PrototypeStore, awayTime: AwayTime, choice: Choice = .lastActivity, newActivityText: String = "",
          resolve: @escaping (AwayTimeAssignment, Bool) -> Void) {
-        currentData = data
+        self.store = store
         self.awayTime = awayTime
         self.choice = choice
         self.newActivityText = newActivityText
@@ -33,10 +31,15 @@ final class AwayTimeModel {
         existingActivityID = existingActivities.first?.id
     }
 
-    var lastActivity: MockActivity? { data.activity(awayTime.lastActivityID) }
+    /// The Projects, for colours and names; read live, as Projects can change while the dialog is open.
+    var data: MockDataSet { store.data }
 
-    /// The previous Activities offered for "Existing Activity", most recently used first.
-    var existingActivities: [MockActivity] { data.activitiesByRecentUse() }
+    var lastActivity: Activity { awayTime.lastActivity }
+
+    /// The previous Activities offered for "Existing Activity", most recently used first; none of archived Projects.
+    var existingActivities: [Activity] {
+        store.projectBook.activitiesByRecentUse.filter { $0.project?.isArchived != true }
+    }
 
     /// `nil` while the chosen option is incomplete (e.g. a new Activity with an unknown `@Project`).
     var assignment: AwayTimeAssignment? {
@@ -44,22 +47,26 @@ final class AwayTimeModel {
         case .lastActivity: .lastActivity
         case .discard: .discard
         case .newActivity:
-            (try? data.parseActivity(newActivityText).get()).map { .activity(description: $0.description, projectID: $0.projectID) }
+            if case let .success(.start(description, projectID)) = store.parseInputLine(newActivityText) {
+                .activity(description: description, project: projectID.flatMap(store.projectBook.project))
+            } else {
+                nil
+            }
         case .existingActivity:
-            existingActivityID.flatMap(data.activity).map { .activity(description: $0.description, projectID: $0.projectID) }
+            existingActivities.first { $0.id == existingActivityID }.map { .activity(description: $0.descriptionText, project: $0.project) }
         }
     }
 
     /// Notice under the new Activity field.
     var newActivityNotice: String? {
-        guard choice == .newActivity, case let .failure(error) = data.parseActivity(newActivityText) else { return nil }
+        guard choice == .newActivity, case let .failure(error) = store.parseInputLine(newActivityText) else { return nil }
         return error.notice
     }
 
     /// What "keep tracking" would track: the assigned Activity, or the last one on discard.
     var nextActivityDescription: String? {
         switch assignment {
-        case .lastActivity?, .discard?: lastActivity?.description
+        case .lastActivity?, .discard?: lastActivity.descriptionText
         case let .activity(description, _)?: description
         case nil: nil
         }

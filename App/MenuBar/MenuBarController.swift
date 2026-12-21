@@ -16,8 +16,6 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         var openReport: () -> Void
         var openProjects: () -> Void
         var openSettings: () -> Void
-        var canSimulateAwayTime: () -> Bool
-        var simulateAwayTime: () -> Void
     }
 
     let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -76,20 +74,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         menu.addItem(item(String(localized: "Manage Projects…"), #selector(openProjects)))
         menu.addItem(item(String(localized: "Settings…"), #selector(openSettings), key: ","))
         menu.addItem(.separator())
-        menu.addItem(prototypeItem(status: status))
-        menu.addItem(.separator())
         menu.addItem(withTitle: String(localized: "Quit Timetrack"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
-    }
-
-    /// Mock controls for clicking through the prototype; removed once real Away Time arrives (#18).
-    private func prototypeItem(status: MenuBarStatus) -> NSMenuItem {
-        let submenu = NSMenu()
-        let away = item(String(localized: "Simulate Away Time"), #selector(simulateAwayTime))
-        if !actions.canSimulateAwayTime() { away.action = nil } // needs a running Time Entry
-        submenu.addItem(away)
-        let parent = NSMenuItem(title: String(localized: "Prototype"), action: nil, keyEquivalent: "")
-        parent.submenu = submenu
-        return parent
     }
 
     private func item(_ title: String, _ action: Selector, key: String = "") -> NSMenuItem {
@@ -101,10 +86,6 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     @objc private func stopTracking() {
         actions.stopTracking()
         refresh()
-    }
-
-    @objc private func simulateAwayTime() {
-        actions.simulateAwayTime()
     }
 
     @objc private func openInputLine() {
