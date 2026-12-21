@@ -74,6 +74,7 @@ extension ProjectBook {
     public func start(_ description: String, project: Project?) throws -> TimeEntry {
         let now = currentMinute
         away = nil
+        reminder = ReminderState()
         if let running = runningTimeEntry, let activity = running.activity,
            Self.isSame(activity, description: description, project: project) {
             return running
@@ -91,6 +92,8 @@ extension ProjectBook {
     public func stopTracking() throws {
         away = nil
         guard runningTimeEntry != nil else { return }
+        // The user is active and nothing runs any more: the reminder's delay starts now.
+        reminder = ReminderState(activeSince: clock())
         endRunningTimeEntry(at: currentMinute)
         try save()
     }

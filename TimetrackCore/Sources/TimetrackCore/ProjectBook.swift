@@ -30,6 +30,8 @@ public final class ProjectBook {
     var away: AwayState?
     var isScreenLocked = false
     var isAsleep = false
+    /// The no-timer reminder's state (Reminder.swift).
+    var reminder = ReminderState()
 
     /// Opens the store at `url`, or an in-memory store when `inMemory` (tests, snapshots).
     public init(inMemory: Bool = false, url: URL? = nil, clock: @escaping () -> Date = { .now }) throws {

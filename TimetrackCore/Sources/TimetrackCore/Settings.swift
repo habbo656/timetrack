@@ -11,6 +11,10 @@ final class StoredSettings {
     var inactivityMinutes: Int?
     var shortAwayMinutes: Int?
     var launchesAtLogin: Bool?
+    /// The no-timer reminder (Reminder.swift).
+    var isReminderOn: Bool?
+    var reminderDelayMinutes: Int?
+    var reminderIntervalMinutes: Int?
 
     init() {}
 }
