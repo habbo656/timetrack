@@ -48,11 +48,30 @@ A plain comment on the pull request starts nothing. When the agent has a questio
 3. Protect `main`: require a pull request with one approval and the checks `Core tests` and `App build`; let the repository admin bypass.
 4. `gh variable set FACTORY_ENABLED --body true`.
 
+## Local runner
+
+macOS jobs run on the maintainer's Mac (label `timetrack-mac`) when it is online and idle, else on GitHub's `xcode-27`. `choose-runner.sh` decides right before the jobs start. Reasons and risks: `docs/adr/0007-local-runner-with-hosted-fallback.md`.
+
+Set up:
+
+1. In Terminal: `.github/runner/install.sh`. It creates the user `ghrunner` without admin rights and registers the runner.
+2. Log in once as "GitHub Runner" with fast user switching, then switch back. Repeat after every restart: the runner lives in that login session, because snapshots need one.
+3. Create a [fine-grained token](https://github.com/settings/personal-access-tokens/new) for this repository only, with *Administration: Read-only*, and store it: `gh secret set RUNNER_STATUS_TOKEN`. When it is missing or expired, all jobs run on GitHub.
+
+Operate:
+
+- **Check:** `gh api repos/habbo656/timetrack/actions/runners --jq '.runners[] | {name, status, busy}'`
+- **Pause:** log "GitHub Runner" out. All jobs then run on GitHub.
+- **A job stays queued:** the Mac went to sleep or offline after it was chosen. Wake it, or cancel and re-run all jobs.
+- **After changing `job-started.sh`:** run `install.sh` again.
+- **Remove:** log "GitHub Runner" out, delete the runner under *Settings › Actions › Runners*, then `chmod -a "user:ghrunner deny list,search,add_file,add_subdirectory,delete_child" ~`, `sudo sysadminctl -deleteUser ghrunner`, `sudo dseditgroup -o delete ghrunner` and `sudo rm -r /usr/local/libexec/timetrack-runner`.
+
 ## Where things live
 
 - `.github/workflows/`: `ci.yml`, `factory.yml`, `factory-triage.yml`
 - `.github/actions/`: the verify and fix steps, used once per round
 - `.github/factory/`: scripts, and one instruction file per stage that adapts the mattpocock skill to an unattended run
+- `.github/runner/`: setup of the local runner and its job hook
 - `.factory/` (gitignored): context, tools and snapshots of a run
 - Branch `factory-snapshots`: images shown on pull requests
 
