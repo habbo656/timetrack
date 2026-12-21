@@ -30,7 +30,13 @@ enum LaunchOptions {
         value(after: "--menu-bar-display").flatMap(MenuBarDisplay.init(rawValue:))
     }
 
-    /// `--input-text "Fix @ac"` pre-fills the input line, for the `input-line` snapshot.
+    /// `--away-choice last|new|existing|discard` pre-selects the Away Time option, for the `away-time` snapshot.
+    static var awayChoice: AwayTimeModel.Choice? {
+        value(after: "--away-choice").flatMap(AwayTimeModel.Choice.init(rawValue:))
+    }
+
+    /// `--input-text "Fix @ac"` pre-fills the input line (`input-line` snapshot) or the new Activity
+    /// field of the Away Time dialog (`away-time` snapshot).
     static var inputText: String {
         value(after: "--input-text") ?? ""
     }

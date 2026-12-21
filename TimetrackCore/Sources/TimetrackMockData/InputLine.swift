@@ -54,7 +54,6 @@ extension MockDataSet {
 
         func matches(_ activity: MockActivity) -> Bool {
             let project = project(activity.projectID)
-            if project?.isArchived == true { return false }
             for prefix in projectPrefixes {
                 guard let project, project.name.lowercased().hasPrefix(prefix.lowercased()) else { return false }
             }
@@ -64,15 +63,18 @@ extension MockDataSet {
                 .contains { $0.localizedCaseInsensitiveContains(query) }
         }
 
+        return Array(activitiesByRecentUse().filter(matches).prefix(8))
+    }
+
+    /// All Activities not on an archived Project, most recently used first (a running Time Entry counts as now).
+    public func activitiesByRecentUse() -> [MockActivity] {
         var lastUse: [MockActivity.ID: Date] = [:]
         for entry in timeEntries {
             lastUse[entry.activityID] = max(lastUse[entry.activityID] ?? .distantPast, entry.end ?? now)
         }
         return activities
-            .filter(matches)
+            .filter { project($0.projectID)?.isArchived != true }
             .sorted { lastUse[$0.id, default: .distantPast] > lastUse[$1.id, default: .distantPast] }
-            .prefix(8)
-            .map { $0 }
     }
 
     /// Non-archived Projects whose name starts with the `@` word at the end of `text` (the word being typed),

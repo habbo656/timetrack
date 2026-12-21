@@ -11,12 +11,52 @@
         }
       }
     },
+    "Afterwards": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Danach"
+          }
+        }
+      }
+    },
+    "Apply": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übernehmen"
+          }
+        }
+      }
+    },
     "Arrives with ticket #11.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Folgt mit Ticket #11."
+          }
+        }
+      }
+    },
+    "Assign the Away Time to": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abwesenheit zuordnen zu"
+          }
+        }
+      }
+    },
+    "Away Time": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abwesenheit"
           }
         }
       }
@@ -51,12 +91,32 @@
         }
       }
     },
+    "Description @Project": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beschreibung @Projekt"
+          }
+        }
+      }
+    },
     "Difference": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Differenz"
+          }
+        }
+      }
+    },
+    "Discard": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verwerfen"
           }
         }
       }
@@ -71,12 +131,52 @@
         }
       }
     },
+    "Existing Activity:": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bestehende Aktivität:"
+          }
+        }
+      }
+    },
     "Icon Only": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Nur Symbol"
+          }
+        }
+      }
+    },
+    "Keep tracking": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weiter erfassen"
+          }
+        }
+      }
+    },
+    "Keep tracking “%@”": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%@“ weiter erfassen"
+          }
+        }
+      }
+    },
+    "Last Activity:": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letzte Aktivität:"
           }
         }
       }
@@ -117,6 +217,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Monatsansicht"
+          }
+        }
+      }
+    },
+    "New Activity:": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Aktivität:"
           }
         }
       }
@@ -311,7 +421,27 @@
         }
       }
     },
+    "Simulate Away Time": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abwesenheit simulieren"
+          }
+        }
+      }
+    },
     "Stop Tracking": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erfassung stoppen"
+          }
+        }
+      }
+    },
+    "Stop tracking": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -441,12 +571,32 @@
         }
       }
     },
+    "Welcome back": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Willkommen zurück"
+          }
+        }
+      }
+    },
     "What are you working on?": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Woran arbeitest du?"
+          }
+        }
+      }
+    },
+    "You were away from %@ to %@ (%@).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du warst von %1$@ bis %2$@ abwesend (%3$@)."
           }
         }
       }

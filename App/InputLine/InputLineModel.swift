@@ -70,16 +70,11 @@ final class InputLineModel {
 
     /// Inline notice: an unknown `@Name` as soon as it is typed, a missing description after Enter.
     var notice: String? {
-        if case let .failure(.unknownProject(name)) = data.parseInputLine(text), !isCompleting {
-            return String(localized: "No Project named “@\(name)”.", comment: "Input line notice for an unknown @Project")
+        switch data.parseInputLine(text) {
+        case .failure(.unknownProject) where isCompleting: nil
+        case let .failure(error) where error != .missingDescription: error.notice
+        default: submitError?.notice
         }
-        if case .failure(.multipleProjects) = data.parseInputLine(text) {
-            return String(localized: "Use only one @Project.", comment: "Input line notice for several @Projects")
-        }
-        if submitError == .missingDescription {
-            return String(localized: "Type a description for the Activity.", comment: "Input line notice when only @Project was typed")
-        }
-        return nil
     }
 
     // MARK: Keyboard

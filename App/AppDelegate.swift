@@ -16,13 +16,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private lazy var inputLine = InputLineController(
         data: { [unowned self] in data },
         submit: { [unowned self] command in perform(command) })
+    private let awayTimeWindow = AwayTimeWindowController()
+    /// The open Away Time dialog. Until it is answered, starting and stopping only bring it back
+    /// to the front, so tracking cannot change under it.
+    private var pendingAwayTime: AwayTimeModel?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         menuBar = MenuBarController(actions: .init(
             status: { [unowned self] in MenuBarStatus(data: data, now: LaunchOptions.now) },
             setTracking: { [unowned self] isTracking in setTracking(isTracking) },
             openInputLine: { [unowned self] in inputLine.show() },
-            openReport: { [unowned self] in reportWindow.show() }))
+            openReport: { [unowned self] in reportWindow.show() },
+            canSimulateAwayTime: { [unowned self] in awayTimeSimulation != nil },
+            simulateAwayTime: { [unowned self] in simulateAwayTime() }))
         KeyboardShortcuts.onKeyUp(for: .openInputLine) { [unowned self] in inputLine.toggle() }
 
         if LaunchOptions.describeMenuBar, let menuBar {
@@ -35,6 +41,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func perform(_ command: InputLineCommand) {
+        if let pendingAwayTime {
+            awayTimeWindow.show(pendingAwayTime)
+            return
+        }
         switch command {
         case .stop:
             data = data.stoppingTracking(at: LaunchOptions.now)
@@ -46,11 +56,41 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// The prototype's tracking toggle resumes the most recently used Activity.
     private func setTracking(_ isTracking: Bool) {
-        if !isTracking {
+        if let pendingAwayTime {
+            awayTimeWindow.show(pendingAwayTime)
+        } else if !isTracking {
             perform(.stop)
         } else if data.runningTimeEntry == nil, let last = data.activitySuggestions(for: "").first {
             perform(.start(description: last.description, projectID: last.projectID))
         }
+    }
+
+    // MARK: Away Time
+
+    /// The prototype's Away Time: tracking stopped 25 minutes ago (never before the running Time Entry
+    /// started) and the user returns now. `nil` while nothing runs or it started too recently.
+    private var awayTimeSimulation: (data: MockDataSet, awayTime: MockAwayTime)? {
+        let now = LaunchOptions.now
+        guard pendingAwayTime == nil, let running = data.runningTimeEntry else { return nil }
+        let start = max(now.addingTimeInterval(-25 * 60), running.start.addingTimeInterval(60))
+        guard start < now else { return nil }
+        return data.simulatingAwayTime(from: start, returningAt: now)
+    }
+
+    @discardableResult
+    private func simulateAwayTime(choice: AwayTimeModel.Choice = .lastActivity, newActivityText: String = "") -> NSWindow? {
+        guard let (away, awayTime) = awayTimeSimulation else { return nil }
+        data = away
+        menuBar?.refresh()
+        let model = AwayTimeModel(data: away, awayTime: awayTime, choice: choice, newActivityText: newActivityText) {
+            [unowned self] assignment, thenTracking in
+            data = data.resolvingAwayTime(awayTime, assigningTo: assignment, thenTracking: thenTracking)
+            pendingAwayTime = nil
+            awayTimeWindow.close()
+            menuBar?.refresh()
+        }
+        pendingAwayTime = model
+        return awayTimeWindow.show(model)
     }
 
     private func takeSnapshot(window name: String, path: String) {
@@ -59,6 +99,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case "menubar": menuBar?.statusItem.button
         case "menu-header": DebugSnapshot.host(MenuBarHeader(status: MenuBarStatus(data: data, now: LaunchOptions.now)))
         case "input-line": inputLine.show(text: LaunchOptions.inputText).contentView?.superview
+        case "away-time":
+            simulateAwayTime(choice: LaunchOptions.awayChoice ?? .lastActivity, newActivityText: LaunchOptions.inputText)?
+                .contentView?.superview
         default: nil
         }
         Task { @MainActor in

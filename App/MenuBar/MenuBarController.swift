@@ -12,6 +12,8 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         var setTracking: (Bool) -> Void
         var openInputLine: () -> Void
         var openReport: () -> Void
+        var canSimulateAwayTime: () -> Bool
+        var simulateAwayTime: () -> Void
     }
 
     let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -97,6 +99,9 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         let tracking = item(String(localized: "Tracking"), #selector(toggleTracking))
         tracking.state = status.isTracking ? .on : .off
         submenu.addItem(tracking)
+        let away = item(String(localized: "Simulate Away Time"), #selector(simulateAwayTime))
+        if !actions.canSimulateAwayTime() { away.action = nil } // needs a running Time Entry
+        submenu.addItem(away)
         submenu.addItem(.separator())
         submenu.addItem(.sectionHeader(title: String(localized: "Menu Bar Shows")))
         for option in MenuBarDisplay.allCases {
@@ -130,6 +135,10 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         guard let raw = sender.representedObject as? String, let option = MenuBarDisplay(rawValue: raw) else { return }
         display = option
         refresh()
+    }
+
+    @objc private func simulateAwayTime() {
+        actions.simulateAwayTime()
     }
 
     @objc private func openInputLine() {

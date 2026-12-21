@@ -75,6 +75,7 @@ The UI's German translation (String Catalog `App/Localizable.xcstrings`) uses th
 | Project | Projekt |
 | Activity | Aktivität |
 | Input Line | Eingabezeile |
+| Away Time | Abwesenheit |
 | No Project | Ohne Projekt |
 | Project Summary | Projektzusammenfassung |
 | Day / Week / Month | Tag / Woche / Monat (Week title: "KW 51 · …") |
