@@ -1,5 +1,6 @@
 #!/bin/bash
-# Push .factory/snapshots/*.png to the factory-snapshots branch and show them in a PR comment.
+# Commit .factory/snapshots/*.png to the factory-snapshots branch and show them in a PR comment.
+# Uses the API, not git push: git on the runner can pick up other, stale credentials.
 # Env: GH_TOKEN, GH_REPO, PR
 set -euo pipefail
 shopt -s nullglob
@@ -9,26 +10,28 @@ if [ ${#files[@]} -eq 0 ]; then
   exit 0
 fi
 
-repo=.factory/snapshot-repo
-export GIT_CONFIG_COUNT=1
-export GIT_CONFIG_KEY_0=credential.helper
-# shellcheck disable=SC2016 # expanded by git's shell, so the token never reaches a file
-export GIT_CONFIG_VALUE_0='!f() { echo username=x-access-token; echo "password=$GH_TOKEN"; }; f'
-git init -q "$repo"
-git -C "$repo" remote add origin "https://github.com/$GH_REPO"
-if git -C "$repo" fetch -q --depth 1 origin factory-snapshots; then
-  git -C "$repo" switch -q -c factory-snapshots FETCH_HEAD
-else
-  git -C "$repo" switch -q --orphan factory-snapshots
-fi
+branch=${SNAPSHOT_BRANCH:-factory-snapshots}
 dir="pr-$PR/${GITHUB_RUN_ID:-local}-${GITHUB_JOB:-job}"
-mkdir -p "$repo/$dir"
-cp "${files[@]}" "$repo/$dir/"
-git -C "$repo" add .
-git -C "$repo" -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-  commit -q -m "chore: add snapshots for #$PR"
-git -C "$repo" push -q origin factory-snapshots
-sha=$(git -C "$repo" rev-parse HEAD)
+parent=$(gh api "repos/$GH_REPO/git/matching-refs/heads/$branch" \
+  --jq ".[] | select(.ref == \"refs/heads/$branch\") | .object.sha")
+
+entries='[]'
+for file in "${files[@]}"; do
+  blob=$(base64 < "$file" | tr -d '\n' | jq -Rs '{content: ., encoding: "base64"}' |
+    gh api "repos/$GH_REPO/git/blobs" --input - --jq .sha)
+  entries=$(jq --arg path "$dir/$(basename "$file")" --arg sha "$blob" \
+    '. + [{path: $path, mode: "100644", type: "blob", sha: $sha}]' <<<"$entries")
+done
+tree=$(jq --arg base "$parent" '{tree: .} + (if $base == "" then {} else {base_tree: $base} end)' <<<"$entries" |
+  gh api "repos/$GH_REPO/git/trees" --input - --jq .sha)
+sha=$(jq -n --arg message "chore: add snapshots for #$PR" --arg tree "$tree" --arg parent "$parent" \
+  '{message: $message, tree: $tree, parents: (if $parent == "" then [] else [$parent] end)}' |
+  gh api "repos/$GH_REPO/git/commits" --input - --jq .sha)
+if [ -n "$parent" ]; then
+  gh api -X PATCH "repos/$GH_REPO/git/refs/heads/$branch" -f sha="$sha" --silent
+else
+  gh api "repos/$GH_REPO/git/refs" -f ref="refs/heads/$branch" -f sha="$sha" --silent
+fi
 
 {
   echo "## Snapshots"
