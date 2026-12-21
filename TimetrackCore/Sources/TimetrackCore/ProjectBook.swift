@@ -26,6 +26,11 @@ public final class ProjectBook {
     /// (Tracker.swift), so the app can name the lost Activity to the user.
     public var onDiscard: ((DiscardedTimeEntry) -> Void)?
 
+    /// Tracking stopped automatically and the user has not answered yet (AwayTime.swift).
+    var away: AwayState?
+    var isScreenLocked = false
+    var isAsleep = false
+
     /// Opens the store at `url`, or an in-memory store when `inMemory` (tests, snapshots).
     public init(inMemory: Bool = false, url: URL? = nil, clock: @escaping () -> Date = { .now }) throws {
         self.clock = clock
