@@ -13,7 +13,7 @@ public enum ProjectError: Error, Equatable, Sendable {
 }
 
 /// The app's data on a SwiftData store: Projects and their lifecycle rules, Activities and Time Entries
-/// with tracking (Tracker.swift), and the stored settings (Settings.swift).
+/// with tracking (Tracker.swift) and Input Line suggestions (Suggestions.swift), and the stored settings (Settings.swift).
 @MainActor
 public final class ProjectBook {
     let context: ModelContext
@@ -21,6 +21,10 @@ public final class ProjectBook {
     /// The current time; injected so that tests and pinned app runs control it. The core never reads
     /// the system clock itself.
     public var clock: () -> Date
+
+    /// Told when ending the running Time Entry discards it because it ended within the minute it started
+    /// (Tracker.swift), so the app can name the lost Activity to the user.
+    public var onDiscard: ((DiscardedTimeEntry) -> Void)?
 
     /// Opens the store at `url`, or an in-memory store when `inMemory` (tests, snapshots).
     public init(inMemory: Bool = false, url: URL? = nil, clock: @escaping () -> Date = { .now }) throws {

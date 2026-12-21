@@ -49,34 +49,6 @@ struct InputLineTests {
         #expect(data.parseInputLine("@Acme") == .failure(.missingDescription))
     }
 
-    // MARK: Suggestions
-
-    func suggestions(_ text: String) -> [String] {
-        data.activitySuggestions(for: text).map(\.description)
-    }
-
-    /// Wednesday 15:00: "Checkout API" runs since 14:20, after this morning's review and planning; "Support tickets"
-    /// was last used yesterday afternoon. Monday's "Data export script" is on the archived Project;
-    /// "Production hotfix" (last Thursday) is the ninth most recent and falls off.
-    @Test func emptyLineSuggestsTheEightMostRecentActivities() {
-        #expect(suggestions("") == [
-            "Checkout API", "Code review PR 42", "Sprint planning", "Support tickets",
-            "Landing page layout", "Sort emails", "Content migration", "Team standup",
-        ])
-    }
-
-    @Test func suggestionsMatchSubstringsOfDescriptionAndProject() {
-        #expect(suggestions("REVIEW") == ["Code review PR 42"])
-        #expect(suggestions("tern") == ["Support tickets", "Team standup"]) // Project "Internal"
-        #expect(suggestions("relaunch") == ["Landing page layout", "Content migration"]) // "Website Relaunch"
-        #expect(suggestions("export").isEmpty) // only on the archived Project
-    }
-
-    @Test func atWordNarrowsSuggestionsToMatchingProjects() {
-        #expect(suggestions("@web") == ["Landing page layout", "Content migration"])
-        #expect(suggestions("api @acme") == ["Checkout API"])
-    }
-
     // MARK: @Project completion
 
     func completions(_ text: String) -> [String] {

@@ -89,6 +89,14 @@ final class PrototypeStore {
         }
     }
 
+    /// Input Line suggestions from the real Activity history.
+    func suggestions(for text: String) -> [InputLineModel.Suggestion] {
+        projectBook.suggestions(for: text).map { activity in
+            InputLineModel.Suggestion(id: activity.id, description: activity.descriptionText,
+                                      project: activity.project.flatMap { data.project($0.id) })
+        }
+    }
+
     func refresh() {
         refreshedAt = LaunchOptions.now
     }

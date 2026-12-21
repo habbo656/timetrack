@@ -13,12 +13,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let book = ProjectBook.openForApp()
         var data = MockData.make(now: now)
         if LaunchOptions.usesIsolatedStore {
-            // Reproducible runs track the mock running Time Entry unless `--tracking off`.
+            // Reproducible runs hold the mock history, with the mock running Time Entry unless `--tracking off`.
             if LaunchOptions.tracking == false {
                 data = data.stoppingTracking(at: now)
-            } else if let running = data.runningTimeEntry, let activity = data.activity(running.activityID) {
-                book.seedRunning(activity.description, projectID: activity.projectID, since: running.start)
             }
+            book.seedHistory(data)
         } else {
             // The real running Time Entry, if any, replaces the mock one in the Report.
             data = data.stoppingTracking(at: now)
@@ -45,9 +44,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private lazy var inputLine = InputLineController(
         data: { [unowned self] in data },
         parse: { [unowned self] text in store.parseInputLine(text) },
+        suggest: { [unowned self] text in store.suggestions(for: text) },
         running: { [unowned self] in status.running.map { InputLineModel.Running(activity: $0.activity, project: $0.project) } },
         submit: { [unowned self] command in perform(command) })
     private let awayTimeWindow = AwayTimeWindowController()
+    /// Names an Activity whose Time Entry was discarded for lasting under a minute.
+    private let discardHint = DiscardHintController()
     /// The open Away Time dialog. Until it is answered, starting and stopping only bring it back
     /// to the front, so tracking cannot change under it.
     private var pendingAwayTime: AwayTimeModel?
@@ -64,6 +66,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             canSimulateAwayTime: { [unowned self] in awayTimeSimulation != nil },
             simulateAwayTime: { [unowned self] in simulateAwayTime() }))
         store.onChange = { [unowned self] in menuBar?.refresh() }
+        store.projectBook.onDiscard = { [unowned self] discarded in discardHint.show(discarded.hint) }
         store.requestEdit = { [unowned self] in
             guard let pendingAwayTime else { return true }
             awayTimeWindow.show(pendingAwayTime)
@@ -150,6 +153,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case "settings": settingsWindow.show().contentView?.superview
         case "menubar": menuBar?.statusItem.button
         case "menu-header": DebugSnapshot.host(MenuBarHeader(status: status))
+        case "discard-hint": showDiscardHint()
         case "input-line": inputLine.show(text: LaunchOptions.inputText).contentView?.superview
         case "away-time":
             simulateAwayTime(choice: LaunchOptions.awayChoice ?? .lastActivity, newActivityText: LaunchOptions.inputText)?
@@ -160,5 +164,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             try? await Task.sleep(for: .seconds(1.5))
             DebugSnapshot.capture(view, to: path)
         }
+    }
+
+    /// Starts the `--input-text` Activity (default "Fix login") and stops it within the same pinned minute,
+    /// so its Time Entry is discarded and the hint shows; another Activity discarded just before shows a first hint.
+    private func showDiscardHint() -> NSView? {
+        let text = LaunchOptions.inputText.isEmpty ? "Fix login" : LaunchOptions.inputText
+        // A first discard shows the hint; the second replaces it while it is still visible,
+        // as when the user keeps typing Activities (a crash once came from exactly this).
+        for activity in ["Discarded first", text] {
+            if case let .success(command) = store.parseInputLine(activity) {
+                perform(command)
+            }
+        }
+        perform(.stop)
+        return discardHint.visiblePanel?.contentView?.superview
     }
 }

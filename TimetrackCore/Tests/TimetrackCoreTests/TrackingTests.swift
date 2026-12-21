@@ -147,6 +147,28 @@ struct TrackingTests {
         #expect(book.activities.map { $0.descriptionText } == ["Email"])
     }
 
+    @Test func discardingATimeEntryReportsItsActivity() throws {
+        var discarded: [DiscardedTimeEntry] = []
+        book.onDiscard = { discarded.append($0) }
+        try book.submitInputLine("Typo @Acme")
+        advance(minutes: 0.5)
+        try book.submitInputLine("Email")
+        try book.submitInputLine("stop")
+
+        #expect(discarded == [DiscardedTimeEntry(activityDescription: "Typo", projectName: "Acme"),
+                              DiscardedTimeEntry(activityDescription: "Email", projectName: nil)])
+    }
+
+    @Test func endingATimeEntryOfAMinuteOrMoreReportsNothing() throws {
+        var discarded: [DiscardedTimeEntry] = []
+        book.onDiscard = { discarded.append($0) }
+        try book.submitInputLine("Email")
+        advance(minutes: 1)
+        try book.submitInputLine("stop")
+
+        #expect(discarded.isEmpty)
+    }
+
     @Test func aClockGoneBackKeepsTheRunningTimeEntry() throws {
         try book.submitInputLine("Deploy @Acme")
         let deploy = try #require(book.runningTimeEntry)
