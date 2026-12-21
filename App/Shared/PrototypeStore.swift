@@ -26,6 +26,15 @@ final class PrototypeStore {
                     NSLog("Timetrack: cannot store the Away Time thresholds: \(error)")
                 }
             }
+            if settings.launchesAtLogin != oldValue.launchesAtLogin {
+                do {
+                    try projectBook.setLaunchesAtLogin(settings.launchesAtLogin)
+                } catch {
+                    NSLog("Timetrack: cannot store launch at login: \(error)")
+                }
+                // Isolated runs never touch the system's login items.
+                if !LaunchOptions.usesIsolatedStore { LoginItem.apply(settings.launchesAtLogin) }
+            }
             if settings.menuBarDisplay != oldValue.menuBarDisplay {
                 do {
                     try projectBook.setMenuBarDisplay(settings.menuBarDisplay.rawValue)
@@ -53,8 +62,9 @@ final class PrototypeStore {
         data.projects = Self.projects(in: projectBook)
         self.data = data
         settings = MockSettings()
-        // The menu bar display (#16) and the Away Time thresholds (#18) are stored with the data (docs/adr/0001);
-        // the other settings are still the prototype's.
+        // The menu bar display (#16), the Away Time thresholds (#18) and launch at login (#19) are stored with
+        // the data (docs/adr/0001); the other settings are still the prototype's.
+        settings.launchesAtLogin = projectBook.launchesAtLogin
         settings.inactivityMinutes = projectBook.inactivityMinutes
         settings.shortAwayMinutes = projectBook.shortAwayMinutes
         let saved = projectBook.menuBarDisplay.flatMap(MockSettings.MenuBarDisplay.init(rawValue:))

@@ -55,6 +55,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var pendingAwayTime: AwayTimeModel?
     /// Inactivity, lock and sleep. Not in isolated runs: their pinned clock does not match the system's idle time.
     private lazy var awayMonitor = AwayMonitor { [unowned self] event in handleSystemEvent(event) }
+    /// Records the heartbeat that the next launch ends a crashed run's Time Entry at. Not in isolated runs.
+    private var heartbeatTimer: Timer?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         menuBar = MenuBarController(actions: .init(
@@ -74,7 +76,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         KeyboardShortcuts.onKeyUp(for: .openInputLine) { [unowned self] in inputLine.toggle() }
         KeyboardShortcuts.onKeyUp(for: .stopTracking) { [unowned self] in perform(.stop) }
-        if !LaunchOptions.usesIsolatedStore { awayMonitor.start() }
+        if !LaunchOptions.usesIsolatedStore {
+            LoginItem.apply(store.projectBook.launchesAtLogin)
+            // A Time Entry left running by a crash or shutdown ends at the last heartbeat; the dialog asks about the gap.
+            handleSystemEvent { $0.appLaunched() }
+            heartbeatTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
+                MainActor.assumeIsolated { self?.store.projectBook.recordHeartbeat() }
+            }
+            awayMonitor.start()
+        }
 
         if let text = LaunchOptions.submit {
             switch store.parseInputLine(text) {
@@ -89,6 +99,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if let snapshot = LaunchOptions.snapshot {
             takeSnapshot(window: snapshot.window, path: snapshot.path)
         }
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        // A quit or shutdown while tracking is asked about at the next launch, from this moment on.
+        if heartbeatTimer != nil { store.projectBook.recordHeartbeat() }
     }
 
     private func perform(_ command: InputLineCommand) {
@@ -127,17 +142,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// For the `away-time` snapshot: the screen locked 25 minutes ago (never before the running Time Entry's
-    /// first minute) and unlocks now, as system events on the pinned clock.
+    /// first minute) and unlocks now, as system events on the pinned clock. With `--away-cause crash`, the app's
+    /// last heartbeat was then and it launches again now.
     private func simulateAwayTime(choice: AwayTimeModel.Choice, newActivityText: String) -> NSWindow? {
         let book = store.projectBook
         guard let running = book.runningTimeEntry else { return nil }
         let now = LaunchOptions.now
         let lockedAt = max(now.addingTimeInterval(-25 * 60), running.start.addingTimeInterval(60))
+        let crashes = LaunchOptions.awayCause == "crash"
         store.handleSystemEvent { book in
             book.clock = { lockedAt }
-            book.screenLocked()
+            crashes ? book.recordHeartbeat() : book.screenLocked()
             book.clock = { LaunchOptions.now }
-            book.screenUnlocked()
+            crashes ? book.appLaunched() : book.screenUnlocked()
         }
         return showPendingAwayTime(choice: choice, newActivityText: newActivityText)
     }

@@ -56,6 +56,13 @@ struct SettingsView: View {
                     ForEach(MockSettings.MenuBarDisplay.allCases, id: \.self) { Text(verbatim: $0.title).tag($0) }
                 }
                 Toggle("Launch at login", isOn: $store.settings.launchesAtLogin)
+            } footer: {
+                if store.settings.launchesAtLogin, !LaunchOptions.usesIsolatedStore, LoginItem.needsApproval {
+                    HStack {
+                        footer("Allow Timetrack under Login Items in System Settings to launch it at login.")
+                        Button("Open Login Items") { LoginItem.openSystemSettings() }
+                    }
+                }
             }
         }
     }
