@@ -31,16 +31,6 @@
         }
       }
     },
-    "Arrives with ticket #11.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Folgt mit Ticket #11."
-          }
-        }
-      }
-    },
     "Assign the Away Time to": {
       "localizations": {
         "de": {
@@ -207,16 +197,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Monat"
-          }
-        }
-      }
-    },
-    "Month view": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Monatsansicht"
           }
         }
       }

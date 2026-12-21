@@ -93,6 +93,18 @@ struct ReportPrototypeModel {
         return showWeekend ? all : all.filter { !calendar.isDateInWeekend($0) }
     }
 
+    /// The month's Days as grid rows, Monday first; `nil` pads the Days outside the month.
+    /// Without the weekend, rows have five columns.
+    func monthWeeks(anchor: Date, showWeekend: Bool) -> [[Date?]] {
+        let days = days(period: .month, anchor: anchor, showWeekend: showWeekend)
+        let columns = showWeekend ? 7 : 5
+        guard let first = days.first else { return [] }
+        let leading = (calendar.component(.weekday, from: first) - calendar.firstWeekday + 7) % 7
+        var cells: [Date?] = Array(repeating: nil, count: leading) + days
+        while cells.count % columns != 0 { cells.append(nil) }
+        return stride(from: 0, to: cells.count, by: columns).map { Array(cells[$0..<$0 + columns]) }
+    }
+
     func shifted(_ anchor: Date, period: ReportPeriod, by step: Int) -> Date {
         let component: Calendar.Component = switch period {
         case .day: .day

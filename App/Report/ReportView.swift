@@ -25,8 +25,10 @@ struct ReportView: View {
             HSplitView {
                 Group {
                     if period == .month {
-                        ContentUnavailableView("Month view", systemImage: "calendar",
-                                               description: Text("Arrives with ticket #11."))
+                        ReportMonthGrid(model: model, weeks: model.monthWeeks(anchor: anchor, showWeekend: showWeekend)) { day in
+                            anchor = day
+                            period = .day
+                        }
                     } else {
                         ReportTimeline(model: model, days: days)
                     }
