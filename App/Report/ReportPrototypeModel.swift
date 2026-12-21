@@ -37,8 +37,7 @@ struct EntrySegment: Identifiable {
 
     /// "09:15–12:00", or "14:40–now" while running.
     var timeRange: String {
-        let end = isRunning ? String(localized: "now", comment: "End of a running Time Entry, as in 14:40–now") : Format.time(end)
-        return "\(Format.time(start))–\(end)"
+        "\(Format.time(start))–\(isRunning ? Format.now : Format.time(end))"
     }
 }
 

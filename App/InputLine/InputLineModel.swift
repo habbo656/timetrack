@@ -63,9 +63,7 @@ final class InputLineModel {
         guard let entry = data.runningTimeEntry, let activity = data.activity(entry.activityID) else {
             return String(localized: "What are you working on?", comment: "Input line placeholder when not tracking")
         }
-        return [activity.description, data.project(activity.projectID).map { "@\($0.name)" }]
-            .compactMap { $0 }
-            .joined(separator: " ")
+        return data.inputText(for: activity)
     }
 
     /// Inline notice: an unknown `@Name` as soon as it is typed, a missing description after Enter.

@@ -74,6 +74,7 @@ The UI's German translation (String Catalog `App/Localizable.xcstrings`) uses th
 | Report | Bericht |
 | Project | Projekt |
 | Activity | Aktivität |
+| Time Entry | Zeiteintrag |
 | Input Line | Eingabezeile |
 | Away Time | Abwesenheit |
 | No Project | Ohne Projekt |

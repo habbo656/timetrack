@@ -1,24 +1,24 @@
 import AppKit
 import SwiftUI
-import TimetrackMockData
 
 /// Opens the Report window on demand. A menu-bar-only app has no main window, so the window is
 /// managed from AppKit and the app is activated to bring it to the front.
 @MainActor
 final class ReportWindowController {
     private var window: NSWindow?
-    /// Read on every opening, so the window reflects the prototype's current mock state.
-    private let data: () -> MockDataSet
+    private let store: PrototypeStore
 
-    init(data: @escaping () -> MockDataSet) {
-        self.data = data
+    init(store: PrototypeStore) {
+        self.store = store
     }
+
+    /// The open sheet or popup, for the `report-editor` snapshot.
+    var editorWindow: NSWindow? { window?.attachedSheet ?? window?.childWindows?.first }
 
     @discardableResult
     func show() -> NSWindow? {
         // Rebuilt on every opening so the running Time Entry reflects the moment of opening.
-        let model = ReportPrototypeModel(data: data(), openedAt: LaunchOptions.now)
-        let content = NSHostingController(rootView: ReportView(model: model))
+        let content = NSHostingController(rootView: ReportView(store: store, openedAt: LaunchOptions.now))
 
         if let window {
             window.contentViewController = content

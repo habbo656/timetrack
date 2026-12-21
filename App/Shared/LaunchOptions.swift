@@ -35,8 +35,12 @@ enum LaunchOptions {
         value(after: "--away-choice").flatMap(AwayTimeModel.Choice.init(rawValue:))
     }
 
-    /// `--input-text "Fix @ac"` pre-fills the input line (`input-line` snapshot) or the new Activity
-    /// field of the Away Time dialog (`away-time` snapshot).
+    /// `--report-editor edit|running|create|split|reassign|activity` opens that editor in the Report,
+    /// for the `report-editor` snapshot.
+    static var reportEditor: String? { value(after: "--report-editor") }
+
+    /// `--input-text "Fix @ac"` pre-fills the input line (`input-line` snapshot), the new Activity
+    /// field of the Away Time dialog (`away-time`) or the Report's editor (`report-editor`).
     static var inputText: String {
         value(after: "--input-text") ?? ""
     }

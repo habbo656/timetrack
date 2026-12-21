@@ -28,10 +28,7 @@ struct AwayTimeView: View {
                                 .disabled(model.choice != .newActivity)
                         }
                         if let notice = model.newActivityNotice {
-                            Label { Text(verbatim: notice) } icon: {
-                                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
-                            }
-                            .font(.callout)
+                            NoticeLabel(text: notice)
                         }
                     }
                 }

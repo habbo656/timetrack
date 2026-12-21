@@ -1,13 +1,16 @@
+import AppKit
 import SwiftUI
 import TimetrackMockData
 
-/// View-only time grid for a Day or Week (editing arrives in #12, drag & drop is deferred to #2).
+/// Time grid for a Day or Week. Double-clicking a block edits its Time Entry, double-clicking empty
+/// space creates one; drag & drop is deferred to #2.
 struct ReportTimeline: View {
     let model: ReportPrototypeModel
     let days: [Date]
 
     private let hourHeight: CGFloat = 44
     private let gutterWidth: CGFloat = 48
+    @Environment(ReportEditing.self) private var editing
     @State private var scrollPosition = ScrollPosition(y: 0)
 
     var body: some View {
@@ -84,13 +87,26 @@ struct ReportTimeline: View {
                     }
             }
             GeometryReader { geometry in
+                // Below the blocks, so it only receives clicks on empty space.
+                Color.clear.contentShape(Rectangle())
+                    .gesture(SpatialTapGesture(count: 2).onEnded { tap in
+                        let moment = dayStart.addingTimeInterval(Double(tap.location.y / hourHeight) * 3600)
+                        if !editing.create(at: moment) { NSSound.beep() }
+                    })
                 ForEach(model.segments(on: dayStart)) { segment in
                     TimelineBlock(segment: segment)
                         .frame(width: geometry.size.width - 4, height: max(height(for: segment), 16))
                         .offset(x: 2, y: offset(of: segment.start, from: dayStart))
                 }
+                if let creating = editing.creating, case let .create(interval) = creating.kind,
+                   model.calendar.isDate(day, inSameDayAs: interval.start) {
+                    NewTimeEntryPlaceholder(model: creating)
+                        .frame(width: geometry.size.width - 4, height: max(CGFloat(interval.duration / 3600) * hourHeight, 16))
+                        .offset(x: 2, y: offset(of: interval.start, from: dayStart))
+                }
                 if model.calendar.isDate(day, inSameDayAs: model.openedAt) {
                     Rectangle().fill(.red).frame(height: 1.5)
+                        .allowsHitTesting(false)
                         .offset(y: offset(of: model.openedAt, from: dayStart))
                 }
             }
@@ -113,8 +129,23 @@ struct ReportTimeline: View {
     }
 }
 
+/// Marks the place of a new Time Entry and anchors its popup.
+private struct NewTimeEntryPlaceholder: View {
+    let model: ReportEditorModel
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: 5)
+            .fill(.tint.opacity(0.2))
+            .strokeBorder(.tint, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
+            .popover(isPresented: Binding(get: { true }, set: { if !$0 { model.close() } }), arrowEdge: .trailing) {
+                ReportEditorView(model: model)
+            }
+    }
+}
+
 private struct TimelineBlock: View {
     let segment: EntrySegment
+    @Environment(ReportEditing.self) private var editing
 
     var body: some View {
         let color = Color.project(segment.project)
@@ -141,6 +172,9 @@ private struct TimelineBlock: View {
             }
         }
         .clipped()
+        .contentShape(Rectangle())
+        .onTapGesture(count: 2) { editing.open(.edit(segment.entry)) }
+        .contextMenu { TimeEntryMenu(entry: segment.entry) }
         .help(tooltip)
     }
 

@@ -2,17 +2,26 @@ import SwiftUI
 import TimetrackMockData
 
 struct ReportView: View {
-    let model: ReportPrototypeModel
+    private let store: PrototypeStore
+    private let openedAt: Date
+    @State private var editing: ReportEditing
 
     @State private var period: ReportPeriod
     @State private var anchor: Date
     /// Mock setting; the real one lives in Settings (#13).
     @AppStorage("prototype.showWeekend") private var showWeekend = true
 
-    init(model: ReportPrototypeModel) {
-        self.model = model
-        _anchor = State(initialValue: model.openedAt)
+    init(store: PrototypeStore, openedAt: Date) {
+        self.store = store
+        self.openedAt = openedAt
+        _editing = State(initialValue: ReportEditing(store: store))
+        _anchor = State(initialValue: openedAt)
         _period = State(initialValue: LaunchOptions.reportPeriod ?? .week)
+    }
+
+    /// The running Time Entry's length is as of the opening or the last change, whichever is later.
+    private var model: ReportPrototypeModel {
+        ReportPrototypeModel(data: store.data, openedAt: max(openedAt, store.changedAt))
     }
 
     private var days: [Date] { model.days(period: period, anchor: anchor, showWeekend: showWeekend) }
@@ -41,6 +50,34 @@ struct ReportView: View {
             }
         }
         .frame(minWidth: 900, minHeight: 560)
+        .environment(editing)
+        .sheet(item: $editing.sheet) { ReportEditorView(model: $0) }
+        .alert("Delete Time Entry?", isPresented: Binding(
+            get: { editing.deleting != nil }, set: { if !$0 { editing.deleting = nil } }
+        ), presenting: editing.deleting) { entry in
+            Button("Delete", role: .destructive) { editing.delete(entry) }
+            Button("Cancel", role: .cancel) {}
+        } message: { entry in
+            Text("“\(store.data.activity(entry.activityID)?.description ?? "")” from \(Format.time(entry.start)) to \(entry.end.map(Format.time) ?? Format.now) will be removed.")
+        }
+        .task { openLaunchEditor() }
+    }
+
+    /// `--report-editor` opens an editor for the `report-editor` snapshot.
+    private func openLaunchEditor() {
+        guard let name = LaunchOptions.reportEditor,
+              let entry = name == "running" ? store.data.runningTimeEntry : store.data.timeEntries.last(where: { !$0.isRunning })
+        else { return }
+        switch name {
+        case "edit", "running": editing.open(.edit(entry))
+        case "split": editing.open(.split(entry))
+        case "reassign": editing.open(.reassign(entry))
+        case "activity": if let activity = store.data.activity(entry.activityID) { editing.open(.changeActivity(activity)) }
+        case "create": _ = editing.create(at: model.calendar.startOfDay(for: openedAt).addingTimeInterval(12.5 * 3600))
+        default: return
+        }
+        let editor = editing.sheet ?? editing.creating
+        if !LaunchOptions.inputText.isEmpty { editor?.text = LaunchOptions.inputText }
     }
 
     private var toolbar: some View {

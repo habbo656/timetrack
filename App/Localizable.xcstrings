@@ -11,12 +11,32 @@
         }
       }
     },
+    "Activity": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktivität"
+          }
+        }
+      }
+    },
     "Afterwards": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Danach"
+          }
+        }
+      }
+    },
+    "Applies to all Time Entries of this Activity.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gilt für alle Zeiteinträge dieser Aktivität."
           }
         }
       }
@@ -51,12 +71,42 @@
         }
       }
     },
+    "Cancel": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abbrechen"
+          }
+        }
+      }
+    },
+    "Changes this Time Entry only.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ändert nur diesen Zeiteintrag."
+          }
+        }
+      }
+    },
     "Copy": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Kopieren"
+          }
+        }
+      }
+    },
+    "Create": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anlegen"
           }
         }
       }
@@ -77,6 +127,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Freier Tag"
+          }
+        }
+      }
+    },
+    "Delete": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Löschen"
+          }
+        }
+      }
+    },
+    "Delete Time Entry?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeiteintrag löschen?"
+          }
+        }
+      }
+    },
+    "Delete…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Löschen …"
           }
         }
       }
@@ -111,12 +191,72 @@
         }
       }
     },
+    "Edit Activity": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktivität bearbeiten"
+          }
+        }
+      }
+    },
+    "Edit Activity…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktivität bearbeiten …"
+          }
+        }
+      }
+    },
+    "Edit Project Summary": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projektzusammenfassung bearbeiten"
+          }
+        }
+      }
+    },
+    "Edit Time Entry": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeiteintrag bearbeiten"
+          }
+        }
+      }
+    },
     "Edited": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Bearbeitet"
+          }
+        }
+      }
+    },
+    "Edit…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bearbeiten …"
+          }
+        }
+      }
+    },
+    "End": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ende"
           }
         }
       }
@@ -191,6 +331,46 @@
         }
       }
     },
+    "Merge": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zusammenführen"
+          }
+        }
+      }
+    },
+    "Merge Activities?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktivitäten zusammenführen?"
+          }
+        }
+      }
+    },
+    "Merge with Adjacent": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit angrenzendem zusammenführen"
+          }
+        }
+      }
+    },
+    "Merge with “%@” (%@–%@)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit „%1$@“ (%2$@–%3$@) zusammenführen"
+          }
+        }
+      }
+    },
     "Month": {
       "localizations": {
         "de": {
@@ -207,6 +387,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Neue Aktivität:"
+          }
+        }
+      }
+    },
+    "New Time Entry": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neuer Zeiteintrag"
           }
         }
       }
@@ -271,6 +461,16 @@
         }
       }
     },
+    "One bullet point per line": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Stichpunkt pro Zeile"
+          }
+        }
+      }
+    },
     "Open Input Line…": {
       "localizations": {
         "de": {
@@ -297,6 +497,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Veraltet"
+          }
+        }
+      }
+    },
+    "Overlaps with “%@” (%@, %@–%@).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Überschneidet sich mit „%1$@“ (%2$@, %3$@–%4$@)."
           }
         }
       }
@@ -361,6 +571,26 @@
         }
       }
     },
+    "Reassign Activity": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktivität neu zuordnen"
+          }
+        }
+      }
+    },
+    "Reassign Activity…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktivität neu zuordnen …"
+          }
+        }
+      }
+    },
     "Report": {
       "localizations": {
         "de": {
@@ -377,6 +607,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Laufende Dauer"
+          }
+        }
+      }
+    },
+    "Save": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sichern"
           }
         }
       }
@@ -407,6 +647,56 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abwesenheit simulieren"
+          }
+        }
+      }
+    },
+    "Split": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teilen"
+          }
+        }
+      }
+    },
+    "Split Time Entry": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeiteintrag teilen"
+          }
+        }
+      }
+    },
+    "Split at": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teilen um"
+          }
+        }
+      }
+    },
+    "Split…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teilen …"
+          }
+        }
+      }
+    },
+    "Start": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beginn"
           }
         }
       }
@@ -447,6 +737,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Soll"
+          }
+        }
+      }
+    },
+    "The end must be after the start.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Ende muss nach dem Beginn liegen."
+          }
+        }
+      }
+    },
+    "The split time must be between start and end.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Zeitpunkt muss zwischen Beginn und Ende liegen."
+          }
+        }
+      }
+    },
+    "There is already an identical Activity “%@”. Merging moves all Time Entries to it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine identische Aktivität „%@“ gibt es bereits. Beim Zusammenführen werden alle Zeiteinträge dorthin verschoben."
+          }
+        }
+      }
+    },
+    "Time Entries cannot be in the future.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeiteinträge können nicht in der Zukunft liegen."
           }
         }
       }
@@ -587,6 +917,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "jetzt"
+          }
+        }
+      }
+    },
+    "“%@” from %@ to %@ will be removed.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%1$@“ von %2$@ bis %3$@ wird entfernt."
           }
         }
       }

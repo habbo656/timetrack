@@ -105,13 +105,7 @@ extension MockDataSet {
     /// Time Entry ends there, and the Activity is reused when the combination exists.
     public func startingActivity(description: String, projectID: MockProject.ID?, at moment: Date) -> MockDataSet {
         var copy = stoppingTracking(at: moment)
-        let activityID: MockActivity.ID
-        if let existing = copy.activities.first(where: { $0.description == description && $0.projectID == projectID }) {
-            activityID = existing.id
-        } else {
-            activityID = UUID()
-            copy.activities.append(MockActivity(id: activityID, description: description, projectID: projectID))
-        }
+        let activityID = copy.findOrAddActivity(description: description, projectID: projectID)
         copy.timeEntries.append(MockTimeEntry(id: UUID(), activityID: activityID, start: moment, end: nil))
         return copy
     }

@@ -7,12 +7,16 @@ import TimetrackMockData
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     /// The prototype's mock state; starting and stopping from the menu or the input line change it.
-    private var data: MockDataSet = {
+    private let store: PrototypeStore = {
         let data = MockData.make(now: LaunchOptions.now)
-        return LaunchOptions.tracking == false ? data.stoppingTracking(at: LaunchOptions.now) : data
+        return PrototypeStore(data: LaunchOptions.tracking == false ? data.stoppingTracking(at: LaunchOptions.now) : data)
     }()
+    private var data: MockDataSet {
+        get { store.data }
+        set { store.data = newValue }
+    }
     private var menuBar: MenuBarController?
-    private lazy var reportWindow = ReportWindowController { [unowned self] in data }
+    private lazy var reportWindow = ReportWindowController(store: store)
     private lazy var inputLine = InputLineController(
         data: { [unowned self] in data },
         submit: { [unowned self] command in perform(command) })
@@ -29,6 +33,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             openReport: { [unowned self] in reportWindow.show() },
             canSimulateAwayTime: { [unowned self] in awayTimeSimulation != nil },
             simulateAwayTime: { [unowned self] in simulateAwayTime() }))
+        store.onChange = { [unowned self] in menuBar?.refresh() }
+        store.mayEdit = { [unowned self] in
+            guard let pendingAwayTime else { return true }
+            awayTimeWindow.show(pendingAwayTime)
+            return false
+        }
         KeyboardShortcuts.onKeyUp(for: .openInputLine) { [unowned self] in inputLine.toggle() }
 
         if LaunchOptions.describeMenuBar, let menuBar {
@@ -51,7 +61,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case let .start(description, projectID):
             data = data.startingActivity(description: description, projectID: projectID, at: LaunchOptions.now)
         }
-        menuBar?.refresh()
     }
 
     /// The prototype's tracking toggle resumes the most recently used Activity.
@@ -81,19 +90,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func simulateAwayTime(choice: AwayTimeModel.Choice = .lastActivity, newActivityText: String = "") -> NSWindow? {
         guard let (away, awayTime) = awayTimeSimulation else { return nil }
         data = away
-        menuBar?.refresh()
         let model = AwayTimeModel(data: away, awayTime: awayTime, choice: choice, newActivityText: newActivityText) {
             [unowned self] assignment, thenTracking in
             data = data.resolvingAwayTime(awayTime, assigningTo: assignment, thenTracking: thenTracking)
             pendingAwayTime = nil
             awayTimeWindow.close()
-            menuBar?.refresh()
         }
         pendingAwayTime = model
         return awayTimeWindow.show(model)
     }
 
     private func takeSnapshot(window name: String, path: String) {
+        if name == "report-editor" {
+            reportWindow.show()
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(1.5))
+                DebugSnapshot.capture(reportWindow.editorWindow?.contentView?.superview, to: path)
+            }
+            return
+        }
         let view: NSView? = switch name {
         case "report": reportWindow.show()?.contentView?.superview
         case "menubar": menuBar?.statusItem.button

@@ -42,11 +42,7 @@ final class AwayTimeModel {
         case .lastActivity: .lastActivity
         case .discard: .discard
         case .newActivity:
-            if case let .success(.start(description, projectID)) = data.parseInputLine(newActivityText) {
-                .activity(description: description, projectID: projectID)
-            } else {
-                nil
-            }
+            (try? data.parseActivity(newActivityText).get()).map { .activity(description: $0.description, projectID: $0.projectID) }
         case .existingActivity:
             existingActivityID.flatMap(data.activity).map { .activity(description: $0.description, projectID: $0.projectID) }
         }
@@ -54,12 +50,8 @@ final class AwayTimeModel {
 
     /// Notice under the new Activity field.
     var newActivityNotice: String? {
-        guard choice == .newActivity else { return nil }
-        switch data.parseInputLine(newActivityText) {
-        case .success(.stop): return InputLineError.missingDescription.notice // `stop` is no Activity here
-        case let .failure(error): return error.notice
-        case .success(.start): return nil
-        }
+        guard choice == .newActivity, case let .failure(error) = data.parseActivity(newActivityText) else { return nil }
+        return error.notice
     }
 
     /// What "keep tracking" would track: the assigned Activity, or the last one on discard.

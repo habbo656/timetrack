@@ -31,6 +31,9 @@ enum Format {
         return [project.name, project.description].compactMap { $0 }.joined(separator: " · ")
     }
 
+    /// Stands in for the end of a running Time Entry, as in "14:40–now".
+    static var now: String { String(localized: "now", comment: "End of a running Time Entry, as in 14:40–now") }
+
     static func time(_ date: Date) -> String {
         date.formatted(date: .omitted, time: .shortened)
     }

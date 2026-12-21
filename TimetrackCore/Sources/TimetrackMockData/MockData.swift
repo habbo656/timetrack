@@ -85,9 +85,7 @@ public struct MockDataSet: Sendable {
             copy.timeEntries[index].end = moment
         } else {
             copy.timeEntries.remove(at: index)
-            if !copy.timeEntries.contains(where: { $0.activityID == entry.activityID }) {
-                copy.activities.removeAll { $0.id == entry.activityID }
-            }
+            copy.removeActivityIfUnused(entry.activityID)
         }
         return copy
     }
