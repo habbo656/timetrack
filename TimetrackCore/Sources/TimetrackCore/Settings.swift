@@ -10,6 +10,7 @@ final class StoredSettings {
     /// `nil`: the default (AwayTime.swift), as for all settings here.
     var inactivityMinutes: Int?
     var shortAwayMinutes: Int?
+    var launchesAtLogin: Bool?
 
     init() {}
 }
@@ -22,6 +23,16 @@ extension ProjectBook {
 
     public func setMenuBarDisplay(_ display: String) throws {
         settingsForChange.menuBarDisplay = display
+        try save()
+    }
+
+    /// Whether the app starts at login (default on); the app applies it to the system's login items.
+    public var launchesAtLogin: Bool {
+        storedSettings?.launchesAtLogin ?? true
+    }
+
+    public func setLaunchesAtLogin(_ launches: Bool) throws {
+        settingsForChange.launchesAtLogin = launches
         try save()
     }
 
