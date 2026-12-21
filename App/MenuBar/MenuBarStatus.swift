@@ -1,7 +1,6 @@
 import Foundation
+import TimetrackCore
 import TimetrackMockData
-
-// Prototype-only presentation of the menu bar (spec #5, Phase 1); Phase 2 feeds it from TimetrackCore.
 
 extension MockSettings.MenuBarDisplay {
     var title: String {
@@ -26,14 +25,15 @@ struct MenuBarStatus {
     /// Today's tracked time, rounded per Project like the Report's Day total.
     let todayMinutes: Int
 
-    init(data: MockDataSet, now: Date, roundingGridMinutes: Int) {
-        let model = ReportPrototypeModel(data: data, openedAt: now, roundingGridMinutes: roundingGridMinutes)
-        todayMinutes = model.dayGroup(for: now).trackedMinutes
-        running = data.runningTimeEntry.flatMap { entry in
-            guard let activity = data.activity(entry.activityID) else { return nil }
+    /// Real tracking from the core; `projects` gives the Project's presentation.
+    @MainActor
+    init(book: ProjectBook, projects: [MockProject], now: Date, roundingGridMinutes: Int) {
+        todayMinutes = book.trackedMinutes(onDayOf: now, calendar: MockData.calendar, roundingGridMinutes: roundingGridMinutes)
+        running = book.runningTimeEntry.flatMap { entry in
+            guard let activity = entry.activity else { return nil }
             return Running(
-                activity: activity.description,
-                project: data.project(activity.projectID),
+                activity: activity.descriptionText,
+                project: activity.project.flatMap { project in projects.first { $0.id == project.id } },
                 minutes: max(Int(now.timeIntervalSince(entry.start) / 60), 0))
         }
     }

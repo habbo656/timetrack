@@ -1251,16 +1251,6 @@
         }
       }
     },
-    "Tracking": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Erfassung läuft"
-          }
-        }
-      }
-    },
     "Type a description for the Activity.": {
       "localizations": {
         "de": {

@@ -15,15 +15,21 @@ extension KeyboardShortcuts.Name {
 @MainActor
 final class InputLineController: NSObject, NSWindowDelegate {
     private let data: () -> MockDataSet
+    private let parse: (String) -> Result<InputLineCommand, InputLineError>
+    private let running: () -> InputLineModel.Running?
     private let submit: (InputLineCommand) -> Void
     private lazy var panel = InputLinePanel(delegate: self)
     private var clickMonitor: Any?
     /// Ordering the panel out resigns its key status, which would close it again.
     private var isClosing = false
 
-    /// `data` is read on every opening; `submit` receives the command after the panel closed.
-    init(data: @escaping () -> MockDataSet, submit: @escaping (InputLineCommand) -> Void) {
+    /// `data` (suggestions, until #17) and `running` are read on every opening; `parse` reads the real
+    /// Projects; `submit` receives the command after the panel closed.
+    init(data: @escaping () -> MockDataSet, parse: @escaping (String) -> Result<InputLineCommand, InputLineError>,
+         running: @escaping () -> InputLineModel.Running?, submit: @escaping (InputLineCommand) -> Void) {
         self.data = data
+        self.parse = parse
+        self.running = running
         self.submit = submit
     }
 
@@ -34,7 +40,7 @@ final class InputLineController: NSObject, NSWindowDelegate {
     @discardableResult
     func show(text: String = "") -> NSPanel {
         let model = InputLineModel(
-            data: data(), text: text,
+            data: data(), running: running(), text: text, parse: parse,
             submit: { [unowned self] command in
                 close()
                 submit(command)

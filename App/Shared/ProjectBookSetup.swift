@@ -5,19 +5,29 @@ import TimetrackMockData
 extension ProjectBook {
     /// The Project store the app runs on (docs/adr/0006): the persistent one in Application Support,
     /// or an isolated in-memory one for snapshot and `--now` runs. Seeded with the demo Projects while empty.
+    /// Its clock is the app's, pinned by `--now`.
     static func openForApp() -> ProjectBook {
         let book: ProjectBook
         if LaunchOptions.usesIsolatedStore {
-            book = try! ProjectBook(inMemory: true)
+            book = try! ProjectBook(inMemory: true, clock: { LaunchOptions.now })
         } else {
             do {
-                book = try ProjectBook(url: storeURL())
+                book = try ProjectBook(url: storeURL(), clock: { LaunchOptions.now })
             } catch {
                 quitBecauseTheStoreCannotBeOpened(error)
             }
         }
         book.seedDemoProjectsIfEmpty()
         return book
+    }
+
+    /// Starts `activity` as if at `start`, for the isolated store of snapshot runs, so the menu bar
+    /// shows the mock Time Entry running.
+    func seedRunning(_ description: String, projectID: UUID?, since start: Date) {
+        let clock = self.clock
+        defer { self.clock = clock }
+        self.clock = { start }
+        _ = try? self.start(description, project: projectID.flatMap(project))
     }
 
     /// `~/Library/Application Support/Timetrack/Timetrack.store`, backed up by Time Machine.
@@ -42,7 +52,7 @@ extension ProjectBook {
         exit(1)
     }
 
-    /// The mock history (until #16) refers to the demo Projects by their fixed ids.
+    /// The mock history (until #21) refers to the demo Projects by their fixed ids.
     private func seedDemoProjectsIfEmpty() {
         guard projects.isEmpty else { return }
         for demo in MockData.demoProjects {

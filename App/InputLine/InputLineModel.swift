@@ -3,7 +3,8 @@ import Observation
 import TimetrackMockData
 
 /// State of one opening of the input line: the typed text, the suggestion rows and the selected row.
-/// Parsing, suggestions and completion come from the mock data (Phase 2: TimetrackCore).
+/// Parsing and the running Activity come from TimetrackCore; suggestions and completion still from the
+/// mock data (until #17).
 @MainActor
 @Observable
 final class InputLineModel {
@@ -19,8 +20,17 @@ final class InputLineModel {
         }
     }
 
+    /// The running Activity, shown as the placeholder.
+    struct Running {
+        let activity: String
+        let project: MockProject?
+    }
+
     /// The data as it was when the input line opened.
     let data: MockDataSet
+    /// The running Activity as it was when the input line opened; `nil` while idle.
+    let running: Running?
+    private let parse: (String) -> Result<InputLineCommand, InputLineError>
     private let submit: (InputLineCommand) -> Void
     private let close: () -> Void
 
@@ -39,8 +49,11 @@ final class InputLineModel {
     /// Set when Enter was refused; cleared on the next edit.
     private var submitError: InputLineError?
 
-    init(data: MockDataSet, text: String = "", submit: @escaping (InputLineCommand) -> Void, close: @escaping () -> Void) {
+    init(data: MockDataSet, running: Running?, text: String = "", parse: @escaping (String) -> Result<InputLineCommand, InputLineError>,
+         submit: @escaping (InputLineCommand) -> Void, close: @escaping () -> Void) {
         self.data = data
+        self.running = running
+        self.parse = parse
         self.text = text
         self.submit = submit
         self.close = close
@@ -56,19 +69,19 @@ final class InputLineModel {
         return data.activitySuggestions(for: text).map { .activity($0, data.project($0.projectID)) }
     }
 
-    var isTracking: Bool { data.runningTimeEntry != nil }
+    var isTracking: Bool { running != nil }
 
     /// The running Activity as it would be typed, e.g. "Checkout API @Acme"; a prompt when idle.
     var placeholder: String {
-        guard let entry = data.runningTimeEntry, let activity = data.activity(entry.activityID) else {
+        guard let running else {
             return String(localized: "What are you working on?", comment: "Input line placeholder when not tracking")
         }
-        return data.inputText(for: activity)
+        return [running.activity, running.project.map { "@\($0.name)" }].compactMap { $0 }.joined(separator: " ")
     }
 
     /// Inline notice: an unknown `@Name` as soon as it is typed, a missing description after Enter.
     var notice: String? {
-        switch data.parseInputLine(text) {
+        switch parse(text) {
         case .failure(.unknownProject) where isCompleting: nil
         case let .failure(error) where error != .missingDescription: error.notice
         default: submitError?.notice
@@ -94,7 +107,7 @@ final class InputLineModel {
             choose(rows[selection])
             return
         }
-        switch data.parseInputLine(text) {
+        switch parse(text) {
         case let .success(command): submit(command)
         case .failure(.empty): break
         case let .failure(error): submitError = error

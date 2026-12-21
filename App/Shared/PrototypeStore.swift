@@ -3,9 +3,10 @@ import Observation
 import TimetrackCore
 import TimetrackMockData
 
-/// The app's state, shared by the menu bar and all windows. Projects come from TimetrackCore's
-/// `ProjectBook` (#15); Activities, Time Entries and Project Summaries are still mock data that lasts
-/// until the app quits, until #16 and #21 replace them.
+/// The app's state, shared by the menu bar and all windows. Projects (#15) and tracking (#16) come from
+/// TimetrackCore's `ProjectBook`; the Report's history and Project Summaries are still mock data that lasts
+/// until the app quits, until #21 replaces it. Starting and stopping are mirrored into the mock data so
+/// the Report shows them meanwhile.
 @MainActor
 @Observable
 final class PrototypeStore {
@@ -16,7 +17,12 @@ final class PrototypeStore {
         }
     }
     var settings: MockSettings {
-        didSet { onChange?() }
+        didSet {
+            if settings.menuBarDisplay != oldValue.menuBarDisplay, !LaunchOptions.usesIsolatedStore {
+                UserDefaults.standard.set(settings.menuBarDisplay.rawValue, forKey: Self.menuBarDisplayKey)
+            }
+            onChange?()
+        }
     }
     /// The moment `data` last changed or the Report was brought back; an open Report shows the running
     /// Time Entry as of then.
@@ -26,7 +32,9 @@ final class PrototypeStore {
     /// Asked before the Report edits tracked time; `false` refuses (an Away Time dialog is waiting for its answer).
     @ObservationIgnored var requestEdit: () -> Bool = { true }
 
-    @ObservationIgnored private let projectBook: ProjectBook
+    /// Projects and tracking, persistent.
+    @ObservationIgnored let projectBook: ProjectBook
+    private static let menuBarDisplayKey = "menuBarDisplay"
 
     init(data: MockDataSet, projectBook: ProjectBook) {
         self.projectBook = projectBook
@@ -34,7 +42,48 @@ final class PrototypeStore {
         data.projects = Self.projects(in: projectBook)
         self.data = data
         settings = MockSettings()
-        if let display = LaunchOptions.menuBarDisplay { settings.menuBarDisplay = display }
+        // The menu bar display persists (#16); the other settings are still the prototype's.
+        let saved = LaunchOptions.usesIsolatedStore ? nil : UserDefaults.standard.string(forKey: Self.menuBarDisplayKey)
+        if let display = LaunchOptions.menuBarDisplay ?? saved.flatMap(MockSettings.MenuBarDisplay.init(rawValue:)) {
+            settings.menuBarDisplay = display
+        }
+    }
+
+    // MARK: Tracking
+
+    /// Starts the Activity with this description and Project now, ending the running Time Entry.
+    func start(description: String, projectID: MockProject.ID?) {
+        let running = projectBook.runningTimeEntry?.id
+        do {
+            // Starting the running Activity again keeps its Time Entry running.
+            guard try projectBook.start(description, project: projectID.flatMap(projectBook.project)).id != running else { return }
+        } catch {
+            NSLog("Timetrack: cannot start tracking: \(error)")
+            return
+        }
+        data = data.startingActivity(description: description, projectID: projectID, at: LaunchOptions.now)
+    }
+
+    func stopTracking() {
+        do {
+            try projectBook.stopTracking()
+        } catch {
+            NSLog("Timetrack: cannot stop tracking: \(error)")
+            return
+        }
+        data = data.stoppingTracking(at: LaunchOptions.now)
+    }
+
+    /// Parses the Input Line against the real Projects, in the input line's terms.
+    func parseInputLine(_ text: String) -> Result<InputLineCommand, InputLineError> {
+        switch projectBook.parseInputLine(text) {
+        case let .success(.start(description, project)): .success(.start(description: description, projectID: project?.id))
+        case .success(.stop): .success(.stop)
+        case .failure(.empty): .failure(.empty)
+        case let .failure(.unknownProject(name)): .failure(.unknownProject(name))
+        case .failure(.multipleProjects): .failure(.multipleProjects)
+        case .failure(.missingDescription): .failure(.missingDescription)
+        }
     }
 
     func refresh() {
