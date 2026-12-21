@@ -1,6 +1,7 @@
 import AppKit
 import KeyboardShortcuts
 import SwiftUI
+import TimetrackCore
 import TimetrackMockData
 
 /// Holds the prototype's mock state and wires the menu bar to the windows.
@@ -9,7 +10,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// The prototype's mock state; starting and stopping from the menu or the input line change it.
     private let store: PrototypeStore = {
         let data = MockData.make(now: LaunchOptions.now)
-        return PrototypeStore(data: LaunchOptions.tracking == false ? data.stoppingTracking(at: LaunchOptions.now) : data)
+        return PrototypeStore(data: LaunchOptions.tracking == false ? data.stoppingTracking(at: LaunchOptions.now) : data,
+                              projectBook: ProjectBook.openForApp())
     }()
     private var data: MockDataSet {
         get { store.data }

@@ -1,0 +1,147 @@
+import Foundation
+import SwiftData
+
+/// Why a Project command is refused.
+public enum ProjectError: Error, Equatable, Sendable {
+    case emptyName
+    /// A name is a single word (docs/adr/0004).
+    case nameContainsWhitespace
+    /// Another Project, archived or not, has this name, ignoring case (as `@Name` matches).
+    case nameTaken
+    /// Deleting would destroy tracked history; archive the Project instead.
+    case hasTimeEntries
+}
+
+/// The Projects and their lifecycle rules, on a SwiftData store.
+@MainActor
+public final class ProjectBook {
+    let context: ModelContext
+
+    /// Opens the store at `url`, or an in-memory store when `inMemory` (tests, snapshots).
+    public init(inMemory: Bool = false, url: URL? = nil) throws {
+        let configuration = if let url, !inMemory {
+            ModelConfiguration(url: url)
+        } else {
+            ModelConfiguration(isStoredInMemoryOnly: true)
+        }
+        let container = try ModelContainer(for: Project.self, Activity.self, TimeEntry.self, configurations: configuration)
+        context = ModelContext(container)
+    }
+
+    /// All Projects, archived or not, in the order they were created.
+    public var projects: [Project] {
+        (try? context.fetch(FetchDescriptor<Project>(sortBy: [SortDescriptor(\.createdAt)]))) ?? []
+    }
+
+    /// The Project with this id, archived or not.
+    public func project(_ id: UUID) -> Project? {
+        projects.first { $0.id == id }
+    }
+
+    /// Why `name` cannot name the Project `id` (`nil`: a new Project); `nil` when it can.
+    public func nameError(_ name: String, for id: UUID?) -> ProjectError? {
+        let name = Self.normalizedName(name)
+        if name.isEmpty { return .emptyName }
+        if name.contains(where: \.isWhitespace) { return .nameContainsWhitespace }
+        let taken = projects.contains { $0.id != id && $0.name.caseInsensitiveCompare(name) == .orderedSame }
+        return taken ? .nameTaken : nil
+    }
+
+    @discardableResult
+    public func createProject(id: UUID = UUID(), name: String, description: String?, colorHex: String) throws -> Project {
+        if let error = nameError(name, for: nil) { throw error }
+        let createdAt = max(.now, (projects.last?.createdAt ?? .distantPast).addingTimeInterval(0.001))
+        let project = Project(id: id, name: Self.normalizedName(name), descriptionText: Self.normalizedDescription(description),
+                              colorHex: colorHex, createdAt: createdAt)
+        context.insert(project)
+        try save()
+        return project
+    }
+
+    public func rename(_ project: Project, to name: String) throws {
+        if let error = nameError(name, for: project.id) { throw error }
+        project.name = Self.normalizedName(name)
+        try save()
+    }
+
+    /// Changes name, description and colour in one save: all of them or, when refused, none.
+    public func update(_ project: Project, name: String, description: String?, colorHex: String) throws {
+        if let error = nameError(name, for: project.id) { throw error }
+        project.name = Self.normalizedName(name)
+        project.descriptionText = Self.normalizedDescription(description)
+        project.colorHex = colorHex
+        try save()
+    }
+
+    public func recolor(_ project: Project, to colorHex: String) throws {
+        project.colorHex = colorHex
+        try save()
+    }
+
+    /// An empty description removes it.
+    public func changeDescription(of project: Project, to description: String?) throws {
+        project.descriptionText = Self.normalizedDescription(description)
+        try save()
+    }
+
+    /// The Project is no longer offered in the Input Line but stays in history and Reports.
+    public func archive(_ project: Project) throws {
+        project.isArchived = true
+        try save()
+    }
+
+    public func unarchive(_ project: Project) throws {
+        project.isArchived = false
+        try save()
+    }
+
+    /// The Projects `@` autocomplete offers: all but the archived ones.
+    public var autocompleteProjects: [Project] {
+        projects.filter { !$0.isArchived }
+    }
+
+    public func hasTimeEntries(_ project: Project) -> Bool {
+        project.activities.contains { !$0.timeEntries.isEmpty }
+    }
+
+    /// Deletes a Project that has no Time Entries; one with Time Entries can only be archived.
+    public func delete(_ project: Project) throws {
+        if hasTimeEntries(project) { throw ProjectError.hasTimeEntries }
+        for activity in project.activities { context.delete(activity) }
+        context.delete(project)
+        try save()
+    }
+
+    /// Starts tracking a new Activity at `start`. Minimal for now: Input Line parsing, reusing
+    /// an existing Activity and stopping the running Time Entry follow with #16.
+    @discardableResult
+    public func startActivity(_ description: String, project: Project?, at start: Date) throws -> TimeEntry {
+        let activity = Activity(descriptionText: description, project: project)
+        context.insert(activity)
+        let entry = TimeEntry(activity: activity, start: start)
+        context.insert(entry)
+        try save()
+        return entry
+    }
+
+    /// Saves the pending changes; when that fails, discards them so the store and the context agree.
+    private func save() throws {
+        do {
+            try context.save()
+        } catch {
+            context.rollback()
+            throw error
+        }
+    }
+
+    /// Without surrounding spaces and the `@` of the Input Line.
+    static func normalizedName(_ name: String) -> String {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        return name.hasPrefix("@") ? String(name.dropFirst()) : name
+    }
+
+    static func normalizedDescription(_ description: String?) -> String? {
+        let description = description?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return description.isEmpty ? nil : description
+    }
+}

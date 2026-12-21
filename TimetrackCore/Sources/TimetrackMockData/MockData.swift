@@ -12,6 +12,14 @@ public struct MockProject: Identifiable, Hashable, Sendable {
     /// sRGB hex, e.g. "#3B82F6".
     public var colorHex: String
     public var isArchived: Bool
+
+    public init(id: UUID, name: String, description: String?, colorHex: String, isArchived: Bool) {
+        self.id = id
+        self.name = name
+        self.description = description
+        self.colorHex = colorHex
+        self.isArchived = isArchived
+    }
 }
 
 public struct MockActivity: Identifiable, Hashable, Sendable {
@@ -92,6 +100,15 @@ public struct MockDataSet: Sendable {
 }
 
 public enum MockData {
+    /// The demo Projects the mock history refers to. Their ids are fixed, so the app can seed them
+    /// into its Project store on first launch and the mock history still lines up (#15).
+    public static let demoProjects = [
+        MockProject(id: UUID(uuidString: "6D0C3A1E-0001-4000-8000-000000000001")!, name: "Acme", description: "Acme Portal", colorHex: "#3B82F6", isArchived: false),
+        MockProject(id: UUID(uuidString: "6D0C3A1E-0002-4000-8000-000000000002")!, name: "Internal", description: nil, colorHex: "#10B981", isArchived: false),
+        MockProject(id: UUID(uuidString: "6D0C3A1E-0003-4000-8000-000000000003")!, name: "Website", description: "Website Relaunch", colorHex: "#F59E0B", isArchived: false),
+        MockProject(id: UUID(uuidString: "6D0C3A1E-0004-4000-8000-000000000004")!, name: "Legacy", description: "Legacy Migration", colorHex: "#8B5CF6", isArchived: true),
+    ]
+
     /// Calendar with Monday as first weekday, matching the Report's Week.
     public static var calendar: Calendar {
         var calendar = Calendar(identifier: .gregorian)
@@ -113,10 +130,10 @@ private struct Builder {
     let calendar: Calendar
 
     // Projects
-    let acme = MockProject(id: UUID(), name: "Acme", description: "Acme Portal", colorHex: "#3B82F6", isArchived: false)
-    let internalProject = MockProject(id: UUID(), name: "Internal", description: nil, colorHex: "#10B981", isArchived: false)
-    let website = MockProject(id: UUID(), name: "Website", description: "Website Relaunch", colorHex: "#F59E0B", isArchived: false)
-    let legacy = MockProject(id: UUID(), name: "Legacy", description: "Legacy Migration", colorHex: "#8B5CF6", isArchived: true)
+    var acme: MockProject { MockData.demoProjects[0] }
+    var internalProject: MockProject { MockData.demoProjects[1] }
+    var website: MockProject { MockData.demoProjects[2] }
+    var legacy: MockProject { MockData.demoProjects[3] }
 
     var activities: [MockActivity] = []
     var timeEntries: [MockTimeEntry] = []

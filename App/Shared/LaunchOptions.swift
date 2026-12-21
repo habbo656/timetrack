@@ -57,6 +57,12 @@ enum LaunchOptions {
         value(after: "--input-text") ?? ""
     }
 
+    /// Snapshot, `--describe-menubar` and `--now` runs use an in-memory store seeded with the demo
+    /// Projects: reproducible, and the user's store is never read or written (docs/adr/0006).
+    static var usesIsolatedStore: Bool {
+        snapshot != nil || describeMenuBar || value(after: "--now") != nil
+    }
+
     /// `--describe-menubar` prints icon, title, tooltip and menu as text and quits.
     static var describeMenuBar: Bool {
         ProcessInfo.processInfo.arguments.contains("--describe-menubar")

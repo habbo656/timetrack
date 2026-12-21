@@ -1,4 +1,5 @@
 import SwiftUI
+import TimetrackCore
 import TimetrackMockData
 
 /// Project management: the list on the left, the selected or new Project's form on the right.
@@ -112,7 +113,9 @@ private struct ProjectForm: View {
         _colorHex = State(initialValue: project?.colorHex ?? Self.palette.first { !used.contains($0) } ?? Self.palette[0])
     }
 
-    private var nameError: ProjectNameError? { store.data.projectNameError(name, for: project?.id) }
+    private var nameError: ProjectError? { store.projectNameError(name, for: project?.id) }
+    /// A refusal from the last archive, unarchive, delete or save.
+    @State private var commandNotice: String?
 
     private var isChanged: Bool {
         project.map { $0.name != name || ($0.description ?? "") != description || $0.colorHex != colorHex } ?? true
@@ -126,7 +129,7 @@ private struct ProjectForm: View {
                     TextField("Single word, typed as @Name", text: $name).textFieldStyle(.roundedBorder)
                 }
                 // An empty name only disables the button.
-                if let nameError, nameError != .empty {
+                if let nameError, nameError != .emptyName {
                     GridRow {
                         Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
                         NoticeLabel(text: nameError.notice)
@@ -146,6 +149,9 @@ private struct ProjectForm: View {
                 Button(project == nil ? "Create" : "Save", action: save)
                     .keyboardShortcut(.defaultAction)
                     .disabled(nameError != nil || !isChanged)
+            }
+            if let commandNotice {
+                NoticeLabel(text: commandNotice)
             }
             if let project {
                 Divider()
@@ -176,15 +182,15 @@ private struct ProjectForm: View {
     }
 
     @ViewBuilder private func lifecycle(of project: MockProject) -> some View {
-        let hasTimeEntries = store.data.hasTimeEntries(projectID: project.id)
+        let hasTimeEntries = store.hasTimeEntries(projectID: project.id)
         VStack(alignment: .leading, spacing: 6) {
             Button(project.isArchived ? "Unarchive" : "Archive") {
-                store.data = store.data.settingProject(project.id, archived: !project.isArchived)
+                perform { try store.setProject(project.id, archived: !project.isArchived) }
             }
             caption("Archived Projects are not offered in the Input Line but stay in Reports.")
         }
         VStack(alignment: .leading, spacing: 6) {
-            Button("Delete", role: .destructive) { store.data = store.data.deletingProject(project.id) }
+            Button("Delete", role: .destructive) { perform { try store.deleteProject(project.id) } }
                 .disabled(hasTimeEntries)
             if hasTimeEntries {
                 caption("This Project has Time Entries and cannot be deleted. Archive it instead.")
@@ -192,13 +198,25 @@ private struct ProjectForm: View {
         }
     }
 
+    /// Runs a Project command and shows its refusal, if any.
+    private func perform(_ command: () throws -> Void) {
+        do {
+            try command()
+            commandNotice = nil
+        } catch {
+            commandNotice = (error as? ProjectError)?.notice
+                ?? String(localized: "The change could not be saved.", comment: "Project notice")
+        }
+    }
+
     private func save() {
-        guard case let .success(saved) = store.data.savingProject(project?.id, name: name, description: description, colorHex: colorHex) else { return }
-        store.data = saved.data
-        // Show what was stored (without "@" and surrounding spaces).
-        name = saved.data.project(saved.id)?.name ?? name
-        description = saved.data.project(saved.id)?.description ?? ""
-        didSave(saved.id)
+        perform {
+            let id = try store.saveProject(project?.id, name: name, description: description, colorHex: colorHex)
+            // Show what was stored (without "@" and surrounding spaces).
+            name = store.data.project(id)?.name ?? name
+            description = store.data.project(id)?.description ?? ""
+            didSave(id)
+        }
     }
 
     private func label(_ text: LocalizedStringKey) -> some View {
@@ -210,12 +228,13 @@ private struct ProjectForm: View {
     }
 }
 
-private extension ProjectNameError {
+private extension ProjectError {
     var notice: String {
         switch self {
-        case .empty: String(localized: "Type a name.", comment: "Project name notice")
-        case .containsWhitespace: String(localized: "The name must be a single word.", comment: "Project name notice")
-        case .taken: String(localized: "Another Project already has this name.", comment: "Project name notice")
+        case .emptyName: String(localized: "Type a name.", comment: "Project name notice")
+        case .nameContainsWhitespace: String(localized: "The name must be a single word.", comment: "Project name notice")
+        case .nameTaken: String(localized: "Another Project already has this name.", comment: "Project name notice")
+        case .hasTimeEntries: String(localized: "This Project has Time Entries and cannot be deleted.", comment: "Project notice")
         }
     }
 }

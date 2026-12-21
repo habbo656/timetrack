@@ -18,6 +18,14 @@ struct MockDataTests {
         date(2026, 12, 20, 23, 0),
     ]
 
+    /// The app seeds these into its Project store; the mock history must keep pointing at them.
+    @Test func demoProjectsHaveFixedIdsTheHistoryUses() {
+        let data = MockData.make(now: Self.moments[0])
+        #expect(MockData.demoProjects.map { $0.id.uuidString.suffix(4) } == ["0001", "0002", "0003", "0004"])
+        #expect(data.projects == MockData.demoProjects)
+        #expect(Set(data.activities.compactMap { $0.projectID }) == Set(MockData.demoProjects.map { $0.id }))
+    }
+
     @Test(arguments: moments)
     func hasSeveralProjectsWithDistinctColoursOneArchived(now: Date) {
         let data = MockData.make(now: now)
