@@ -167,11 +167,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// Starts the `--input-text` Activity (default "Fix login") and stops it within the same pinned minute,
-    /// so its Time Entry is discarded and the hint shows.
+    /// so its Time Entry is discarded and the hint shows; another Activity discarded just before shows a first hint.
     private func showDiscardHint() -> NSView? {
         let text = LaunchOptions.inputText.isEmpty ? "Fix login" : LaunchOptions.inputText
-        if case let .success(command) = store.parseInputLine(text) {
-            perform(command)
+        // A first discard shows the hint; the second replaces it while it is still visible,
+        // as when the user keeps typing Activities (a crash once came from exactly this).
+        for activity in ["Discarded first", text] {
+            if case let .success(command) = store.parseInputLine(activity) {
+                perform(command)
+            }
         }
         perform(.stop)
         return discardHint.visiblePanel?.contentView?.superview

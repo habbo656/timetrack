@@ -19,6 +19,14 @@ extension DiscardedTimeEntry {
 /// full-screen ones included; it fades after a few seconds or on a click.
 @MainActor
 final class DiscardHintController {
+    /// The hint's view. It never sizes the panel itself: with the window's size tied to the SwiftUI
+    /// content (`NSHostingController.sizingOptions = .preferredContentSize`), replacing a visible hint
+    /// made AppKit's constraint-driven resize and `setFrame` re-trigger each other until the stack overflowed.
+    private lazy var hosting: NSHostingView<DiscardHintView> = {
+        let view = NSHostingView(rootView: DiscardHintView(text: "", dismiss: {}))
+        view.sizingOptions = []
+        return view
+    }()
     private lazy var panel: NSPanel = {
         let panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel, .fullSizeContentView],
                             backing: .buffered, defer: true)
@@ -30,21 +38,21 @@ final class DiscardHintController {
         panel.backgroundColor = .clear
         panel.isOpaque = false
         panel.hasShadow = true
+        panel.contentView = hosting
         return panel
     }()
     private var hideTask: Task<Void, Never>?
 
+    /// Shows `text`, replacing a hint that is still visible.
     @discardableResult
     func show(_ text: String, for duration: Duration = .seconds(4)) -> NSPanel {
-        let hosting = NSHostingController(rootView: DiscardHintView(text: text) { [weak self] in self?.close() })
-        hosting.sizingOptions = .preferredContentSize
-        panel.contentViewController = hosting
+        hosting.rootView = DiscardHintView(text: text) { [weak self] in self?.close() }
+        let size = hosting.fittingSize
         let screen = NSScreen.screens.first { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) } ?? NSScreen.main
         if let visible = screen?.visibleFrame {
-            let size = hosting.view.fittingSize
             let top = visible.maxY - visible.height * 0.2
-            panel.setFrame(NSRect(x: visible.midX - size.width / 2, y: top - size.height, width: size.width, height: size.height),
-                           display: true)
+            let frame = NSRect(x: visible.midX - size.width / 2, y: top - size.height, width: size.width, height: size.height)
+            panel.setFrame(panel.backingAlignedRect(frame, options: .alignAllEdgesNearest), display: false)
         }
         panel.orderFrontRegardless()
         hideTask?.cancel()
@@ -63,7 +71,6 @@ final class DiscardHintController {
         hideTask?.cancel()
         hideTask = nil
         panel.orderOut(nil)
-        panel.contentViewController = nil
     }
 }
 
