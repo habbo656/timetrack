@@ -12,5 +12,12 @@ if ! /usr/bin/jq -e --arg repo "$GITHUB_REPOSITORY" \
   echo "::error::Pull requests from forks do not run on this Mac."
   exit 1
 fi
-# Keep the Mac awake; the runner ends this process with the job.
-/usr/bin/caffeinate -i -t 5400 </dev/null >/dev/null 2>&1 &
+# Keep the Mac awake until the job's Runner.Worker process ends. The runner does not stop this process itself.
+pid=$PPID
+while [ "$pid" -gt 1 ]; do
+  if [[ $(/bin/ps -o comm= -p "$pid") == *Runner.Worker ]]; then
+    /usr/bin/caffeinate -i -w "$pid" </dev/null >/dev/null 2>&1 &
+    break
+  fi
+  pid=$(/bin/ps -o ppid= -p "$pid" | tr -d ' ')
+done
