@@ -25,7 +25,6 @@ done
 sudo -v
 
 if ! id "$user" >/dev/null 2>&1; then
-  # Not in "staff", the default group: it may read other users' home folders.
   dscl . -read "/Groups/$user" >/dev/null 2>&1 || sudo dseditgroup -o create "$user"
   gid=$(dscl . -read "/Groups/$user" PrimaryGroupID | awk '{print $2}')
   echo "Choose a password for the new user $user."
@@ -35,13 +34,17 @@ fi
 [ -d "$home" ] || sudo createhomedir -c -u "$user" >/dev/null
 sudo chmod 700 "$home"
 
-groups=" $(id -Gn "$user") "
-if [[ $groups == *" admin "* || $groups == *" staff "* ]]; then
-  echo "$user must not be in the group admin or staff." >&2
+if [[ " $(id -Gn "$user") " == *" admin "* ]]; then
+  echo "$user must not be in the group admin." >&2
   exit 1
 fi
-if sudo -u "$user" ls "$HOME" >/dev/null 2>&1; then
-  echo "$user can read $HOME. Run: chmod o-rwx \"$HOME\"" >&2
+# macOS counts every local user as "staff", which may read home folders by default: lock this one user out.
+acl=$(ls -lde "$HOME")
+if [[ $acl != *"user:$user deny"* ]]; then
+  chmod +a "user:$user deny list,search,add_file,add_subdirectory,delete_child" "$HOME"
+fi
+if sudo -u "$user" ls "$HOME" >/dev/null 2>&1 || sudo -u "$user" ls -d "$HOME/Library" >/dev/null 2>&1; then
+  echo "$user can still read $HOME." >&2
   exit 1
 fi
 

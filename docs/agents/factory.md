@@ -64,7 +64,7 @@ Operate:
 - **Pause:** log "GitHub Runner" out. All jobs then run on GitHub.
 - **A job stays queued:** the Mac went to sleep or offline after it was chosen. Wake it, or cancel and re-run all jobs.
 - **After changing `job-started.sh`:** run `install.sh` again.
-- **Remove:** log "GitHub Runner" out, delete the runner under *Settings › Actions › Runners*, then `sudo sysadminctl -deleteUser ghrunner`, `sudo dseditgroup -o delete ghrunner` and `sudo rm -r /usr/local/libexec/timetrack-runner`.
+- **Remove:** log "GitHub Runner" out, delete the runner under *Settings › Actions › Runners*, then `chmod -a "user:ghrunner deny list,search,add_file,add_subdirectory,delete_child" ~`, `sudo sysadminctl -deleteUser ghrunner`, `sudo dseditgroup -o delete ghrunner` and `sudo rm -r /usr/local/libexec/timetrack-runner`.
 
 ## Where things live
 
