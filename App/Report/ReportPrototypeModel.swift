@@ -73,6 +73,8 @@ struct DayGroup: Identifiable {
 struct ReportPrototypeModel {
     let data: MockDataSet
     let book: ProjectBook
+    /// Differs after each change to the history, so that SwiftUI updates the views given this model.
+    let historyRevision: Int
     /// The running Time Entry is shown with its length as of this moment (no live growth).
     let openedAt: Date
     let roundingGridMinutes: Int
@@ -174,7 +176,7 @@ struct ReportPrototypeModel {
     private func segment(_ segment: ReportSegment) -> EntrySegment {
         // The Report holds only Time Entries with an Activity.
         let activity = MockActivity(segment.timeEntry.activity!)
-        let entry = MockTimeEntry(id: segment.timeEntry.id, activityID: activity.id, start: segment.timeEntry.start, end: segment.timeEntry.end)
+        let entry = MockTimeEntry(segment.timeEntry)!
         return EntrySegment(id: segment.id, entry: entry, activity: activity, project: data.project(activity.projectID),
                             start: segment.start, end: segment.end)
     }

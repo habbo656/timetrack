@@ -48,6 +48,11 @@ extension ProjectBook {
     /// Parses the Input Line: free text with `@Name` (a single word) for one non-archived Project anywhere,
     /// matched ignoring case, or the literal `stop`.
     public func parseInputLine(_ text: String) -> Result<ParsedInputLine, InputLineRejection> {
+        parseInputLine(text, projects: autocompleteProjects)
+    }
+
+    /// Parses with `@Name` matching one of `projects`.
+    func parseInputLine(_ text: String, projects: [Project]) -> Result<ParsedInputLine, InputLineRejection> {
         let words = text.split(whereSeparator: \.isWhitespace).map(String.init)
         guard !words.isEmpty else { return .failure(.empty) }
         if words.count == 1, words[0].caseInsensitiveCompare("stop") == .orderedSame { return .success(.stop) }
@@ -56,7 +61,7 @@ extension ProjectBook {
         for word in words {
             if word.hasPrefix("@"), word.count > 1 {
                 let name = String(word.dropFirst())
-                guard let named = autocompleteProjects.first(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame })
+                guard let named = projects.first(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame })
                 else { return .failure(.unknownProject(name)) }
                 if let project, project != named { return .failure(.multipleProjects) }
                 project = named
@@ -91,8 +96,7 @@ extension ProjectBook {
             return running
         }
         endRunningTimeEntry(at: now)
-        let activity = activities.first { Self.isSame($0, description: description, project: project) }
-            ?? insertActivity(description: description, project: project)
+        let activity = findOrInsertActivity(description: description, project: project)
         let entry = TimeEntry(activity: activity, start: now)
         context.insert(entry)
         try save()
@@ -124,6 +128,16 @@ extension ProjectBook {
         (try? context.fetch(FetchDescriptor<TimeEntry>(sortBy: [SortDescriptor(\.start)]))) ?? []
     }
 
+    /// The Activity with this id.
+    public func activity(_ id: UUID) -> Activity? {
+        (try? context.fetch(FetchDescriptor<Activity>(predicate: #Predicate { $0.id == id })))?.first
+    }
+
+    /// The Time Entry with this id.
+    public func timeEntry(_ id: UUID) -> TimeEntry? {
+        (try? context.fetch(FetchDescriptor<TimeEntry>(predicate: #Predicate { $0.id == id })))?.first
+    }
+
     /// Tracked minutes on the Day containing `moment`, the running Time Entry counted up to now: each Project's
     /// (and No Project's) time rounded to the nearest step of the grid, then summed (spec #5, story 82).
     public func trackedMinutes(onDayOf moment: Date, calendar: Calendar, roundingGridMinutes: Int) -> Int {
@@ -149,14 +163,13 @@ extension ProjectBook {
         let activity = running.activity
         let discarded = DiscardedTimeEntry(activityDescription: activity?.descriptionText ?? "",
                                            projectName: activity?.project?.name)
-        context.delete(running)
-        if let activity, activity.timeEntries.allSatisfy({ $0 == running || $0.isDeleted }) {
-            context.delete(activity)
-        }
+        remove(running)
         onDiscard?(discarded)
     }
 
-    func insertActivity(description: String, project: Project?) -> Activity {
+    /// The Activity with this description and Project, added when the combination is new. Does not save.
+    func findOrInsertActivity(description: String, project: Project?) -> Activity {
+        if let existing = activities.first(where: { Self.isSame($0, description: description, project: project) }) { return existing }
         let activity = Activity(descriptionText: description, project: project)
         context.insert(activity)
         return activity

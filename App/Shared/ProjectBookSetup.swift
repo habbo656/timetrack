@@ -59,7 +59,8 @@ extension ProjectBook {
         exit(1)
     }
 
-    /// The mock history (until #21) refers to the demo Projects by their fixed ids.
+    /// The mock Project Summaries (until #25) and the isolated store's mock history refer to the demo Projects by their
+    /// fixed ids (docs/adr/0006).
     private func seedDemoProjectsIfEmpty() {
         guard projects.isEmpty else { return }
         for demo in MockData.demoProjects {

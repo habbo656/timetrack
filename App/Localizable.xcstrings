@@ -691,6 +691,16 @@
         }
       }
     },
+    "Only adjacent Time Entries can be merged.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur direkt aneinandergrenzende Zeiteinträge können zusammengeführt werden."
+          }
+        }
+      }
+    },
     "Open Input Line": {
       "localizations": {
         "de": {
@@ -1141,6 +1151,16 @@
         }
       }
     },
+    "The end of a running Time Entry cannot be changed.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Ende eines laufenden Zeiteintrags kann nicht geändert werden."
+          }
+        }
+      }
+    },
     "The name must be a single word.": {
       "localizations": {
         "de": {
@@ -1171,6 +1191,16 @@
         }
       }
     },
+    "This Activity no longer exists.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Aktivität existiert nicht mehr."
+          }
+        }
+      }
+    },
     "This Project has Time Entries and cannot be deleted.": {
       "localizations": {
         "de": {
@@ -1187,6 +1217,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dieses Projekt hat Zeiteinträge und kann nicht gelöscht werden. Archiviere es stattdessen."
+          }
+        }
+      }
+    },
+    "This Time Entry no longer exists.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Zeiteintrag existiert nicht mehr."
           }
         }
       }

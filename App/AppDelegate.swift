@@ -66,6 +66,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         store.onChange = { [unowned self] in menuBar?.refresh() }
         store.projectBook.onDiscard = { [unowned self] discarded in discardHint.show(discarded.hint) }
         store.requestEdit = { [unowned self] in
+            awayMonitor.pollIdleTime()
             guard let pendingAwayTime else { return true }
             awayTimeWindow.show(pendingAwayTime)
             return false

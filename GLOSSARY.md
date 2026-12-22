@@ -9,11 +9,11 @@ Something the user works for, maintained as a list in the app; the unit the dail
 _Avoid_: Client, customer, category
 
 **Activity**:
-A description of work, optionally assigned to one Project. The same description with the same Project is the same Activity, however often it is started.
+A description of work, optionally assigned to one Project. The same description with the same Project is the same Activity, however often it is started. An Activity exists as long as it has Time Entries: it disappears with its last one.
 _Avoid_: Task, job, Tätigkeit
 
 **Time Entry**:
-One continuous interval of tracked time belonging to exactly one Activity. Every start of tracking creates a new Time Entry; at most one Time Entry is running at any moment. Times are stored to the minute; a Time Entry ended within the minute it started is discarded, and a brief hint names its Activity.
+One continuous interval of tracked time belonging to exactly one Activity. Every start of tracking creates a new Time Entry; at most one Time Entry is running at any moment, and Time Entries never overlap. Times are stored to the minute; a Time Entry ended within the minute it started is discarded, and a brief hint names its Activity.
 _Avoid_: Session, log, record
 
 **Input Line**:
@@ -21,7 +21,7 @@ The Spotlight-like field, opened by a global shortcut, where the user types an A
 _Avoid_: Quick entry, command bar, search field
 
 **Away Time**:
-The interval between tracking stopping automatically (inactivity, screen lock, sleep, shutdown or crash) and the user's return. After a shutdown or crash, tracking counts as stopped at the app's last heartbeat, which it records every minute while it runs, and the user returns at the next launch. On return the user assigns it to the last Activity, a new Activity or a chosen Activity, or discards it.
+The interval between tracking stopping automatically (inactivity, screen lock, sleep, shutdown or crash) and the user's return. After a shutdown or crash, tracking counts as stopped at the app's last heartbeat, which it records every minute while it runs, and the user returns at the next launch. On return the user assigns it to the last Activity, a new Activity or a chosen Activity, or discards it. An edit that contradicts an unanswered Away Time (the Time Entry the user left ends elsewhere, or time after it is tracked by hand) discards it.
 _Avoid_: Idle time, break, pause
 
 **No-timer Reminder**:

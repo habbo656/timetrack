@@ -92,4 +92,20 @@ extension MockDataSet {
     func activeProject(named name: String) -> MockProject? {
         projects.first { !$0.isArchived && $0.name.caseInsensitiveCompare(name) == .orderedSame }
     }
+
+    /// The Activity with this description and Project, added when the combination is new.
+    mutating func findOrAddActivity(description: String, projectID: MockProject.ID?) -> MockActivity.ID {
+        if let existing = activities.first(where: { $0.description == description && $0.projectID == projectID }) {
+            return existing.id
+        }
+        let activity = MockActivity(id: UUID(), description: description, projectID: projectID)
+        activities.append(activity)
+        return activity.id
+    }
+
+    /// An Activity disappears with its last Time Entry.
+    mutating func removeActivityIfUnused(_ id: MockActivity.ID) {
+        guard !timeEntries.contains(where: { $0.activityID == id }) else { return }
+        activities.removeAll { $0.id == id }
+    }
 }
