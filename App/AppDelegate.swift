@@ -111,6 +111,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if heartbeatTimer != nil { store.projectBook.recordHeartbeat() }
     }
 
+    /// For the main menu, shown while a window is open.
+    func openSettings() {
+        settingsWindow.show()
+    }
+
     private func perform(_ command: InputLineCommand) {
         awayMonitor.pollIdleTime()
         if let pendingAwayTime {

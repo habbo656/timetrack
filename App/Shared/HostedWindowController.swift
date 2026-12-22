@@ -20,8 +20,7 @@ final class HostedWindowController {
     func show() -> NSWindow {
         let window = window ?? makeWindow()
         self.window = window
-        NSApp.activate()
-        window.makeKeyAndOrderFront(nil)
+        WindowPresenter.shared.show(window)
         return window
     }
 
