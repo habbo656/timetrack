@@ -71,7 +71,6 @@ private struct SummarizerStatus: View {
                 Text("Model is being prepared…").font(.callout)
                 Button("Cancel") { summarizer.cancelPreparing() }
                     .controlSize(.small)
-                    .help("List the Activities instead")
             }
         case let .generating(done, total):
             HStack {
@@ -89,6 +88,12 @@ private struct SummarizerStatus: View {
         case .unavailable(.deviceNotEligible):
             String(localized: "This Mac does not support Apple Intelligence, so the Activities are listed instead.",
                    comment: "Notice after Summarize without the language model")
+        case .kept(.appleIntelligenceOff):
+            String(localized: "Apple Intelligence is turned off, so the Project Summary stays as it is. You can turn it on in System Settings.",
+                   comment: "Notice after regenerating without the language model")
+        case .kept(.deviceNotEligible):
+            String(localized: "This Mac does not support Apple Intelligence, so the Project Summary stays as it is.",
+                   comment: "Notice after regenerating without the language model")
         case let .failed(count):
             String(localized: "Project Summaries that could not be generated: \(count)", comment: "Notice after Summarize")
         }

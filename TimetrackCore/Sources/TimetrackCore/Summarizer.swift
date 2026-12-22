@@ -52,6 +52,8 @@ public final class Summarizer {
     public enum Notice: Equatable, Sendable {
         /// Plain Lists were stored instead.
         case unavailable(SummaryAvailability.UnavailableReason)
+        /// The Project Summary to regenerate stays as it was.
+        case kept(SummaryAvailability.UnavailableReason)
         /// So many Project Summaries could not be generated and stay as they were.
         case failed(count: Int)
     }
@@ -90,20 +92,20 @@ public final class Summarizer {
         }
     }
 
-    /// Regenerates this one Project Summary, even when it was edited by hand.
+    /// Regenerates this one Project Summary, even when it was edited by hand. Without the language model it stays as it is.
     public func regenerate(day: Date, projectID: UUID?, calendar: Calendar) async {
         // As it is now: an edit made while the run waits or generates is a newer one and stays.
         let current = book.summaryGroup(day: day, projectID: projectID, calendar: calendar)?.summary
         await run(calendar: calendar, replacing: current) { _ in [Target(day: day, projectID: projectID)] }
     }
 
-    /// Stops waiting for the language model and stores the Plain Lists.
+    /// Stops waiting for the language model: "Summarize" stores the Plain Lists, a regeneration keeps the text.
     public func cancelPreparing() {
         preparation?.cancel()
     }
 
     /// `targets` is asked again after waiting, since the history may have changed; its argument tells whether the
-    /// language model writes the summaries. `replaced` is the one edited summary the user agreed to lose.
+    /// language model writes the summaries. `replaced` is the summary to regenerate, `nil` for "Summarize".
     private func run(calendar: Calendar, replacing replaced: ProjectSummary?, targets: (_ usesModel: Bool) -> [Target]) async {
         guard phase == .idle else { return }
         defer { phase = .idle }
@@ -118,6 +120,11 @@ public final class Summarizer {
         }
         // Still preparing: the user cancelled.
         let usesModel = generator.availability == .available
+        // A single regeneration never trades an existing text for a Plain List.
+        if !usesModel, replaced != nil {
+            if case let .unavailable(reason) = generator.availability { notice = .kept(reason) }
+            return
+        }
         let targets = targets(usesModel)
         if case let .unavailable(reason) = generator.availability, !targets.isEmpty { notice = .unavailable(reason) }
         var failures = 0

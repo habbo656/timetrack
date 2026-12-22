@@ -292,4 +292,26 @@ struct SummarizerTests {
         await summarize()
         #expect(summarizer.notice == nil)
     }
+
+    @Test func withoutTheModelRegeneratingKeepsTheTextAndNotesTheReason() async throws {
+        try track("Fix login @Acme", from: at(9), to: at(10))
+        try write("Mine", acme)
+        generator.availability = .unavailable(.deviceNotEligible)
+        await summarizer.regenerate(day: at(), projectID: acme.id, calendar: calendar)
+        #expect(summary(acme) == ProjectSummary(bullets: ["Mine"], isEdited: true, isPlainList: false, isOutdated: false))
+        #expect(summarizer.notice == .kept(.deviceNotEligible))
+    }
+
+    @Test func cancellingThePreparationOfARegenerationKeepsTheText() async throws {
+        try track("Fix login @Acme", from: at(9), to: at(10))
+        await summarize()
+        generator.availability = .preparing
+        let run = Task { await summarizer.regenerate(day: at(), projectID: acme.id, calendar: calendar) }
+        await waitUntilPreparing()
+        summarizer.cancelPreparing()
+        await run.value
+        #expect(summary(acme)?.bullets == ["Generated"])
+        #expect(summary(acme)?.isPlainList == false)
+        #expect(summarizer.notice == nil)
+    }
 }
