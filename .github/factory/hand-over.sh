@@ -1,6 +1,6 @@
 #!/bin/bash
 # End of a run: request the maintainer's review, or mark the ticket ready-for-human.
-# Env: GH_TOKEN, GH_REPO, OWNER, ISSUE, BRANCH, ASKED, PR, VERDICT, JOB_FAILED, RUN_URL
+# Env: GH_TOKEN, GH_REPO, OWNER, ISSUE, BRANCH, ASKED, PR, VERDICT, JOB_FAILED, RUN_URL, RUN_ID, RUN_ATTEMPT
 set -euo pipefail
 if [ "$ASKED" = true ] && [ "$JOB_FAILED" != true ]; then
   echo "Waiting for the maintainer's answer on #$ISSUE."
@@ -9,6 +9,11 @@ fi
 if [ "$VERDICT" = pass ] && [ "$JOB_FAILED" != true ]; then
   gh pr comment "$PR" --body "Ready for your acceptance test, @$OWNER. The steps are in the description. Approve and merge, or submit a review with **Request changes** and your findings."
   gh pr edit "$PR" --add-reviewer "$OWNER"
+  exit 0
+fi
+
+if [ "$JOB_FAILED" = true ] && "$(dirname "$0")/lost-runner.sh" "$RUN_ID" "$RUN_ATTEMPT"; then
+  echo "restart.yml starts this run again."
   exit 0
 fi
 
