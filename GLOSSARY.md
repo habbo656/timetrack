@@ -56,6 +56,10 @@ _Avoid_: Description, notes, Zusammenfassung
 The step in minutes (1, 5, 6, 10, 15, 30 or 60; default 15) to which a Report rounds each Project's time on a Day, halves rounded up; a Day's total is the sum of the rounded times, while Activities and Time Entries stay unrounded. A stored setting.
 _Avoid_: Increment, precision
 
+**Project Share**:
+The part of a Day's tracked time one Project (or No Project) takes, from the rounded times; the Month view draws it as a coloured bar per Day.
+_Avoid_: Percentage, ratio
+
 **Show Weekend**:
 The stored setting (default on) whether a Report's Week and Month show Saturday and Sunday.
 

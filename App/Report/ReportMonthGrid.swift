@@ -5,6 +5,8 @@ import TimetrackMockData
 struct ReportMonthGrid: View {
     let model: ReportPrototypeModel
     let weeks: [[Date?]]
+    /// The month's Days by their start, from one core query.
+    let groups: [Date: DayGroup]
     /// Opens the clicked Day.
     let openDay: (Date) -> Void
 
@@ -16,9 +18,9 @@ struct ReportMonthGrid: View {
                 ForEach(weeks.indices, id: \.self) { index in
                     HStack(spacing: 6) {
                         ForEach(Array(weeks[index].enumerated()), id: \.offset) { _, day in
-                            if let day {
+                            if let day, let group = groups[model.calendar.startOfDay(for: day)] {
                                 MonthDayCell(
-                                    group: model.dayGroup(for: day),
+                                    group: group,
                                     isToday: model.calendar.isDate(day, inSameDayAs: model.openedAt)
                                 ) { openDay(day) }
                             } else {
@@ -97,14 +99,13 @@ private struct ProjectShareBar: View {
     let projects: [ProjectGroup]
 
     var body: some View {
-        let shares = projects.filter { $0.roundedMinutes > 0 }
-        let total = shares.reduce(0) { $0 + $1.roundedMinutes }
+        let shares = projects.filter { $0.share > 0 }
         GeometryReader { geometry in
             let available = geometry.size.width - CGFloat(max(shares.count - 1, 0))
             HStack(spacing: 1) {
                 ForEach(shares) { share in
                     Rectangle().fill(Color.project(share.project))
-                        .frame(width: max(available * CGFloat(share.roundedMinutes) / CGFloat(max(total, 1)), 0))
+                        .frame(width: max(available * share.share, 0))
                 }
             }
         }

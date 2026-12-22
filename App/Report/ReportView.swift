@@ -35,7 +35,8 @@ struct ReportView: View {
             HSplitView {
                 Group {
                     if period == .month {
-                        ReportMonthGrid(model: model, weeks: model.monthWeeks(anchor: anchor, showWeekend: showWeekend)) { day in
+                        ReportMonthGrid(model: model, weeks: model.monthWeeks(anchor: anchor, showWeekend: showWeekend),
+                                        groups: model.monthGroups(anchor: anchor)) { day in
                             anchor = day
                             period = .day
                         }
