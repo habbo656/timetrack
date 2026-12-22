@@ -1,0 +1,112 @@
+import Foundation
+
+/// The part of one Time Entry on one Day: a Time Entry crossing midnight yields one segment per Day,
+/// split at midnight for reporting only (spec #5). Unrounded.
+public struct ReportSegment: Identifiable {
+    public let timeEntry: TimeEntry
+    public let start: Date
+    /// The Time Entry's end, cut at midnight; for the running one the moment the Report counts up to.
+    public let end: Date
+    public var isRunning: Bool { timeEntry.end == nil }
+    public var minutes: Int { Int((end.timeIntervalSince(start) / 60).rounded()) }
+    /// The Time Entry's id and the segment's start: unique within a Report.
+    public var id: String { "\(timeEntry.id.uuidString)-\(start.timeIntervalSinceReferenceDate)" }
+}
+
+/// One Activity's segments on one Day, by start; unrounded.
+public struct ReportActivity: Identifiable {
+    public let activity: Activity
+    public let segments: [ReportSegment]
+    public var id: UUID { activity.id }
+    public var minutes: Int { segments.reduce(0) { $0 + $1.minutes } }
+}
+
+/// One Project (or No Project) on one Day.
+public struct ReportProject {
+    /// `nil`: No Project.
+    public let project: Project?
+    /// Longest first.
+    public let activities: [ReportActivity]
+    /// The unrounded sum of the Activities.
+    public var minutes: Int { activities.reduce(0) { $0 + $1.minutes } }
+    /// `minutes` to the nearest step of the rounding grid, halves rounded up.
+    public let roundedMinutes: Int
+}
+
+/// One local calendar Day of a Report.
+public struct ReportDay {
+    /// The Day's start.
+    public let day: Date
+    /// By name, No Project last.
+    public let projects: [ReportProject]
+    /// The sum of the rounded Project durations (spec #5).
+    public var trackedMinutes: Int { projects.reduce(0) { $0 + $1.roundedMinutes } }
+}
+
+extension ProjectBook {
+    /// The rounding grids offered, in minutes.
+    public static let roundingGrids = [1, 5, 6, 10, 15, 30, 60]
+
+    /// The Days containing `days`, each with its Time Entries grouped by Project, then Activity. The running Time Entry
+    /// counts up to `runningUntil` (the moment the Report was opened or refreshed), per-Project-per-Day durations are
+    /// rounded to the nearest step of `roundingGridMinutes`.
+    public func report(days: [Date], calendar: Calendar, roundingGridMinutes: Int, runningUntil: Date) -> [ReportDay] {
+        let entries = timeEntries
+        return days.map { moment in
+            let dayStart = calendar.startOfDay(for: moment)
+            let dayEnd = calendar.date(byAdding: .day, value: 1, to: dayStart) ?? dayStart
+            let segments = entries.compactMap { entry -> ReportSegment? in
+                let start = max(entry.start, dayStart)
+                let end = min(entry.end ?? max(runningUntil, entry.start), dayEnd)
+                guard end > start, entry.activity != nil else { return nil }
+                return ReportSegment(timeEntry: entry, start: start, end: end)
+            }
+            let projects = Dictionary(grouping: segments) { $0.timeEntry.activity?.project?.id }.values.map { projectSegments in
+                let activities = Dictionary(grouping: projectSegments) { $0.timeEntry.activity!.id }.values
+                    .map { ReportActivity(activity: $0[0].timeEntry.activity!, segments: $0.sorted { $0.start < $1.start }) }
+                    .sorted { ($0.minutes, $1.activity.descriptionText) > ($1.minutes, $0.activity.descriptionText) }
+                let minutes = activities.reduce(0) { $0 + $1.minutes }
+                return ReportProject(project: projectSegments[0].timeEntry.activity?.project, activities: activities,
+                                     roundedMinutes: Self.rounded(minutes, toGrid: roundingGridMinutes))
+            }
+            .sorted { lhs, rhs in
+                switch (lhs.project, rhs.project) {
+                case let (l?, r?): l.name.localizedStandardCompare(r.name) == .orderedAscending
+                case (nil, _): false
+                case (_, nil): true
+                }
+            }
+            return ReportDay(day: dayStart, projects: projects)
+        }
+    }
+
+    /// To the nearest step of the grid, halves rounded up.
+    static func rounded(_ minutes: Int, toGrid grid: Int) -> Int {
+        let grid = max(grid, 1)
+        return Int((Double(minutes) / Double(grid)).rounded(.toNearestOrAwayFromZero)) * grid
+    }
+
+    // MARK: Settings
+
+    /// Whether the Report's Week and Month show Saturday and Sunday (default on).
+    public var showsWeekend: Bool {
+        storedSettings?.showsWeekend ?? true
+    }
+
+    public func setShowsWeekend(_ shows: Bool) throws {
+        settingsForChange.showsWeekend = shows
+        try save()
+    }
+
+    /// The rounding grid for per-Project-per-Day durations, one of `roundingGrids` (default 15).
+    public var roundingGridMinutes: Int {
+        storedSettings?.roundingGridMinutes.flatMap { Self.roundingGrids.contains($0) ? $0 : nil } ?? 15
+    }
+
+    /// Ignores a grid that is not offered.
+    public func setRoundingGridMinutes(_ minutes: Int) throws {
+        guard Self.roundingGrids.contains(minutes) else { return }
+        settingsForChange.roundingGridMinutes = minutes
+        try save()
+    }
+}

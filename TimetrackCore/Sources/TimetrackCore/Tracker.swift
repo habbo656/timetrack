@@ -127,20 +127,7 @@ extension ProjectBook {
     /// Tracked minutes on the Day containing `moment`, the running Time Entry counted up to now: each Project's
     /// (and No Project's) time rounded to the nearest step of the grid, then summed (spec #5, story 82).
     public func trackedMinutes(onDayOf moment: Date, calendar: Calendar, roundingGridMinutes: Int) -> Int {
-        let dayStart = calendar.startOfDay(for: moment)
-        guard let dayEnd = calendar.date(byAdding: .day, value: 1, to: dayStart) else { return 0 }
-        let now = currentMinute
-        var secondsByProject: [UUID?: TimeInterval] = [:]
-        for entry in timeEntries {
-            let start = max(entry.start, dayStart)
-            let end = min(entry.end ?? max(now, entry.start), dayEnd)
-            guard end > start else { continue }
-            secondsByProject[entry.activity?.project?.id, default: 0] += end.timeIntervalSince(start)
-        }
-        let grid = max(roundingGridMinutes, 1)
-        return secondsByProject.values.reduce(0) { total, seconds in
-            total + Int((seconds / 60 / Double(grid)).rounded(.toNearestOrAwayFromZero)) * grid
-        }
+        report(days: [moment], calendar: calendar, roundingGridMinutes: roundingGridMinutes, runningUntil: currentMinute)[0].trackedMinutes
     }
 
     // MARK: Internals
