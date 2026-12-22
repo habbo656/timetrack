@@ -2,12 +2,16 @@
 # Restart a finished run in which a job never got a runner. Other failures are left alone.
 # Env: GH_TOKEN (actions: write, checks: read), GH_REPO, RUN_ID, RUN_ATTEMPT, WORKFLOW, BRANCH, EVENT
 set -euo pipefail
-if ! "$(dirname "$0")/lost-runner.sh" "$RUN_ID" "$RUN_ATTEMPT"; then
+if ! job=$("$(dirname "$0")/lost-runner.sh" "$RUN_ID" "$RUN_ATTEMPT"); then
   exit 0
 fi
 if [ "$WORKFLOW" != CI ]; then
-  # Keep the finished stages. The runner label was chosen by one of them and stays the same.
-  gh run rerun "$RUN_ID" --failed
+  case $job in
+    # Nothing is finished yet: pick the ticket and the runner again.
+    Implement | "Rework after acceptance test") gh run rerun "$RUN_ID" ;;
+    # Keep the finished stages. The runner label was chosen by one of them and stays the same.
+    *) gh run rerun "$RUN_ID" --failed ;;
+  esac
   exit 0
 fi
 # Restarting an outdated run would cancel the newer one (concurrency group in ci.yml).
