@@ -48,6 +48,11 @@ extension ProjectBook {
     /// Parses the Input Line: free text with `@Name` (a single word) for one non-archived Project anywhere,
     /// matched ignoring case, or the literal `stop`.
     public func parseInputLine(_ text: String) -> Result<ParsedInputLine, InputLineRejection> {
+        parseInputLine(text, projects: autocompleteProjects)
+    }
+
+    /// Parses with `@Name` matching one of `projects`.
+    func parseInputLine(_ text: String, projects: [Project]) -> Result<ParsedInputLine, InputLineRejection> {
         let words = text.split(whereSeparator: \.isWhitespace).map(String.init)
         guard !words.isEmpty else { return .failure(.empty) }
         if words.count == 1, words[0].caseInsensitiveCompare("stop") == .orderedSame { return .success(.stop) }
@@ -56,7 +61,7 @@ extension ProjectBook {
         for word in words {
             if word.hasPrefix("@"), word.count > 1 {
                 let name = String(word.dropFirst())
-                guard let named = autocompleteProjects.first(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame })
+                guard let named = projects.first(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame })
                 else { return .failure(.unknownProject(name)) }
                 if let project, project != named { return .failure(.multipleProjects) }
                 project = named
