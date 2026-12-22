@@ -146,11 +146,11 @@ final class PrototypeStore {
     }
 
     /// The Time Entries directly before and after this one, which it can be merged with.
-    func adjacentTimeEntries(to id: MockTimeEntry.ID) -> [TimeEntry] {
+    func adjacentTimeEntries(to id: MockTimeEntry.ID) -> [MockTimeEntry] {
         _ = historyRevision
         guard let entry = projectBook.timeEntry(id) else { return [] }
         let (previous, next) = projectBook.adjacentTimeEntries(to: entry)
-        return [previous, next].compactMap { $0 }
+        return [previous, next].compactMap { $0.flatMap(MockTimeEntry.init) }
     }
 
     /// Parses an Activity typed in an editor; `keeping` stays valid as `@Name` although archived.

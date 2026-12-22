@@ -119,22 +119,22 @@ extension ProjectBook {
         guard moment < now, !isTracked else { return nil }
         let previousEnd = entries.map { $0.end ?? now }.filter { $0 <= moment }.max() ?? .distantPast
         let nextStart = entries.map(\.start).first { $0 > moment } ?? .distantFuture
-        let start = max(Self.step(before: moment, minutes: 5), previousEnd)
+        let start = max(Self.fiveMinuteStep(before: moment), previousEnd)
         return DateInterval(start: start, end: min(start.addingTimeInterval(30 * 60), nextStart, now))
     }
 
     /// The middle of a Time Entry, on a 5-minute step when one lies inside, otherwise on a full minute.
     public func defaultSplit(of entry: TimeEntry) -> Date {
         let middle = entry.start.addingTimeInterval((entry.end ?? currentMinute).timeIntervalSince(entry.start) / 2)
-        let fiveMinutes = Self.step(before: middle, minutes: 5)
+        let fiveMinutes = Self.fiveMinuteStep(before: middle)
         return fiveMinutes > entry.start ? fiveMinutes : Self.minute(of: middle)
     }
 
     // MARK: Internals
 
     /// Every time zone in use is offset by whole quarters of an hour, so these are steps of the local clock too.
-    private static func step(before moment: Date, minutes: Int) -> Date {
-        let seconds = Double(minutes * 60)
+    private static func fiveMinuteStep(before moment: Date) -> Date {
+        let seconds = 5.0 * 60
         return Date(timeIntervalSinceReferenceDate: (moment.timeIntervalSinceReferenceDate / seconds).rounded(.down) * seconds)
     }
 

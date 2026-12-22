@@ -4,10 +4,10 @@ The app keeps its SwiftData store at `~/Library/Application Support/Timetrack/Ti
 
 If the store cannot be opened (a failed migration, a damaged file), the app names the error in an alert and quits. Falling back to an in-memory store was rejected: the user would keep working on demo Projects and lose every change at quit without notice.
 
-While the mock history of the Phase 1 prototype is still in use (until #21; since #16 tracking is real and only mirrored into it), an empty store is seeded on launch with the four demo Projects (Acme, Internal, Website, Legacy) under fixed ids (`MockData.demoProjects`), so mock Activities and Time Entries still line up with real, persistent Projects. Deleting a Project is refused while Time Entries use it. Once the mock history is gone, the demo Projects are ordinary Projects the user can delete. Leaving the store unseeded was rejected because the Report would show all mock history under "No Project" in the meantime.
+An empty store is seeded on launch with the four demo Projects (Acme, Internal, Website, Legacy) under fixed ids (`MockData.demoProjects`). The seeding was introduced for the Phase 1 prototype's mock history, which the Report would otherwise have shown under "No Project". Since #24 the app keeps no mock copy of the history any more; what still refers to the demo Projects by id is the mock Project Summaries (until #25) and, in isolated runs, the mock history. The demo Projects are ordinary Projects: the user can delete one as long as no Time Entries use it.
 
 Snapshot, `--describe-menubar` and `--now` runs open an in-memory store seeded the same way plus the mock history's Activities and Time Entries (the running one unless `--tracking off`), so the menu bar and the Input Line suggestions show them, with the clock pinned by `--now`, so their output is reproducible and the user's store is never read or written.
 
 ## Consequences
 
-#21 must drop the seeding together with the mock history, or the demo Projects reappear whenever the user empties the store.
+The demo Projects reappear at the next launch whenever the user deletes all Projects. #25 must therefore drop the seeding of the persistent store together with the mock Project Summaries; the isolated store keeps it for its mock history.

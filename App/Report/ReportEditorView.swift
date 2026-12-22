@@ -123,12 +123,11 @@ struct TimeEntryMenu: View {
         }
     }
 
-    private func mergeButton(_ neighbour: TimeEntry) -> some View {
-        let id = neighbour.id
-        let name = neighbour.activity?.descriptionText ?? ""
+    private func mergeButton(_ neighbour: MockTimeEntry) -> some View {
+        let name = editing.store.projectBook.activity(neighbour.activityID)?.descriptionText ?? ""
         let end = Format.end(neighbour.end)
         return Button("Merge with “\(name)” (\(Format.time(neighbour.start))–\(end))") {
-            editing.merge(entry, with: id)
+            editing.merge(entry, with: neighbour.id)
         }
     }
 }

@@ -79,7 +79,10 @@ final class ReportEditorModel: Identifiable {
     private let currentProjectID: MockProject.ID?
 
     /// Input line syntax: description with optional `@Name`.
-    var text = ""
+    var text = "" {
+        // A text field also writes back unchanged text, which must not hide the notice.
+        didSet { if text != oldValue { refusal = nil } }
+    }
     var start: Date { didSet { refusal = nil } }
     var end: Date { didSet { refusal = nil } }
     var splitTime: Date { didSet { refusal = nil } }
