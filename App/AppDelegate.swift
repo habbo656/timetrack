@@ -55,6 +55,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var pendingAwayTime: AwayTimeModel?
     /// Inactivity, lock and sleep. Not in isolated runs: their pinned clock does not match the system's idle time.
     private lazy var awayMonitor = AwayMonitor { [unowned self] event in handleSystemEvent(event) }
+    /// The no-timer reminder's notifications. Not in isolated runs.
+    private lazy var reminder = ReminderNotifier { [unowned self] in inputLine.show() }
     /// Records the heartbeat that the next launch ends a crashed run's Time Entry at. Not in isolated runs.
     private var heartbeatTimer: Timer?
 
@@ -84,6 +86,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 MainActor.assumeIsolated { self?.store.projectBook.recordHeartbeat() }
             }
             awayMonitor.start()
+            reminder.start()
+            if store.projectBook.isReminderOn { reminder.requestAuthorization() }
+            store.onReminderSwitchedOn = { [unowned self] in reminder.requestAuthorization() }
         }
 
         if let text = LaunchOptions.submit {
@@ -124,6 +129,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         store.handleSystemEvent(event)
         menuBar?.refresh()
         showPendingAwayTime()
+        remindIfDue()
+    }
+
+    /// Shows the no-timer reminder when the core says it is due; checked after each polled input.
+    private func remindIfDue() {
+        guard heartbeatTimer != nil, store.projectBook.isNoTimerReminderDue else { return }
+        reminder.post()
+        store.projectBook.noTimerReminderShown()
     }
 
     /// Shows the Away Time dialog once the user is back from Away Time that needs an answer.

@@ -6,6 +6,17 @@ public enum ParsedInputLine: Equatable {
     /// Start tracking the Activity with this description and Project (`nil`: No Project).
     case start(description: String, project: Project?)
     case stop
+
+    /// Written out: the compiler sees the `Equatable` that `@Model` gives `Project` only in some file batches,
+    /// so the synthesized version failed to build on machines with few cores.
+    public static func == (lhs: Self, rhs: Self) -> Bool {
+        switch (lhs, rhs) {
+        case let (.start(lhsDescription, lhsProject), .start(rhsDescription, rhsProject)):
+            lhsDescription == rhsDescription && lhsProject === rhsProject
+        case (.stop, .stop): true
+        default: false
+        }
+    }
 }
 
 /// Why an Input Line cannot be submitted; nothing changes.
@@ -74,6 +85,7 @@ extension ProjectBook {
     public func start(_ description: String, project: Project?) throws -> TimeEntry {
         let now = currentMinute
         away = nil
+        reminder = ReminderState()
         if let running = runningTimeEntry, let activity = running.activity,
            Self.isSame(activity, description: description, project: project) {
             return running
@@ -91,6 +103,8 @@ extension ProjectBook {
     public func stopTracking() throws {
         away = nil
         guard runningTimeEntry != nil else { return }
+        // The user is active and nothing runs any more: the reminder's delay starts now.
+        reminder = ReminderState(activeSince: clock())
         endRunningTimeEntry(at: currentMinute)
         try save()
     }

@@ -59,6 +59,7 @@ extension ProjectBook {
     /// Ignored while the screen is locked or the Mac sleeps (typing the password is no return).
     public func userInputObserved(lastInputAt lastInput: Date) {
         guard !isScreenLocked, !isAsleep else { return }
+        defer { observeActivityForReminder(lastInputAt: lastInput) }
         if let away, away.returnedAt == nil {
             if away.cause == .inactivity, lastInput > away.since { userReturned(at: Self.minute(of: lastInput)) }
             return
@@ -70,6 +71,7 @@ extension ProjectBook {
     /// Ends the running Time Entry now.
     public func screenLocked() {
         isScreenLocked = true
+        endStretchOfActivity()
         leave(at: clock(), cause: .lock)
     }
 
@@ -82,6 +84,7 @@ extension ProjectBook {
     /// Ends the running Time Entry now.
     public func systemWillSleep() {
         isAsleep = true
+        endStretchOfActivity()
         leave(at: clock(), cause: .sleep)
     }
 
