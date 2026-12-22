@@ -3,8 +3,7 @@ import SwiftUI
 import TimetrackCore
 import TimetrackMockData
 
-/// All settings of spec #5, on mock state unless stored in TimetrackCore (PrototypeStore). Only the
-/// Project Summaries' language and prompt still last until the app quits.
+/// All settings of spec #5, stored in TimetrackCore through PrototypeStore.
 struct SettingsView: View {
     enum Tab: String, CaseIterable {
         case general, tracking, report, hours
@@ -98,8 +97,8 @@ struct SettingsView: View {
                 footer("Rounded per Project and Day. Activities and Time Entries stay exact.")
             }
             Section("Project Summaries") {
-                Picker("Language", selection: $store.settings.summaryLanguage) {
-                    ForEach(MockSettings.SummaryLanguage.allCases, id: \.self) { language in
+                Picker("Language", selection: $store.summaryLanguage) {
+                    ForEach(SummaryLanguage.allCases, id: \.self) { language in
                         switch language {
                         case .english: Text("English").tag(language)
                         case .german: Text("German").tag(language)
@@ -110,14 +109,14 @@ struct SettingsView: View {
                     HStack {
                         Text("Summary Prompt")
                         Spacer()
-                        Button("Reset to Default") { store.settings.summaryPrompt = MockSettings.defaultSummaryPrompt }
-                            .disabled(store.settings.summaryPrompt == MockSettings.defaultSummaryPrompt)
+                        Button("Reset to Default") { store.summaryPrompt = ProjectBook.defaultSummaryPrompt }
+                            .disabled(store.summaryPrompt == ProjectBook.defaultSummaryPrompt)
                     }
-                    TextEditor(text: $store.settings.summaryPrompt)
+                    TextEditor(text: $store.summaryPrompt)
                         .font(.body)
                         .scrollContentBackground(.hidden)
                         .padding(4)
-                        .frame(height: 130)
+                        .frame(height: 230)
                         .background(.background, in: RoundedRectangle(cornerRadius: 5))
                         .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(.separator))
                 }

@@ -14,6 +14,15 @@ final class ReportEditing {
     var creating: ReportEditorModel?
     /// The Time Entry waiting for the user to confirm its deletion.
     var deleting: MockTimeEntry?
+    /// The edited Project Summary waiting for the user to confirm that it is replaced.
+    var regenerating: SummaryPlace?
+
+    /// Where a Project Summary belongs.
+    struct SummaryPlace {
+        let day: Date
+        /// `nil`: No Project.
+        let project: MockProject?
+    }
 
     init(store: PrototypeStore) { self.store = store }
 
@@ -56,7 +65,23 @@ final class ReportEditing {
     }
 
     func saveSummary(_ text: String, day: Date, project: MockProject?) {
-        store.data = store.data.settingProjectSummary(day: day, projectID: project?.id, text: text)
+        do {
+            try store.editHistory { book in
+                try book.setProjectSummary(text, day: day, project: project.flatMap { book.project($0.id) }, calendar: store.data.calendar)
+            }
+        } catch {
+            NSLog("Timetrack: cannot store the Project Summary: \(error)")
+            NSSound.beep()
+        }
+    }
+
+    /// Generates the Project Summary again; asks first when that replaces the user's own text.
+    func regenerateSummary(_ summary: ProjectSummary, at place: SummaryPlace) {
+        if summary.isEdited { regenerating = place } else { regenerate(place) }
+    }
+
+    func regenerate(_ place: SummaryPlace) {
+        store.regenerateSummary(day: place.day, projectID: place.project?.id)
     }
 }
 

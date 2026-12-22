@@ -14,7 +14,8 @@ public enum ProjectError: Error, Equatable, Sendable {
 
 /// The app's data on a SwiftData store: Projects and their lifecycle rules, Activities and Time Entries
 /// with tracking (Tracker.swift) and Input Line suggestions (Suggestions.swift), the stored settings
-/// (Settings.swift), and Target Hours, Days Off and the Overtime Balance (WorkingHours.swift).
+/// (Settings.swift), Target Hours, Days Off and the Overtime Balance (WorkingHours.swift), and Project Summaries
+/// (ProjectSummaries.swift, Summarizer.swift).
 @MainActor
 public final class ProjectBook {
     let context: ModelContext
@@ -43,6 +44,7 @@ public final class ProjectBook {
             ModelConfiguration(isStoredInMemoryOnly: true)
         }
         let container = try ModelContainer(for: Project.self, Activity.self, TimeEntry.self, StoredSettings.self, Heartbeat.self, StoredDaysOff.self,
+                                           StoredProjectSummary.self,
                                            configurations: configuration)
         context = ModelContext(container)
     }
@@ -127,6 +129,7 @@ public final class ProjectBook {
     public func delete(_ project: Project) throws {
         if hasTimeEntries(project) { throw ProjectError.hasTimeEntries }
         for activity in project.activities { context.delete(activity) }
+        deleteSummaries(of: project)
         context.delete(project)
         try save()
     }

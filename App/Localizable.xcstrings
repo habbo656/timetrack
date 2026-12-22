@@ -71,6 +71,26 @@
         }
       }
     },
+    "Apple Intelligence is turned off, so the Activities are listed instead. You can turn it on in System Settings.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence ist ausgeschaltet, deshalb werden stattdessen die Aktivitäten aufgelistet. Du kannst es in den Systemeinstellungen einschalten."
+          }
+        }
+      }
+    },
+    "Apple Intelligence is turned off, so the Project Summary stays as it is. You can turn it on in System Settings.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence ist ausgeschaltet, deshalb bleibt die Projektzusammenfassung unverändert. Du kannst es in den Systemeinstellungen einschalten."
+          }
+        }
+      }
+    },
     "Applies to all Time Entries of this Activity.": {
       "localizations": {
         "de": {
@@ -571,6 +591,16 @@
         }
       }
     },
+    "Model is being prepared…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modell wird vorbereitet …"
+          }
+        }
+      }
+    },
     "Month": {
       "localizations": {
         "de": {
@@ -831,6 +861,16 @@
         }
       }
     },
+    "Project Summaries that could not be generated: %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht erzeugte Projektzusammenfassungen: %lld"
+          }
+        }
+      }
+    },
     "Projects": {
       "localizations": {
         "de": {
@@ -847,6 +887,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Timetrack beenden"
+          }
+        }
+      }
+    },
+    "Regenerate Project Summary": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projektzusammenfassung neu erzeugen"
           }
         }
       }
@@ -887,6 +937,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wiederholen alle"
+          }
+        }
+      }
+    },
+    "Replace": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ersetzen"
+          }
+        }
+      }
+    },
+    "Replace edited Project Summary?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bearbeitete Projektzusammenfassung ersetzen?"
           }
         }
       }
@@ -1111,6 +1181,16 @@
         }
       }
     },
+    "Summarizing %lld of %lld…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zusammenfassung %1$lld von %2$lld …"
+          }
+        }
+      }
+    },
     "Summary Prompt": {
       "localizations": {
         "de": {
@@ -1207,6 +1287,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Diese Aktivität existiert nicht mehr."
+          }
+        }
+      }
+    },
+    "This Mac does not support Apple Intelligence, so the Activities are listed instead.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Mac unterstützt Apple Intelligence nicht, deshalb werden stattdessen die Aktivitäten aufgelistet."
+          }
+        }
+      }
+    },
+    "This Mac does not support Apple Intelligence, so the Project Summary stays as it is.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Mac unterstützt Apple Intelligence nicht, deshalb bleibt die Projektzusammenfassung unverändert."
           }
         }
       }
@@ -1464,6 +1564,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Start"
+          }
+        }
+      }
+    },
+    "Your own text will be lost.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein eigener Text geht verloren."
           }
         }
       }

@@ -2,8 +2,8 @@ import Foundation
 import TimetrackCore
 import TimetrackMockData
 
-// The Report's presentation: Days, Projects, Activities, Time Entries (#21) and working hours (#22) come from
-// TimetrackCore's Report query; Project Summaries are still the prototype's mock data.
+// The Report's presentation: Days, Projects, Activities, Time Entries (#21), working hours (#22) and
+// Project Summaries (#25) come from TimetrackCore's Report query.
 
 /// The kind of period a Report shows.
 enum ReportPeriod: String, CaseIterable, Identifiable {
@@ -54,7 +54,7 @@ struct ProjectGroup: Identifiable {
     /// `nil` is the "No Project" group.
     let project: MockProject?
     let activities: [ActivityGroup]
-    let summary: MockProjectSummary?
+    let summary: ProjectSummary?
     let roundedMinutes: Int
     /// The part of the Day's tracked time, 0...1 (the Month view's share bar).
     let share: Double
@@ -73,7 +73,7 @@ struct DayGroup: Identifiable {
 struct ReportPrototypeModel {
     let data: MockDataSet
     let book: ProjectBook
-    /// Differs after each change to the history or working hours, so that SwiftUI updates the views given this model.
+    /// Differs after each change to the history, working hours or Project Summaries, so that SwiftUI updates the views given this model.
     let historyRevision: Int
     /// The running Time Entry is shown with its length as of this moment (no live growth).
     let openedAt: Date
@@ -146,7 +146,7 @@ struct ReportPrototypeModel {
                 id: "\(dayStart.timeIntervalSince1970)-\(projectID?.uuidString ?? "none")",
                 project: data.project(projectID),
                 activities: group.activities.map { ActivityGroup(activity: MockActivity($0.activity), segments: $0.segments.map(segment)) },
-                summary: data.projectSummaries.first { $0.day == dayStart && $0.projectID == projectID },
+                summary: group.summary,
                 roundedMinutes: group.roundedMinutes,
                 share: group.share)
         }

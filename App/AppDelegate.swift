@@ -4,10 +4,10 @@ import SwiftUI
 import TimetrackCore
 import TimetrackMockData
 
-/// Holds the prototype's mock state and wires the menu bar to the windows.
+/// Holds the app's state and wires the menu bar to the windows.
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    /// Projects, tracking, the Report's history and working hours (real); Project Summaries (mock).
+    /// Everything the app shows, on the real store or, in isolated runs, on one with the mock history.
     private let store: PrototypeStore = {
         let now = LaunchOptions.now
         let book = ProjectBook.openForApp()
@@ -19,7 +19,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             book.seedHistory(data)
         }
-        return PrototypeStore(data: data, projectBook: book)
+        let generator: any SummaryGenerator = switch LaunchOptions.summarize {
+        case nil, .model: FoundationModelGenerator()
+        case let state?: SimulatedGenerator(state: state)
+        }
+        return PrototypeStore(data: data, projectBook: book, summaryGenerator: generator)
     }()
     private var data: MockDataSet {
         get { store.data }

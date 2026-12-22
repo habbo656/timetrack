@@ -1,8 +1,8 @@
 import Foundation
 import SwiftData
 
-/// The user's settings, one record in the store like all other data (docs/adr/0001). Settings not stored
-/// here yet are still the prototype's and last until quit.
+/// The user's settings, one record in the store like all other data (docs/adr/0001). The global
+/// shortcuts are stored by the app's KeyboardShortcuts package instead.
 @Model
 final class StoredSettings {
     /// How the menu bar shows tracking, as the app's raw value; `nil`: the default.
@@ -22,6 +22,9 @@ final class StoredSettings {
     var targetMinutes: [Int]?
     /// The Overtime Balance's first Day, as `Calendar.dayNumber`.
     var overtimeStartDay: Int?
+    /// Project Summaries (ProjectSummaries.swift): `SummaryLanguage`'s raw value and the Summary Prompt.
+    var summaryLanguage: String?
+    var summaryPrompt: String?
 
     init() {}
 }

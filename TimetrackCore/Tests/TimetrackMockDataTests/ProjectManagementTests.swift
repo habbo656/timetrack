@@ -75,10 +75,8 @@ struct ProjectManagementTests {
         #expect(settings.reminderDelayMinutes == 10)
         #expect(settings.reminderIntervalMinutes == 30)
         #expect(settings.roundingGridMinutes == 15)
-        #expect(settings.summaryLanguage == .english)
         #expect(settings.menuBarDisplay == .iconOnly)
         #expect(settings.showsWeekend)
         #expect(settings.launchesAtLogin)
-        #expect(!settings.summaryPrompt.isEmpty)
     }
 }
