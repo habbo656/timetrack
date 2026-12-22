@@ -120,7 +120,7 @@ final class PrototypeStore {
         self.data = data
         var settings = MockSettings()
         // The menu bar display (#16), the Away Time thresholds (#18), launch at login (#19) and the reminder (#20)
-        // and the Report's (#21) are stored with the data (docs/adr/0001); the other settings are still the prototype's.
+        // and the Report's (#21) are stored with the data (docs/adr/0001).
         settings.showsWeekend = projectBook.showsWeekend
         settings.roundingGridMinutes = projectBook.roundingGridMinutes
         settings.launchesAtLogin = projectBook.launchesAtLogin

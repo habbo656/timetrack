@@ -259,4 +259,37 @@ struct SummarizerTests {
         await summarize()
         #expect(summarizer.phase == .idle)
     }
+
+    @Test(arguments: [true, false])
+    func aHandEditMadeWhileTheModelIsPreparedIsKeptByRegenerate(cancels: Bool) async throws {
+        try track("Fix login @Acme", from: at(9), to: at(10))
+        await summarize()
+        generator.availability = .preparing
+        let run = Task { await summarizer.regenerate(day: at(), projectID: acme.id, calendar: calendar) }
+        await waitUntilPreparing()
+        try write("Mine", acme)
+        if cancels { summarizer.cancelPreparing() } else { generator.availability = .available }
+        await run.value
+        #expect(summary(acme)?.bullets == ["Mine"])
+        #expect(summary(acme)?.isEdited == true)
+    }
+
+    @Test func whenTheModelTurnsOutUnavailableAfterWaitingTheActivitiesAreListed() async throws {
+        try track("Fix login @Acme", from: at(9), to: at(10))
+        generator.availability = .preparing
+        let run = Task { await summarize() }
+        await waitUntilPreparing()
+        generator.availability = .unavailable(.appleIntelligenceOff)
+        await run.value
+        #expect(summary(acme)?.isPlainList == true)
+        #expect(summarizer.notice == .unavailable(.appleIntelligenceOff))
+    }
+
+    @Test func withoutAnythingToListThereIsNoNotice() async throws {
+        try track("Fix login @Acme", from: at(9), to: at(10))
+        try write("Mine", acme)
+        generator.availability = .unavailable(.appleIntelligenceOff)
+        await summarize()
+        #expect(summarizer.notice == nil)
+    }
 }

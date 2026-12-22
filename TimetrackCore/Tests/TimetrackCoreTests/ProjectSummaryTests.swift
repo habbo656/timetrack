@@ -168,4 +168,15 @@ struct ProjectSummaryTests {
         try track("Fix login @Acme", from: at(9), to: at(10))
         #expect(summary(again) == nil)
     }
+
+    @Test func aTimeEntryRunningPastMidnightOutdatesOnlyTheDayItEndsOn() throws {
+        try track("Deploy @Acme", from: at(22), to: nil)
+        clock.now = at(day: 1, 1)
+        try write("Deployed", acme)
+        try write("Deployed on", day: 1, acme)
+        clock.now = at(day: 1, 2)
+        try book.stopTracking()
+        #expect(summary(acme)?.isOutdated == false)
+        #expect(summary(day: 1, acme)?.isOutdated == true)
+    }
 }

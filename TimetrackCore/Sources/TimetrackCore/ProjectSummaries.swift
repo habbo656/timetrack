@@ -15,7 +15,7 @@ final class StoredProjectSummary {
     private(set) var projectID: UUID?
     var bullets: [String]
     var isEdited: Bool
-    /// The plain list of Activities, stored while the language model was not available.
+    /// The Plain List (GLOSSARY.md), stored while the language model was not available.
     var isPlainList: Bool
     /// `ProjectBook.summarySource` when the summary was written; it is outdated once that differs.
     var source: String
@@ -35,7 +35,7 @@ public struct ProjectSummary: Equatable, Sendable {
     public let bullets: [String]
     /// Written or changed by hand: never overwritten unless the user asks for this one.
     public let isEdited: Bool
-    /// The plain list of Activities instead of the language model's text.
+    /// The Plain List (GLOSSARY.md) instead of the language model's text.
     public let isPlainList: Bool
     /// The Day's Time Entries of the Project changed since it was written.
     public let isOutdated: Bool
@@ -115,7 +115,7 @@ extension ProjectBook {
     static func summarySource(_ activities: [ReportActivity]) -> String {
         activities.flatMap { activity in
             activity.segments.map { segment in
-                let isOpen = segment.isRunning && !segment.isCutAtMidnight
+                let isOpen = segment.isRunning && !segment.reachesEndOfDay
                 let end = isOpen ? "running" : "\(Int(segment.end.timeIntervalSince1970))"
                 return "\(Int(segment.start.timeIntervalSince1970))-\(end) \(activity.activity.descriptionText)"
             }

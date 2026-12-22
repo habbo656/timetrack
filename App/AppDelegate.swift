@@ -4,7 +4,7 @@ import SwiftUI
 import TimetrackCore
 import TimetrackMockData
 
-/// Holds the prototype's mock state and wires the menu bar to the windows.
+/// Holds the app's state and wires the menu bar to the windows.
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Everything the app shows, on the real store or, in isolated runs, on one with the mock history.

@@ -50,7 +50,7 @@ public final class Summarizer {
 
     /// What the user should know about the last run.
     public enum Notice: Equatable, Sendable {
-        /// Plain lists of the Activities were stored instead.
+        /// Plain Lists were stored instead.
         case unavailable(SummaryAvailability.UnavailableReason)
         /// So many Project Summaries could not be generated and stay as they were.
         case failed(count: Int)
@@ -76,10 +76,10 @@ public final class Summarizer {
         self.generator = generator
     }
 
-    /// Fills every missing or outdated Project Summary of these Days that was not edited by hand. A plain list counts as
+    /// Fills every missing or outdated Project Summary of these Days that was not edited by hand. A Plain List counts as
     /// missing once the language model is available.
     public func summarize(days: [Date], calendar: Calendar) async {
-        await run(calendar: calendar, keepsEdits: true) { [book] usesModel in
+        await run(calendar: calendar, replacing: nil) { [book] usesModel in
             book.report(days: days, calendar: calendar, roundingGridMinutes: 1, runningUntil: book.currentMinute).flatMap { day in
                 day.projects.filter { project in
                     guard let summary = project.summary else { return true }
@@ -92,17 +92,19 @@ public final class Summarizer {
 
     /// Regenerates this one Project Summary, even when it was edited by hand.
     public func regenerate(day: Date, projectID: UUID?, calendar: Calendar) async {
-        await run(calendar: calendar, keepsEdits: false) { _ in [Target(day: day, projectID: projectID)] }
+        // As it is now: an edit made while the run waits or generates is a newer one and stays.
+        let current = book.summaryGroup(day: day, projectID: projectID, calendar: calendar)?.summary
+        await run(calendar: calendar, replacing: current) { _ in [Target(day: day, projectID: projectID)] }
     }
 
-    /// Stops waiting for the language model and stores the plain lists.
+    /// Stops waiting for the language model and stores the Plain Lists.
     public func cancelPreparing() {
         preparation?.cancel()
     }
 
     /// `targets` is asked again after waiting, since the history may have changed; its argument tells whether the
-    /// language model writes the summaries.
-    private func run(calendar: Calendar, keepsEdits: Bool, targets: (_ usesModel: Bool) -> [Target]) async {
+    /// language model writes the summaries. `replaced` is the one edited summary the user agreed to lose.
+    private func run(calendar: Calendar, replacing replaced: ProjectSummary?, targets: (_ usesModel: Bool) -> [Target]) async {
         guard phase == .idle else { return }
         defer { phase = .idle }
         notice = nil
@@ -116,14 +118,13 @@ public final class Summarizer {
         }
         // Still preparing: the user cancelled.
         let usesModel = generator.availability == .available
-        if case let .unavailable(reason) = generator.availability { notice = .unavailable(reason) }
-
         let targets = targets(usesModel)
+        if case let .unavailable(reason) = generator.availability, !targets.isEmpty { notice = .unavailable(reason) }
         var failures = 0
         for (index, target) in targets.enumerated() {
             phase = .generating(done: index, total: targets.count)
             do {
-                try await write(target, usesModel: usesModel, keepsEdits: keepsEdits, calendar: calendar)
+                try await write(target, usesModel: usesModel, replacing: replaced, calendar: calendar)
             } catch {
                 NSLog("Timetrack: cannot generate a Project Summary: \(error)")
                 failures += 1
@@ -134,22 +135,22 @@ public final class Summarizer {
 
     private struct EmptyAnswer: Error {}
 
-    private func write(_ target: Target, usesModel: Bool, keepsEdits: Bool, calendar: Calendar) async throws {
+    private func write(_ target: Target, usesModel: Bool, replacing replaced: ProjectSummary?, calendar: Calendar) async throws {
         func group() -> ReportProject? {
             book.summaryGroup(day: target.day, projectID: target.projectID, calendar: calendar)
         }
-        guard let before = group() else { return }
-        // Written by hand while an earlier one was generated.
-        if keepsEdits, before.summary?.isEdited == true { return }
+        /// Written by hand, unless it is the one to replace.
+        func isProtected(_ summary: ProjectSummary?) -> Bool {
+            summary?.isEdited == true && summary?.bullets != replaced?.bullets
+        }
+        guard let before = group(), !isProtected(before.summary) else { return }
         let source = ProjectBook.summarySource(before.activities)
         var bullets = before.activities.map(\.activity.descriptionText)
-        let previous = before.summary
         if usesModel {
             bullets = ProjectBook.bullets(in: try await generator.bullets(for: request(for: before.activities)))
             if bullets.isEmpty { throw EmptyAnswer() }
             // Meanwhile the user may have deleted the time or written a summary by hand, which wins.
-            guard let now = group() else { return }
-            if let summary = now.summary, summary.isEdited, summary.bullets != previous?.bullets { return }
+            guard let now = group(), !isProtected(now.summary) else { return }
         }
         try book.storeSummary(bullets, day: target.day, projectID: target.projectID, isPlainList: !usesModel,
                               source: source, calendar: calendar)
