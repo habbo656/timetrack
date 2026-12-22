@@ -45,7 +45,7 @@ A plain comment on the pull request starts nothing. When the agent has a questio
 
 1. Install the Claude GitHub App for this repository only: <https://github.com/apps/claude>.
 2. Run `claude setup-token` and store the token: `gh secret set CLAUDE_CODE_OAUTH_TOKEN`.
-3. Protect `main`: require a pull request with one approval and the checks `Core tests` and `App build`; let the repository admin bypass.
+3. Protect `main`: require a pull request with one approval and the check `Tests and build`; let the repository admin bypass.
 4. `gh variable set FACTORY_ENABLED --body true`.
 
 ## Local runner
@@ -62,13 +62,18 @@ Operate:
 
 - **Check:** `gh api repos/habbo656/timetrack/actions/runners --jq '.runners[] | {name, status, busy}'`
 - **Pause:** log "GitHub Runner" out. All jobs then run on GitHub.
-- **A job stays queued:** the Mac went to sleep or offline after it was chosen. Wake it, or cancel and re-run all jobs.
+- **A CI job stays queued:** nothing to do. After 5 minutes on the Mac or 15 minutes on GitHub the run is cancelled and restarted (see below).
+- **A factory job stays queued for the Mac:** the Mac went offline or another job took it. Wake it, or cancel the run and re-run the failed jobs.
 - **After changing `job-started.sh`:** run `install.sh` again.
 - **Remove:** log "GitHub Runner" out, delete the runner under *Settings › Actions › Runners*, then `chmod -a "user:ghrunner deny list,search,add_file,add_subdirectory,delete_child" ~`, `sudo sysadminctl -deleteUser ghrunner`, `sudo dseditgroup -o delete ghrunner` and `sudo rm -r /usr/local/libexec/timetrack-runner`.
 
+## Jobs without a runner
+
+GitHub often has no free `xcode-27` machine and cancels the job after 15 minutes ("The job was not acquired by Runner of type hosted"). `restart.yml` starts such a run again, up to three times; other failures are left alone. CI starts over and chooses the runner again. The factory repeats only the lost job and what follows it, on the same runner label. After the last attempt the ticket gets `ready-for-human`.
+
 ## Where things live
 
-- `.github/workflows/`: `ci.yml`, `factory.yml`, `factory-triage.yml`
+- `.github/workflows/`: `ci.yml`, `factory.yml`, `factory-triage.yml`, `restart.yml`
 - `.github/actions/`: the verify and fix steps, used once per round
 - `.github/factory/`: scripts, and one instruction file per stage that adapts the mattpocock skill to an unattended run
 - `.github/runner/`: setup of the local runner and its job hook
