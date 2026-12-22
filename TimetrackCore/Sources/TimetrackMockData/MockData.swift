@@ -26,6 +26,12 @@ public struct MockActivity: Identifiable, Hashable, Sendable {
     public let id: UUID
     public var description: String
     public var projectID: MockProject.ID?
+
+    public init(id: UUID, description: String, projectID: MockProject.ID?) {
+        self.id = id
+        self.description = description
+        self.projectID = projectID
+    }
 }
 
 public struct MockTimeEntry: Identifiable, Hashable, Sendable {
@@ -36,6 +42,13 @@ public struct MockTimeEntry: Identifiable, Hashable, Sendable {
     public var end: Date?
 
     public var isRunning: Bool { end == nil }
+
+    public init(id: UUID, activityID: MockActivity.ID, start: Date, end: Date?) {
+        self.id = id
+        self.activityID = activityID
+        self.start = start
+        self.end = end
+    }
 }
 
 public struct MockProjectSummary: Identifiable, Hashable, Sendable {

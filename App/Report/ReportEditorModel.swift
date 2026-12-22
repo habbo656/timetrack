@@ -34,12 +34,12 @@ final class ReportEditing {
 
     func merge(_ entry: MockTimeEntry, with neighbour: MockTimeEntry) {
         guard store.requestEdit() else { return }
-        store.data = store.data.mergingTimeEntry(entry.id, with: neighbour.id)
+        store.applyHistoryEdit(store.data.mergingTimeEntry(entry.id, with: neighbour.id))
     }
 
     func delete(_ entry: MockTimeEntry) {
         guard store.requestEdit() else { return }
-        store.data = store.data.deletingTimeEntry(entry.id)
+        store.applyHistoryEdit(store.data.deletingTimeEntry(entry.id))
     }
 
     func saveSummary(_ text: String, day: Date, project: MockProject?) {
@@ -172,7 +172,7 @@ final class ReportEditorModel: Identifiable {
     private func finish(_ result: Result<MockDataSet, TimeEntryEditError>) {
         switch result {
         case let .success(data):
-            store.data = data
+            store.applyHistoryEdit(data)
             close()
         case let .failure(error):
             self.error = error

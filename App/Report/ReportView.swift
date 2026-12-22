@@ -19,7 +19,7 @@ struct ReportView: View {
 
     /// The running Time Entry's length is as of the opening or the last change, whichever is later.
     private var model: ReportPrototypeModel {
-        ReportPrototypeModel(data: store.data, openedAt: max(openedAt, store.refreshedAt),
+        ReportPrototypeModel(data: store.data, book: store.projectBook, openedAt: max(openedAt, store.refreshedAt),
                              roundingGridMinutes: store.settings.roundingGridMinutes)
     }
 

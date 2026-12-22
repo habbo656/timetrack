@@ -52,6 +52,13 @@ _Avoid_: Unassigned, Other
 Bullet points describing what was done for one Project on one Day, generated from its Activities and editable by the user.
 _Avoid_: Description, notes, Zusammenfassung
 
+**Rounding Grid**:
+The step in minutes (1, 5, 6, 10, 15, 30 or 60; default 15) to which a Report rounds each Project's time on a Day, halves rounded up; a Day's total is the sum of the rounded times, while Activities and Time Entries stay unrounded. A stored setting.
+_Avoid_: Increment, precision
+
+**Show Weekend**:
+The stored setting (default on) whether a Report's Week and Month show Saturday and Sunday.
+
 **Summary Prompt**:
 The user-editable instruction that tells the language model how to write Project Summaries.
 

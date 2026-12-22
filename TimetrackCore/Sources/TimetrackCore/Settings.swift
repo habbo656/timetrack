@@ -15,6 +15,9 @@ final class StoredSettings {
     var isReminderOn: Bool?
     var reminderDelayMinutes: Int?
     var reminderIntervalMinutes: Int?
+    /// The Report (Report.swift).
+    var showsWeekend: Bool?
+    var roundingGridMinutes: Int?
 
     init() {}
 }

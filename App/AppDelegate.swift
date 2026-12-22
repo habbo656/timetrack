@@ -7,7 +7,7 @@ import TimetrackMockData
 /// Holds the prototype's mock state and wires the menu bar to the windows.
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    /// Projects and tracking (real), the Report's history (mock until #21).
+    /// Projects, tracking and the Report's history (real); Project Summaries and working hours (mock).
     private let store: PrototypeStore = {
         let now = LaunchOptions.now
         let book = ProjectBook.openForApp()
@@ -18,12 +18,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 data = data.stoppingTracking(at: now)
             }
             book.seedHistory(data)
-        } else {
-            // The real running Time Entry, if any, replaces the mock one in the Report.
-            data = data.stoppingTracking(at: now)
-            if let running = book.runningTimeEntry, let activity = running.activity {
-                data = data.startingActivity(description: activity.descriptionText, projectID: activity.project?.id, at: running.start)
-            }
         }
         return PrototypeStore(data: data, projectBook: book)
     }()

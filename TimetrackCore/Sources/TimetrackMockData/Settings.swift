@@ -13,8 +13,6 @@ public struct MockSettings: Equatable, Sendable {
         case english, german
     }
 
-    public static let roundingGrids = [1, 5, 6, 10, 15, 30, 60]
-
     /// Instruction to the language model, not UI text: the same in every UI language.
     public static let defaultSummaryPrompt = """
         Summarize the work done for one project on one day as two to four short bullet points. \
