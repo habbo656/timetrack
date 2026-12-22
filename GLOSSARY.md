@@ -69,15 +69,15 @@ The user-editable instruction that tells the language model how to write Project
 ## Working hours
 
 **Target Hours**:
-The working time the user intends to work on a Day, set per weekday.
+The working time the user intends to work on a Day, set per weekday (default Monday to Friday 8 h, the weekend none).
 _Avoid_: Soll, quota, expected hours
 
 **Day Off**:
-A Day marked as vacation, holiday or sick leave; its Target Hours are zero.
+A Day marked as vacation, holiday or sick leave; its Target Hours are zero. Days Off are entered as periods, first and last Day included; periods may overlap, so a holiday within a vacation stays a Day Off when the vacation is removed.
 _Avoid_: Absence, leave
 
 **Overtime Balance**:
-The running sum of tracked time minus Target Hours over all Days since a user-chosen start date.
+The running sum of tracked time (rounded as in the Report) minus Target Hours over all Days from a start date up to and including today, which counts with its full Target Hours. Until the user chooses the start date, it is the Day of the first Time Entry.
 _Avoid_: Flextime, Gleitzeit, Überstundenkonto
 
 ## German UI terms

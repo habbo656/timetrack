@@ -27,6 +27,7 @@ struct ReportSidePanel: View {
     private var totals: some View {
         let tracked = periodDays.reduce(0) { $0 + $1.trackedMinutes }
         let target = periodDays.reduce(0) { $0 + $1.targetMinutes }
+        let balance = model.overtimeBalanceMinutes
         return VStack(alignment: .leading, spacing: 10) {
             Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 4) {
                 GridRow {
@@ -34,8 +35,8 @@ struct ReportSidePanel: View {
                     Figure(label: "Target", value: Format.duration(minutes: target))
                     Figure(label: "Difference", value: Format.duration(minutes: tracked - target, signed: true),
                            tint: tracked - target < 0 ? .red : .green)
-                    Figure(label: "Overtime Balance", value: Format.duration(minutes: model.data.overtimeBalanceMinutes, signed: true),
-                           tint: model.data.overtimeBalanceMinutes < 0 ? .red : .green)
+                    Figure(label: "Overtime Balance", value: Format.duration(minutes: balance, signed: true),
+                           tint: balance < 0 ? .red : .green)
                 }
             }
             HStack {

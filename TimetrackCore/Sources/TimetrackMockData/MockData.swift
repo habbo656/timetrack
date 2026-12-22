@@ -62,10 +62,6 @@ public struct MockProjectSummary: Identifiable, Hashable, Sendable {
     public var isOutdated: Bool
 }
 
-public enum Weekday: Int, CaseIterable, Hashable, Sendable {
-    case monday = 1, tuesday, wednesday, thursday, friday, saturday, sunday
-}
-
 public struct MockDataSet: Sendable {
     /// The moment the data set was generated for; the running Time Entry runs up to it.
     public var now: Date
@@ -74,13 +70,8 @@ public struct MockDataSet: Sendable {
     public var activities: [MockActivity]
     public var timeEntries: [MockTimeEntry]
     public var projectSummaries: [MockProjectSummary]
-    /// Target Hours per weekday, in minutes.
-    public var targetMinutes: [Weekday: Int]
-    /// Days Off, each as start of Day.
-    public var daysOff: [Date]
-    public var overtimeStartDate: Date
-    /// Precomputed, because mock history does not reach back to the start date.
-    public var overtimeBalanceMinutes: Int
+    /// Periods of Days Off, from the first Day's start to the last Day's, by date.
+    public var daysOff: [ClosedRange<Date>]
 
     public func project(_ id: MockProject.ID?) -> MockProject? {
         guard let id else { return nil }
@@ -122,9 +113,11 @@ public enum MockData {
         MockProject(id: UUID(uuidString: "6D0C3A1E-0004-4000-8000-000000000004")!, name: "Legacy", description: "Legacy Migration", colorHex: "#8B5CF6", isArchived: true),
     ]
 
-    /// Calendar with Monday as first weekday, matching the Report's Week.
+    /// Calendar with Monday as first weekday, matching the Report's Week. It follows the Mac's time zone, as the date
+    /// formats and pickers do; otherwise Days would shift against them when the zone changes while the app runs.
     public static var calendar: Calendar {
         var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .autoupdatingCurrent
         calendar.firstWeekday = 2
         calendar.minimumDaysInFirstWeek = 4
         return calendar
@@ -211,6 +204,10 @@ private struct Builder {
         let previousWeekStart = calendar.date(byAdding: .day, value: -7, to: currentWeekStart)!
         let dayOff = calendar.date(byAdding: .day, value: 2, to: previousWeekStart)! // previous Wednesday
 
+        // Two weeks from the Monday after next.
+        let vacation = calendar.date(byAdding: .day, value: 14, to: currentWeekStart)!
+            ... calendar.date(byAdding: .day, value: 27, to: currentWeekStart)!
+
         // The running Time Entry started up to 40 minutes ago, never before today's midnight
         // (the only Time Entry crossing midnight is the late shift below); nothing else may overlap it.
         let runningStart = max(now.addingTimeInterval(-40 * 60), today)
@@ -258,10 +255,7 @@ private struct Builder {
             activities: activities,
             timeEntries: timeEntries,
             projectSummaries: summaries(before: today),
-            targetMinutes: [.monday: 480, .tuesday: 480, .wednesday: 480, .thursday: 480, .friday: 480, .saturday: 0, .sunday: 0],
-            daysOff: [dayOff],
-            overtimeStartDate: calendar.date(byAdding: .month, value: -2, to: calendar.dateInterval(of: .month, for: now)!.start)!,
-            overtimeBalanceMinutes: 345
+            daysOff: [dayOff...dayOff, vacation]
         )
     }
 

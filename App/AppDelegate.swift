@@ -7,7 +7,7 @@ import TimetrackMockData
 /// Holds the prototype's mock state and wires the menu bar to the windows.
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    /// Projects, tracking and the Report's history (real); Project Summaries and working hours (mock).
+    /// Projects, tracking, the Report's history and working hours (real); Project Summaries (mock).
     private let store: PrototypeStore = {
         let now = LaunchOptions.now
         let book = ProjectBook.openForApp()

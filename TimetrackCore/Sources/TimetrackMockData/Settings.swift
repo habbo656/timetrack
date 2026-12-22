@@ -1,7 +1,7 @@
 import Foundation
 
 // Settings of the Phase 1 prototype (ticket #13), with the defaults of spec #5. Target Hours, Days Off and
-// the Overtime Balance start date are part of `MockDataSet`; shortcuts are stored by KeyboardShortcuts.
+// the Overtime Balance start date are TimetrackCore's; shortcuts are stored by KeyboardShortcuts.
 
 public struct MockSettings: Equatable, Sendable {
     /// What the menu bar shows next to the icon.
@@ -32,15 +32,4 @@ public struct MockSettings: Equatable, Sendable {
     public var summaryPrompt = MockSettings.defaultSummaryPrompt
 
     public init() {}
-}
-
-extension MockDataSet {
-    /// Marks or clears the Day containing `moment` as a Day Off.
-    public func settingDayOff(_ moment: Date, _ isDayOff: Bool) -> MockDataSet {
-        let day = calendar.startOfDay(for: moment)
-        var copy = self
-        copy.daysOff.removeAll { $0 == day }
-        if isDayOff { copy.daysOff = (copy.daysOff + [day]).sorted() }
-        return copy
-    }
 }

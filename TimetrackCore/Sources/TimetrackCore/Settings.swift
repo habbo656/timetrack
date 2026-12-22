@@ -18,6 +18,10 @@ final class StoredSettings {
     /// The Report (Report.swift).
     var showsWeekend: Bool?
     var roundingGridMinutes: Int?
+    /// Target Hours in minutes, Monday first (WorkingHours.swift).
+    var targetMinutes: [Int]?
+    /// The Overtime Balance's first Day, as `Calendar.dayNumber`.
+    var overtimeStartDay: Int?
 
     init() {}
 }

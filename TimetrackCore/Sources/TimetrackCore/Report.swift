@@ -44,6 +44,9 @@ public struct ReportDay {
     public let projects: [ReportProject]
     /// The sum of the rounded Project durations (spec #5).
     public var trackedMinutes: Int { projects.reduce(0) { $0 + $1.roundedMinutes } }
+    public let isDayOff: Bool
+    /// The Day's Target Hours in minutes; 0 on a Day Off.
+    public let targetMinutes: Int
 }
 
 extension ProjectBook {
@@ -55,9 +58,10 @@ extension ProjectBook {
     /// rounded to the nearest step of `roundingGridMinutes`.
     public func report(days: [Date], calendar: Calendar, roundingGridMinutes: Int, runningUntil: Date) -> [ReportDay] {
         let entries = timeEntries
+        let targetHours = targetHours(calendar: calendar)
         return days.map { moment in
             let dayStart = calendar.startOfDay(for: moment)
-            let dayEnd = calendar.date(byAdding: .day, value: 1, to: dayStart) ?? dayStart
+            let dayEnd = calendar.nextDay(after: dayStart)
             let segments = entries.compactMap { entry -> ReportSegment? in
                 let start = max(entry.start, dayStart)
                 let end = min(entry.end ?? max(runningUntil, entry.start), dayEnd)
@@ -84,7 +88,7 @@ extension ProjectBook {
                 var project = project
                 project.share = tracked > 0 ? Double(project.roundedMinutes) / Double(tracked) : 0
                 return project
-            })
+            }, isDayOff: targetHours.isDayOff(dayStart), targetMinutes: targetHours.minutes(on: dayStart))
         }
     }
 
