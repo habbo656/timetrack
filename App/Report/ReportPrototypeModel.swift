@@ -56,6 +56,8 @@ struct ProjectGroup: Identifiable {
     let activities: [ActivityGroup]
     let summary: MockProjectSummary?
     let roundedMinutes: Int
+    /// The part of the Day's tracked time, 0...1 (the Month view's share bar).
+    let share: Double
 }
 
 struct DayGroup: Identifiable {
@@ -125,7 +127,16 @@ struct ReportPrototypeModel {
     // MARK: Grouping
 
     func dayGroup(for day: Date) -> DayGroup {
-        let report = reportDay(for: day)
+        dayGroup(reportDay(for: day))
+    }
+
+    /// The Month view's Days from one core query, by the Day's start.
+    func monthGroups(anchor: Date) -> [Date: DayGroup] {
+        let days = book.report(monthOf: anchor, calendar: calendar, roundingGridMinutes: roundingGridMinutes, runningUntil: openedAt)
+        return Dictionary(uniqueKeysWithValues: days.map { ($0.day, dayGroup($0)) })
+    }
+
+    private func dayGroup(_ report: ReportDay) -> DayGroup {
         let dayStart = report.day
         let projects = report.projects.map { group in
             let projectID = group.project?.id
@@ -134,7 +145,8 @@ struct ReportPrototypeModel {
                 project: data.project(projectID),
                 activities: group.activities.map { ActivityGroup(activity: MockActivity($0.activity), segments: $0.segments.map(segment)) },
                 summary: data.projectSummaries.first { $0.day == dayStart && $0.projectID == projectID },
-                roundedMinutes: group.roundedMinutes)
+                roundedMinutes: group.roundedMinutes,
+                share: group.share)
         }
 
         let isDayOff = data.daysOff.contains(dayStart)
