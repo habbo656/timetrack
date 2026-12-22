@@ -29,32 +29,47 @@ jobs:
           RUNNER_STATUS_TOKEN: ${{ secrets.RUNNER_STATUS_TOKEN }}
         run: .github/factory/choose-runner.sh
 
+  # One job, not two: hosted macOS runners are scarce, and often only one of two jobs got one.
   # !cancelled(): a skipped required check would count as passed.
-  core-tests:
-    name: Core tests
+  test-and-build:
+    name: Tests and build
     needs: runner
     if: "!cancelled()"
     runs-on: ${{ needs.runner.outputs.runner || 'xcode-27' }}
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
       - run: .github/factory/setup-macos.sh
-      - run: swift test --package-path TimetrackCore
+      - name: Core tests
+        id: tests
+        run: swift test --package-path TimetrackCore
+      # Also after failed tests, so that one run reports both.
+      - name: App build
+        if: success() || steps.tests.outcome == 'failure'
+        run: |
+          xcodegen generate
+          xcodebuild -project Timetrack.xcodeproj -scheme Timetrack \
+            -configuration Debug -derivedDataPath build build
 
-  app-build:
-    name: App build
+  watch:
+    name: Watch local runner
     needs: runner
-    if: "!cancelled()"
-    runs-on: ${{ needs.runner.outputs.runner || 'xcode-27' }}
-    timeout-minutes: 30
+    if: needs.runner.outputs.runner == 'timetrack-mac'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: write
+      contents: read
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - run: .github/factory/setup-macos.sh
-      - run: xcodegen generate
-      - run: >-
-          xcodebuild -project Timetrack.xcodeproj -scheme Timetrack
-          -configuration Debug -derivedDataPath build build
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          JOB_NAME: Tests and build
+        run: .github/factory/watch-local-runner.sh

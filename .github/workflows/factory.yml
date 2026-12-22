@@ -161,7 +161,7 @@ jobs:
     needs: [pick, implement, feedback]
     if: "!cancelled() && (needs.implement.outputs.status == 'pr' || needs.feedback.outputs.status == 'fixed')"
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 100
     permissions: &verify-permissions
       actions: read
       checks: read
@@ -217,7 +217,7 @@ jobs:
     needs: [pick, implement, fix-1]
     if: "!cancelled() && needs.fix-1.outputs.status == 'fixed'"
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 100
     permissions: *verify-permissions
     outputs:
       verdict: ${{ steps.verify.outputs.verdict }}
@@ -240,7 +240,7 @@ jobs:
     needs: [pick, implement, fix-2]
     if: "!cancelled() && needs.fix-2.outputs.status == 'fixed'"
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 100
     permissions: *verify-permissions
     outputs:
       verdict: ${{ steps.verify.outputs.verdict }}
@@ -253,6 +253,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
+      actions: read
+      checks: read
       contents: read
       issues: write
       pull-requests: write
@@ -270,4 +272,6 @@ jobs:
           VERDICT: ${{ needs.verify-3.outputs.verdict || needs.verify-2.outputs.verdict || needs.verify-1.outputs.verdict }}
           JOB_FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
         run: .github/factory/hand-over.sh
