@@ -1,5 +1,6 @@
 import KeyboardShortcuts
 import SwiftUI
+import TimetrackCore
 import TimetrackMockData
 
 /// All settings of spec #5, on mock state unless stored in TimetrackCore (PrototypeStore). Rounding, weekend, menu bar display, Target Hours and Days Off
@@ -90,7 +91,7 @@ struct SettingsView: View {
         Form {
             Section {
                 Picker("Round durations to", selection: $store.settings.roundingGridMinutes) {
-                    ForEach(MockSettings.roundingGrids, id: \.self) { Text("\($0) min").tag($0) }
+                    ForEach(ProjectBook.roundingGrids, id: \.self) { Text("\($0) min").tag($0) }
                 }
                 Toggle("Show weekend", isOn: $store.settings.showsWeekend)
             } footer: {

@@ -6,7 +6,8 @@ import TimetrackMockData
 /// The app's state, shared by the menu bar and all windows. Projects (#15), tracking (#16) and the Report's
 /// Days and Weeks (#21) come from TimetrackCore's `ProjectBook`; Project Summaries, Target Hours and Days Off
 /// are still mock data that lasts until the app quits. `data` holds a copy of the real Activities and Time Entries
-/// for the windows not yet on the core (the Report's editors, until #24), renewed after each change to tracking.
+/// for the Report's editors, which still apply the prototype's edit rules to it (until #24); `applyHistoryEdit`
+/// stores their result in the core. The copy is renewed after each change to tracking or edit.
 @MainActor
 @Observable
 final class PrototypeStore {
@@ -46,12 +47,18 @@ final class PrototypeStore {
                 // Isolated runs never touch the system's login items.
                 if !LaunchOptions.usesIsolatedStore { LoginItem.apply(settings.launchesAtLogin) }
             }
-            if settings.showsWeekend != oldValue.showsWeekend || settings.roundingGridMinutes != oldValue.roundingGridMinutes {
+            if settings.showsWeekend != oldValue.showsWeekend {
                 do {
                     try projectBook.setShowsWeekend(settings.showsWeekend)
+                } catch {
+                    NSLog("Timetrack: cannot store Show weekend: \(error)")
+                }
+            }
+            if settings.roundingGridMinutes != oldValue.roundingGridMinutes {
+                do {
                     try projectBook.setRoundingGridMinutes(settings.roundingGridMinutes)
                 } catch {
-                    NSLog("Timetrack: cannot store the Report settings: \(error)")
+                    NSLog("Timetrack: cannot store the rounding grid: \(error)")
                 }
             }
             if settings.menuBarDisplay != oldValue.menuBarDisplay {
@@ -123,6 +130,20 @@ final class PrototypeStore {
             try projectBook.stopTracking()
         } catch {
             NSLog("Timetrack: cannot stop tracking: \(error)")
+            return
+        }
+        syncHistory()
+    }
+
+    /// Stores the Activities and Time Entries of a Report edit (computed on `data` by the prototype's edit rules)
+    /// in the core, then renews `data` from it.
+    func applyHistoryEdit(_ edited: MockDataSet) {
+        do {
+            try projectBook.replaceHistory(
+                activities: edited.activities.map { HistoryActivity(id: $0.id, description: $0.description, projectID: $0.projectID) },
+                timeEntries: edited.timeEntries.map { HistoryTimeEntry(id: $0.id, activityID: $0.activityID, start: $0.start, end: $0.end) })
+        } catch {
+            NSLog("Timetrack: cannot store the edit: \(error)")
             return
         }
         syncHistory()
@@ -210,9 +231,15 @@ final class PrototypeStore {
         data = data.deletingProject(id)
     }
 
+    /// A Time Entry's id and end (`nil` while running).
+    private struct TimeEntryEnd: Equatable {
+        let id: UUID
+        let end: Date?
+    }
+
     /// Changes when a Time Entry is added, removed or ends differently: then `data` needs renewing.
-    private var historyFingerprint: [String] {
-        projectBook.timeEntries.map { "\($0.id)-\($0.end?.timeIntervalSinceReferenceDate ?? -1)" }
+    private var historyFingerprint: [TimeEntryEnd] {
+        projectBook.timeEntries.map { TimeEntryEnd(id: $0.id, end: $0.end) }
     }
 
     /// Renews the copy of the real Activities and Time Entries in `data`.
@@ -223,8 +250,10 @@ final class PrototypeStore {
     }
 
     private static func copyHistory(of book: ProjectBook, into data: inout MockDataSet) {
-        data.activities = book.activities.map(ReportPrototypeModel.activity)
-        data.timeEntries = book.timeEntries.map(ReportPrototypeModel.timeEntry)
+        data.activities = book.activities.map(MockActivity.init)
+        data.timeEntries = book.timeEntries.compactMap { entry in
+            entry.activity.map { MockTimeEntry(id: entry.id, activityID: $0.id, start: entry.start, end: entry.end) }
+        }
     }
 
     private func syncProjects() {
@@ -235,5 +264,12 @@ final class PrototypeStore {
         book.projects.map {
             MockProject(id: $0.id, name: $0.name, description: $0.descriptionText, colorHex: $0.colorHex, isArchived: $0.isArchived)
         }
+    }
+}
+
+extension MockActivity {
+    /// The core's Activity in the prototype UI's terms, with the same id.
+    init(_ activity: Activity) {
+        self.init(id: activity.id, description: activity.descriptionText, projectID: activity.project?.id)
     }
 }

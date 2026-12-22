@@ -61,7 +61,8 @@ struct ReportSettingsTests {
     @Test func onlyTheOfferedGridsAreStored() throws {
         let book = try ProjectBook(inMemory: true)
         #expect(ProjectBook.roundingGrids == [1, 5, 6, 10, 15, 30, 60])
+        try book.setRoundingGridMinutes(30)
         try book.setRoundingGridMinutes(7)
-        #expect(book.roundingGridMinutes == 15)
+        #expect(book.roundingGridMinutes == 30)
     }
 }

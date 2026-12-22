@@ -132,7 +132,7 @@ struct ReportPrototypeModel {
             return ProjectGroup(
                 id: "\(dayStart.timeIntervalSince1970)-\(projectID?.uuidString ?? "none")",
                 project: data.project(projectID),
-                activities: group.activities.map { ActivityGroup(activity: Self.activity($0.activity), segments: $0.segments.map(segment)) },
+                activities: group.activities.map { ActivityGroup(activity: MockActivity($0.activity), segments: $0.segments.map(segment)) },
                 summary: data.projectSummaries.first { $0.day == dayStart && $0.projectID == projectID },
                 roundedMinutes: group.roundedMinutes)
         }
@@ -160,19 +160,10 @@ struct ReportPrototypeModel {
     }
 
     private func segment(_ segment: ReportSegment) -> EntrySegment {
-        let entry = Self.timeEntry(segment.timeEntry)
-        let activity = segment.timeEntry.activity.map(Self.activity) ?? MockActivity(id: UUID(), description: "", projectID: nil)
+        // The Report holds only Time Entries with an Activity.
+        let activity = MockActivity(segment.timeEntry.activity!)
+        let entry = MockTimeEntry(id: segment.timeEntry.id, activityID: activity.id, start: segment.timeEntry.start, end: segment.timeEntry.end)
         return EntrySegment(id: segment.id, entry: entry, activity: activity, project: data.project(activity.projectID),
                             start: segment.start, end: segment.end)
-    }
-
-    /// The core's Activity in the prototype UI's terms, with the same id.
-    static func activity(_ activity: Activity) -> MockActivity {
-        MockActivity(id: activity.id, description: activity.descriptionText, projectID: activity.project?.id)
-    }
-
-    /// The core's Time Entry in the prototype UI's terms, with the same id.
-    static func timeEntry(_ entry: TimeEntry) -> MockTimeEntry {
-        MockTimeEntry(id: entry.id, activityID: entry.activity?.id ?? UUID(), start: entry.start, end: entry.end)
     }
 }
