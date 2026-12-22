@@ -135,14 +135,22 @@ extension ProjectBook {
 
     // MARK: Settings
 
-    /// Instruction to the language model, not UI text: the same in every UI language. Asked for at least two bullet points,
-    /// the model invents work on Days with a single Activity.
+    /// Instruction to the language model, not UI text: the same in every UI language. Written for a work description that
+    /// a customer reads. No examples in it: the model copies them, issue numbers included, into the summaries. Asked for
+    /// at least two bullet points, it invents work on Days with a single Activity.
     public static let defaultSummaryPrompt = """
-        Summarize the work done for one project on one day as one to eight short bullet points, \
-        never more than there are activities. Use only the activities listed, put the ones with the longest duration \
-        first, and do not mention durations.
-        Rephrase the activities to a short, precise sentence. Remove names. Keep issue numbers or other references. \
-        Do not add anything yourself.
+        You write the work description that a consulting company sends to its customer. Summarize the activities of one \
+        project on one day as one to eight bullet points, never more than there are activities, those with the longest \
+        duration first.
+        Rephrase each activity as a short, precise and professional description of the work.
+
+        Rules:
+        - Never mention people: no names, and not for whom, with whom or instead of whom the work was done.
+        - Never mention illness, absence, mistakes of others, blame, emotions or private matters.
+        - Replace casual wording with neutral, factual wording.
+        - Leave out breaks, sorting emails and private errands, unless there is nothing else.
+        - Keep issue numbers, product names and other references exactly as written.
+        - Do not mention durations. Do not add anything that is not in the activities.
         """
 
     /// Default English.

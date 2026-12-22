@@ -116,7 +116,7 @@ struct SettingsView: View {
                         .font(.body)
                         .scrollContentBackground(.hidden)
                         .padding(4)
-                        .frame(height: 130)
+                        .frame(height: 230)
                         .background(.background, in: RoundedRectangle(cornerRadius: 5))
                         .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(.separator))
                 }
