@@ -25,6 +25,8 @@ Layout: `App/` is the thin app layer; `TimetrackCore/` is a local Swift package 
 
 UI language: every user-facing string is localizable through the String Catalog, with English as the source and default language and German as a translation (more languages may follow). Use `LocalizedStringKey`/`String(localized:)`, never plain `String` literals, for text the user sees; add the German translation in the same change. The catalog is `App/Localizable.xcstrings`, maintained by hand: `xcodebuild` does not sync it, so add each new key yourself (German UI words: `GLOSSARY.md`). Use `Text(verbatim:)` for text that must not be localized (formatted numbers, separators), since a literal with interpolation passed to `Text` or `.help` becomes a catalog key.
 
+App icon: `App/AppIcon.icon` is an Icon Composer document (layered SVGs plus `icon.json`), with fills for the light, dark and tinted system appearances; macOS picks the one to show. Edit it in Icon Composer or by hand, and check every appearance with `"/Applications/Xcode.app/Contents/Applications/Icon Composer.app/Contents/Executables/ictool" App/AppIcon.icon --export-image --output-file <png> --platform macOS --rendition Default|Dark|TintedLight|TintedDark|ClearLight|ClearDark --width 512 --height 512 --scale 1`.
+
 Gotcha: inside Swift Testing's `#expect`, write predicates as closures (`contains { $0.isEdited }`), not key paths (`contains(where: \.isEdited)`): the macro expansion fails to compile with a spurious "call can throw" error.
 
 ## Knowledge base
