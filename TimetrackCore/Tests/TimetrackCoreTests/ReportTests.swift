@@ -109,4 +109,36 @@ struct ReportTests {
         #expect(day.projects[0].activities.map(\.minutes) == [8, 8])
         #expect(day.projects[0].activities[0].segments[0].minutes == 8)
     }
+
+    // MARK: Month (ticket #23)
+
+    @Test func projectSharesSplitTheDayByRoundedDuration() throws {
+        try track("Fix login @Acme", from: at(9), to: at(9, 50)) // 50 → 45
+        try track("Plan @Beta", from: at(10), to: at(10, 10)) // 10 → 15
+        try track("Read mail", from: at(11), to: at(11, 3)) // 3 → 0
+
+        let day = report([at(0)])[0]
+
+        #expect(day.projects.map(\.share) == [0.75, 0.25, 0])
+    }
+
+    @Test func dayWithoutRoundedTimeHasNoShares() throws {
+        try track("Read mail", from: at(11), to: at(11, 3)) // 3 → 0
+        #expect(report([at(0)])[0].projects.map(\.share) == [0])
+    }
+
+    @Test func monthHoldsEveryDayOfTheCalendarMonth() throws {
+        try track("Deploy @Acme", from: at(day: -14, 0, 30), to: at(day: -14, 1)) // 2026-11-30, the day before
+        try track("Fix login @Acme", from: at(day: 3, 9), to: at(day: 3, 10)) // Thursday 2026-12-17
+        try track("Close year @Beta", from: at(day: 17, 23), to: at(day: 18, 1)) // 2026-12-31 into 2027-01-01
+
+        let days = book.report(monthOf: at(day: 3, 12), calendar: calendar, roundingGridMinutes: 15, runningUntil: clock.now)
+
+        #expect(days.count == 31)
+        #expect(days.first?.day == at(day: -13, 0))
+        #expect(days.last?.day == at(day: 17, 0))
+        #expect(days.map(\.trackedMinutes).reduce(0, +) == 120)
+        #expect(days[16].projects.map { $0.project?.name } == ["Acme"])
+        #expect(days[30].projects.map(\.minutes) == [60])
+    }
 }

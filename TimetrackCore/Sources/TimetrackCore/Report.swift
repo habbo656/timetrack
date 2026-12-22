@@ -31,6 +31,9 @@ public struct ReportProject {
     public var minutes: Int { activities.reduce(0) { $0 + $1.minutes } }
     /// `minutes` to the nearest step of the rounding grid, halves rounded up.
     public let roundedMinutes: Int
+    /// The part of the Day's tracked time (`ReportDay.trackedMinutes`) this Project takes, 0...1; 0 while the Day has none.
+    /// The Month view's Project share bars.
+    public internal(set) var share: Double = 0
 }
 
 /// One local calendar Day of a Report.
@@ -76,8 +79,21 @@ extension ProjectBook {
                 case (_, nil): true
                 }
             }
-            return ReportDay(day: dayStart, projects: projects)
+            let tracked = projects.reduce(0) { $0 + $1.roundedMinutes }
+            return ReportDay(day: dayStart, projects: projects.map { project in
+                var project = project
+                project.share = tracked > 0 ? Double(project.roundedMinutes) / Double(tracked) : 0
+                return project
+            })
         }
+    }
+
+    /// The Month view: every Day of the calendar month containing `moment`, as `report(days:…)`.
+    public func report(monthOf moment: Date, calendar: Calendar, roundingGridMinutes: Int, runningUntil: Date) -> [ReportDay] {
+        guard let month = calendar.dateInterval(of: .month, for: moment) else { return [] }
+        let days = sequence(first: month.start) { calendar.date(byAdding: .day, value: 1, to: $0) }
+            .prefix { $0 < month.end }
+        return report(days: Array(days), calendar: calendar, roundingGridMinutes: roundingGridMinutes, runningUntil: runningUntil)
     }
 
     /// To the nearest step of the grid, halves rounded up.
