@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 /// Opens the Report window on demand. A menu-bar-only app has no main window, so the window is
-/// managed from AppKit and the app is activated to bring it to the front.
+/// managed from AppKit and shown through `WindowPresenter`.
 @MainActor
 final class ReportWindowController {
     private var window: NSWindow?
@@ -20,8 +20,7 @@ final class ReportWindowController {
         // Already open: keep the period, open editors and drafts.
         if let window, window.isVisible || window.isMiniaturized {
             store.refresh()
-            NSApp.activate()
-            window.makeKeyAndOrderFront(nil)
+            WindowPresenter.shared.show(window)
             return window
         }
         // Rebuilt on every opening so the running Time Entry reflects the moment of opening.
@@ -39,8 +38,7 @@ final class ReportWindowController {
             window.setFrameAutosaveName("ReportWindow")
             self.window = window
         }
-        NSApp.activate()
-        window?.makeKeyAndOrderFront(nil)
+        if let window { WindowPresenter.shared.show(window) }
         return window
     }
 }
