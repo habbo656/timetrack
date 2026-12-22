@@ -64,7 +64,18 @@ struct ReportView: View {
         } message: { entry in
             Text("“\(store.activityDescription(entry.activityID))” from \(Format.time(entry.start)) to \(Format.end(entry.end)) will be removed.")
         }
-        .task { openLaunchEditor() }
+        .alert("Replace edited Project Summary?", isPresented: Binding(
+            get: { editing.regenerating != nil }, set: { if !$0 { editing.regenerating = nil } }
+        ), presenting: editing.regenerating) { place in
+            Button("Replace", role: .destructive) { editing.regenerate(place) }
+            Button("Cancel", role: .cancel) {}
+        } message: { _ in
+            Text("Your own text will be lost.")
+        }
+        .task {
+            openLaunchEditor()
+            if LaunchOptions.summarize != nil { store.summarize(days: days) }
+        }
     }
 
     /// `--report-editor` opens an editor for the `report-editor` snapshot.

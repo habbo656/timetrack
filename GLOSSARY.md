@@ -49,7 +49,7 @@ The group in a Report that collects Activities without a Project; it is treated 
 _Avoid_: Unassigned, Other
 
 **Project Summary**:
-Bullet points describing what was done for one Project on one Day, generated from its Activities and editable by the user.
+Bullet points describing what was done for one Project on one Day, generated from its Activities and editable by the user. It is outdated once the Time Entries it was written from change (times, or the Activity's description or Project); the running one counts as changed when it ends. "Summarize" fills the missing and outdated ones of the Days shown and never touches one edited by hand; regenerating a single one replaces it, after a question when it was edited.
 _Avoid_: Description, notes, Zusammenfassung
 
 **Rounding Grid**:
@@ -63,8 +63,12 @@ _Avoid_: Percentage, ratio
 **Show Weekend**:
 The stored setting (default on) whether a Report's Week and Month show Saturday and Sunday.
 
+**Plain List**:
+The Activities' descriptions, longest first and without durations, stored as the Project Summary when the language model is unavailable or the user cancels waiting for it. "Summarize" replaces it once the model is available, unless it was edited by hand.
+_Avoid_: Fallback summary
+
 **Summary Prompt**:
-The user-editable instruction that tells the language model how to write Project Summaries.
+The user-editable instruction that tells the language model how to write Project Summaries. Changing it, or the summary language, makes no Project Summary outdated.
 
 ## Working hours
 

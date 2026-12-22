@@ -22,6 +22,9 @@ final class StoredSettings {
     var targetMinutes: [Int]?
     /// The Overtime Balance's first Day, as `Calendar.dayNumber`.
     var overtimeStartDay: Int?
+    /// Project Summaries (ProjectSummaries.swift): `SummaryLanguage`'s raw value and the Summary Prompt.
+    var summaryLanguage: String?
+    var summaryPrompt: String?
 
     init() {}
 }

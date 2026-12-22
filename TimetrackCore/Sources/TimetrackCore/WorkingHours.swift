@@ -190,8 +190,9 @@ extension ProjectBook {
             var segmentStart = max(entry.start, start)
             while segmentStart < entryEnd {
                 let day = calendar.startOfDay(for: segmentStart)
-                let segment = ReportSegment(timeEntry: entry, start: segmentStart,
-                                            end: min(entryEnd, calendar.nextDay(after: day)))
+                let dayEnd = calendar.nextDay(after: day)
+                let segment = ReportSegment(timeEntry: entry, start: segmentStart, end: min(entryEnd, dayEnd),
+                                            isCutAtMidnight: entryEnd >= dayEnd)
                 tracked[ProjectDay(day: day, project: activity.project?.id), default: 0] += segment.minutes
                 segmentStart = segment.end
             }

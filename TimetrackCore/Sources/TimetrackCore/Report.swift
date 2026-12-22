@@ -7,6 +7,8 @@ public struct ReportSegment: Identifiable {
     public let start: Date
     /// The Time Entry's end, cut at midnight; for the running one the moment the Report counts up to.
     public let end: Date
+    /// The Time Entry goes on after the Day.
+    let isCutAtMidnight: Bool
     public var isRunning: Bool { timeEntry.end == nil }
     public var minutes: Int { Int((end.timeIntervalSince(start) / 60).rounded()) }
     /// The Time Entry's id and the segment's start: unique within a Report.
@@ -34,6 +36,8 @@ public struct ReportProject {
     /// The part of the Day's tracked time (`ReportDay.trackedMinutes`) this Project takes, 0...1; 0 while the Day has none.
     /// The Month view's Project share bars.
     public internal(set) var share: Double = 0
+    /// `nil`: none yet.
+    public let summary: ProjectSummary?
 }
 
 /// One local calendar Day of a Report.
@@ -59,22 +63,30 @@ extension ProjectBook {
     public func report(days: [Date], calendar: Calendar, roundingGridMinutes: Int, runningUntil: Date) -> [ReportDay] {
         let entries = timeEntries
         let targetHours = targetHours(calendar: calendar)
+        let summaries = storedSummaries(days: days.map(calendar.dayNumber))
         return days.map { moment in
             let dayStart = calendar.startOfDay(for: moment)
             let dayEnd = calendar.nextDay(after: dayStart)
+            let dayNumber = calendar.dayNumber(dayStart)
             let segments = entries.compactMap { entry -> ReportSegment? in
                 let start = max(entry.start, dayStart)
                 let end = min(entry.end ?? max(runningUntil, entry.start), dayEnd)
                 guard end > start, entry.activity != nil else { return nil }
-                return ReportSegment(timeEntry: entry, start: start, end: end)
+                return ReportSegment(timeEntry: entry, start: start, end: end, isCutAtMidnight: end == dayEnd)
             }
             let projects = Dictionary(grouping: segments) { $0.timeEntry.activity?.project?.id }.values.map { projectSegments in
                 let activities = Dictionary(grouping: projectSegments) { $0.timeEntry.activity!.id }.values
                     .map { ReportActivity(activity: $0[0].timeEntry.activity!, segments: $0.sorted { $0.start < $1.start }) }
                     .sorted { ($0.minutes, $1.activity.descriptionText) > ($1.minutes, $0.activity.descriptionText) }
                 let minutes = activities.reduce(0) { $0 + $1.minutes }
-                return ReportProject(project: projectSegments[0].timeEntry.activity?.project, activities: activities,
-                                     roundedMinutes: Self.rounded(minutes, toGrid: roundingGridMinutes))
+                let project = projectSegments[0].timeEntry.activity?.project
+                let stored = summaries.first { $0.day == dayNumber && $0.projectID == project?.id }
+                let summary = stored.map {
+                    ProjectSummary(bullets: $0.bullets, isEdited: $0.isEdited, isPlainList: $0.isPlainList,
+                                   isOutdated: $0.source != Self.summarySource(activities))
+                }
+                return ReportProject(project: project, activities: activities,
+                                     roundedMinutes: Self.rounded(minutes, toGrid: roundingGridMinutes), summary: summary)
             }
             .sorted { lhs, rhs in
                 switch (lhs.project, rhs.project) {

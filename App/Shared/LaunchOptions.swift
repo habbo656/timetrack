@@ -55,6 +55,12 @@ enum LaunchOptions {
     /// (`overlap`: an edit refused for overlapping), for the `report-editor` snapshot.
     static var reportEditor: String? { value(after: "--report-editor") }
 
+    /// `--summarize model|available|preparing|off|ineligible|failing` presses "Summarize" when the Report opens, with
+    /// the real language model (`model`) or a simulated one in that state. Only in isolated runs: its texts must not reach the user's store.
+    static var summarize: SimulatedGenerator.State? {
+        usesIsolatedStore ? value(after: "--summarize").flatMap(SimulatedGenerator.State.init(rawValue:)) : nil
+    }
+
     /// `--input-text "Fix @ac"` pre-fills the input line (`input-line` snapshot), the new Activity
     /// field of the Away Time dialog (`away-time`) or the Report's editor (`report-editor`).
     static var inputText: String {

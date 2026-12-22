@@ -4,13 +4,14 @@ import TimetrackMockData
 
 extension ProjectBook {
     /// The Project store the app runs on (docs/adr/0006): the persistent one in Application Support,
-    /// or an isolated in-memory one for snapshot and `--now` runs. Seeded with the demo Projects while empty.
+    /// or an isolated in-memory one for snapshot and `--now` runs, seeded with the demo Projects.
     /// The isolated store's clock is pinned by `--now`; the persistent one runs on the exact time, not `LaunchOptions.now`,
     /// which is cut to the minute and would make the reminder and inactivity up to a minute late.
     static func openForApp() -> ProjectBook {
         let book: ProjectBook
         if LaunchOptions.usesIsolatedStore {
             book = try! ProjectBook(inMemory: true, clock: { LaunchOptions.now })
+            book.seedDemoProjects()
         } else {
             do {
                 book = try ProjectBook(url: storeURL())
@@ -18,12 +19,11 @@ extension ProjectBook {
                 quitBecauseTheStoreCannotBeOpened(error)
             }
         }
-        book.seedDemoProjectsIfEmpty()
         return book
     }
 
-    /// Tracks the mock history's Time Entries as if at their times and adds its Days Off, for the isolated store of
-    /// snapshot runs, so the Input Line suggests its Activities and the menu bar shows its running Time Entry.
+    /// Tracks the mock history's Time Entries as if at their times and adds its Days Off and Project Summaries, for the
+    /// isolated store of snapshot runs, so the Input Line suggests its Activities and the menu bar shows its running Time Entry.
     func seedHistory(_ data: MockDataSet) {
         let clock = self.clock
         defer { self.clock = clock }
@@ -38,6 +38,28 @@ extension ProjectBook {
             self.clock = { end }
             try? stopTracking()
         }
+        self.clock = clock
+        for summary in data.projectSummaries { seedSummary(summary, calendar: data.calendar) }
+    }
+
+    private func seedSummary(_ summary: MockProjectSummary, calendar: Calendar) {
+        let project = summary.projectID.flatMap(project)
+        func store() {
+            if summary.isEdited {
+                try? setProjectSummary(summary.bullets.joined(separator: "\n"), day: summary.day, project: project, calendar: calendar)
+            } else {
+                try? setGeneratedProjectSummary(summary.bullets, day: summary.day, project: project, calendar: calendar)
+            }
+        }
+        guard summary.isOutdated,
+              let entry = timeEntries.first(where: { $0.activity?.project == project && calendar.isDate($0.start, inSameDayAs: summary.day) }),
+              let activity = entry.activity
+        else { return store() }
+        // Outdated: written while one of its Time Entries started later than it does now.
+        let start = entry.start, description = activity.descriptionText
+        try? update(entry, start: start.addingTimeInterval(60), end: nil, description: description, project: project)
+        store()
+        try? update(entry, start: start, end: nil, description: description, project: project)
     }
 
     /// `~/Library/Application Support/Timetrack/Timetrack.store`, backed up by Time Machine.
@@ -62,10 +84,8 @@ extension ProjectBook {
         exit(1)
     }
 
-    /// The mock Project Summaries (until #25) and the isolated store's mock history refer to the demo Projects by their
-    /// fixed ids (docs/adr/0006).
-    private func seedDemoProjectsIfEmpty() {
-        guard projects.isEmpty else { return }
+    /// The isolated store's mock history refers to the demo Projects by their fixed ids (docs/adr/0006).
+    private func seedDemoProjects() {
         for demo in MockData.demoProjects {
             do {
                 let project = try createProject(id: demo.id, name: demo.name, description: demo.description, colorHex: demo.colorHex)

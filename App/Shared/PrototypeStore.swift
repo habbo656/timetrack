@@ -4,9 +4,8 @@ import TimetrackCore
 import TimetrackMockData
 
 /// The app's state, shared by the menu bar and all windows. Projects (#15), tracking (#16), the Report (#21), its
-/// editing (#24) and working hours (#22) come from TimetrackCore's `ProjectBook`; Project Summaries are still mock data
-/// that lasts until the app quits. `data` holds these and a copy of the Projects, but no Activities, Time Entries or
-/// Days Off.
+/// editing (#24), working hours (#22) and Project Summaries (#25) come from TimetrackCore's `ProjectBook`. `data` holds a
+/// copy of the Projects, but no Activities, Time Entries, Days Off or Project Summaries.
 @MainActor
 @Observable
 final class PrototypeStore {
@@ -70,7 +69,26 @@ final class PrototypeStore {
             onChange?()
         }
     }
-    /// Counts the changes to the real Activities, Time Entries and working hours: `ProjectBook` is not observable, so
+    /// The Project Summaries' language and Summary Prompt. Changing them leaves existing summaries as they are.
+    var summaryLanguage: SummaryLanguage {
+        didSet {
+            do {
+                try projectBook.setSummaryLanguage(summaryLanguage)
+            } catch {
+                NSLog("Timetrack: cannot store the summary language: \(error)")
+            }
+        }
+    }
+    var summaryPrompt: String {
+        didSet {
+            do {
+                try projectBook.setSummaryPrompt(summaryPrompt)
+            } catch {
+                NSLog("Timetrack: cannot store the Summary Prompt: \(error)")
+            }
+        }
+    }
+    /// Counts the changes to the real Activities, Time Entries, working hours and Project Summaries: `ProjectBook` is not observable, so
     /// views that show them read this to be updated.
     private(set) var historyRevision = 0
     /// The moment `data` or the history last changed or the Report was brought back; an open Report shows the running
@@ -85,14 +103,20 @@ final class PrototypeStore {
 
     /// Projects and tracking, persistent.
     @ObservationIgnored let projectBook: ProjectBook
+    /// Generates Project Summaries; observable itself.
+    @ObservationIgnored let summarizer: Summarizer
 
-    init(data: MockDataSet, projectBook: ProjectBook) {
+    init(data: MockDataSet, projectBook: ProjectBook, summaryGenerator: any SummaryGenerator) {
         self.projectBook = projectBook
+        summarizer = Summarizer(book: projectBook, generator: summaryGenerator)
+        summaryLanguage = projectBook.summaryLanguage
+        summaryPrompt = projectBook.summaryPrompt
         var data = data
         data.projects = Self.projects(in: projectBook)
         data.activities = []
         data.timeEntries = []
         data.daysOff = []
+        data.projectSummaries = []
         self.data = data
         var settings = MockSettings()
         // The menu bar display (#16), the Away Time thresholds (#18), launch at login (#19) and the reminder (#20)
@@ -112,6 +136,7 @@ final class PrototypeStore {
         // Assigned once, complete: each assignment after the first runs `didSet`, which would store the defaults
         // of the settings not loaded yet over the user's values.
         self.settings = settings
+        summarizer.onChange = { [weak self] in self?.historyChanged() }
     }
 
     // MARK: Tracking
@@ -166,6 +191,18 @@ final class PrototypeStore {
         // `ProjectBook` is not observable: reading the Projects updates an open editor when they change.
         _ = data.projects
         return projectBook.parseActivity(text, keeping: projectID.flatMap(projectBook.project)).mapError(InputLineError.init)
+    }
+
+    // MARK: Project Summaries
+
+    /// Fills the missing and outdated Project Summaries of these Days.
+    func summarize(days: [Date]) {
+        Task { await summarizer.summarize(days: days, calendar: data.calendar) }
+    }
+
+    /// Generates this one again, even when it was edited by hand.
+    func regenerateSummary(day: Date, projectID: MockProject.ID?) {
+        Task { await summarizer.regenerate(day: day, projectID: projectID, calendar: data.calendar) }
     }
 
     // MARK: Working hours

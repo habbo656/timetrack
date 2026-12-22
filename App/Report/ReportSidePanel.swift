@@ -1,4 +1,5 @@
 import SwiftUI
+import TimetrackCore
 import TimetrackMockData
 
 /// Summary of the visible period: per Day, per Project: rounded duration, Project Summary, Activities.
@@ -8,6 +9,7 @@ struct ReportSidePanel: View {
     let days: [DayGroup]
     /// All Days of the period: totals count every Time Entry, whether or not its Day is shown.
     let periodDays: [DayGroup]
+    @Environment(ReportEditing.self) private var editing
 
     var body: some View {
         VStack(spacing: 0) {
@@ -40,14 +42,56 @@ struct ReportSidePanel: View {
                 }
             }
             HStack {
-                // No function in the prototype (Summarize: #25, Copy: #26).
-                Button("Summarize", systemImage: "sparkles") {}
+                Button("Summarize", systemImage: "sparkles") { editing.store.summarize(days: days.map(\.day)) }
+                    .disabled(editing.store.summarizer.phase != .idle)
+                // No function in the prototype (#26).
                 Button("Copy", systemImage: "doc.on.doc") {}
                 Spacer()
             }
             .controlSize(.small)
+            SummarizerStatus(summarizer: editing.store.summarizer)
         }
         .padding(12)
+    }
+}
+
+/// What "Summarize" is doing, or what the user should know about its last run.
+private struct SummarizerStatus: View {
+    let summarizer: Summarizer
+
+    var body: some View {
+        switch summarizer.phase {
+        case .idle:
+            if let notice = summarizer.notice {
+                NoticeLabel(text: Self.text(notice)).fixedSize(horizontal: false, vertical: true)
+            }
+        case .preparing:
+            HStack {
+                ProgressView().controlSize(.small)
+                Text("Model is being prepared…").font(.callout)
+                Button("Cancel") { summarizer.cancelPreparing() }
+                    .controlSize(.small)
+                    .help("List the Activities instead")
+            }
+        case let .generating(done, total):
+            HStack {
+                ProgressView().controlSize(.small)
+                Text("Summarizing \(done + 1) of \(total)…").font(.callout.monospacedDigit())
+            }
+        }
+    }
+
+    private static func text(_ notice: Summarizer.Notice) -> String {
+        switch notice {
+        case .unavailable(.appleIntelligenceOff):
+            String(localized: "Apple Intelligence is turned off, so the Activities are listed instead. You can turn it on in System Settings.",
+                   comment: "Notice after Summarize without the language model")
+        case .unavailable(.deviceNotEligible):
+            String(localized: "This Mac does not support Apple Intelligence, so the Activities are listed instead.",
+                   comment: "Notice after Summarize without the language model")
+        case let .failed(count):
+            String(localized: "Project Summaries that could not be generated: \(count)", comment: "Notice after Summarize")
+        }
     }
 }
 
@@ -140,7 +184,13 @@ private struct ProjectCard: View {
                 Text("No Project Summary yet").font(.callout).foregroundStyle(.tertiary)
             }
             Spacer(minLength: 0)
-            EditButton(help: "Edit Project Summary", action: beginEditing)
+            if let summary = group.summary {
+                IconButton(symbol: "arrow.clockwise", help: "Regenerate Project Summary") {
+                    editing.regenerateSummary(summary, at: .init(day: day, project: group.project))
+                }
+                .disabled(editing.store.summarizer.phase != .idle)
+            }
+            IconButton(symbol: "pencil", help: "Edit Project Summary", action: beginEditing)
         }
         .contentShape(Rectangle())
         .onTapGesture(count: 2, perform: beginEditing)
@@ -202,7 +252,7 @@ private struct ActivityRow: View {
                 Text(group.activity.description).font(.callout)
                 Spacer()
                 Text(Format.duration(minutes: group.minutes)).font(.callout.monospacedDigit())
-                EditButton(help: "Edit Activity") { editing.open(.changeActivity(group.activity)) }
+                IconButton(symbol: "pencil", help: "Edit Activity") { editing.open(.changeActivity(group.activity)) }
             }
             .contentShape(Rectangle())
             .contextMenu {
@@ -212,13 +262,14 @@ private struct ActivityRow: View {
     }
 }
 
-/// A small pencil button.
-private struct EditButton: View {
+/// A small button with only a symbol.
+private struct IconButton: View {
+    let symbol: String
     let help: LocalizedStringKey
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) { Image(systemName: "pencil") }
+        Button(action: action) { Image(systemName: symbol) }
             .buttonStyle(.borderless)
             .controlSize(.small)
             .help(help)
