@@ -136,7 +136,7 @@ private struct WorkingHoursSettings: View {
     @State private var newFirst = LaunchOptions.now
     @State private var newLast = LaunchOptions.now
     /// The period whose row shows date pickers.
-    @State private var editedPeriod: DaysOff.ID?
+    @State private var editedPeriod: DaysOffPeriod.ID?
 
     private var calendar: Calendar { store.data.calendar }
 
@@ -191,7 +191,7 @@ private struct WorkingHoursSettings: View {
         }
     }
 
-    private func row(_ period: DaysOff) -> some View {
+    private func row(_ period: DaysOffPeriod) -> some View {
         HStack {
             Text(verbatim: Format.period(first: period.first, last: period.last)).monospacedDigit()
             Spacer()
@@ -208,9 +208,9 @@ private struct WorkingHoursSettings: View {
         }
     }
 
-    /// Up to today; the lower bound keeps a mistyped year from making the balance count centuries of Days.
-    private var startDates: ClosedRange<Date> {
-        calendar.date(from: DateComponents(year: 2000))!...LaunchOptions.now
+    /// The lower bound keeps a mistyped year from making the balance count centuries of Days.
+    private var startDates: PartialRangeFrom<Date> {
+        calendar.date(from: DateComponents(year: 2000))!...
     }
 
     private func name(of weekday: Weekday) -> String {
@@ -228,7 +228,7 @@ private struct DaysOffEditor: View {
     @State private var first: Date
     @State private var last: Date
 
-    init(period: DaysOff, cancel: @escaping () -> Void, save: @escaping (_ first: Date, _ last: Date) -> Void) {
+    init(period: DaysOffPeriod, cancel: @escaping () -> Void, save: @escaping (_ first: Date, _ last: Date) -> Void) {
         self.cancel = cancel
         self.save = save
         _first = State(initialValue: period.first)
@@ -245,7 +245,7 @@ private struct DaysOffEditor: View {
     }
 }
 
-/// The first and last Day of a period; the last one follows when the first is moved past it.
+/// The first and last Day of a period; the last one follows the first while they are the same or when it is passed.
 private struct DaysOffPicker: View {
     @Binding var first: Date
     @Binding var last: Date
@@ -255,7 +255,10 @@ private struct DaysOffPicker: View {
         DatePicker("From", selection: $first, displayedComponents: .date).labelsHidden().fixedSize()
         Text(verbatim: "–")
         DatePicker("To", selection: $last, in: first..., displayedComponents: .date).labelsHidden().fixedSize()
-            .onChange(of: first) { if last < first { last = first } }
+            .onChange(of: first) { old, new in
+                // A single Day stays one when it is moved; otherwise choosing a past Day would span until today.
+                if Calendar.current.isDate(last, inSameDayAs: old) || last < new { last = new }
+            }
     }
 }
 

@@ -180,7 +180,7 @@ final class PrototypeStore {
         return projectBook.overtimeStartDate(calendar: data.calendar)
     }
 
-    var daysOff: [DaysOff] {
+    var daysOff: [DaysOffPeriod] {
         _ = historyRevision
         return projectBook.daysOff(calendar: data.calendar)
     }

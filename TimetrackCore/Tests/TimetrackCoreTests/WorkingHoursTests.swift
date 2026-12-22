@@ -206,4 +206,19 @@ struct WorkingHoursTests {
             #expect(book.overtimeStartDate(calendar: calendar) == at(day: -30))
         }
     }
+
+    /// In Santiago the clocks go from 00:00 to 01:00 on Sunday 2026-09-06, so that Day starts at 01:00.
+    @Test func reportAndBalanceAgreeWhenTheClocksSkipMidnight() throws {
+        var santiago = calendar
+        santiago.timeZone = try #require(TimeZone(identifier: "America/Santiago"))
+        func local(_ day: Int, _ hour: Int, _ minute: Int = 0) -> Date {
+            santiago.date(from: DateComponents(year: 2026, month: 9, day: day, hour: hour, minute: minute))!
+        }
+        try track("Deploy @Acme", from: local(6, 23, 30), to: local(7, 1))
+
+        let days = book.report(days: [local(6, 12), local(7, 12)], calendar: santiago, roundingGridMinutes: 1, runningUntil: clock.now)
+
+        #expect(days.map(\.trackedMinutes) == [30, 60])
+        #expect(book.overtimeBalanceMinutes(calendar: santiago, roundingGridMinutes: 1, asOf: clock.now) == -390) // 1:30 of 8:00
+    }
 }

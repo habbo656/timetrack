@@ -29,7 +29,7 @@ final class StoredDaysOff {
 }
 
 /// A period of Days Off, e.g. a vacation; a single Day has the same `first` and `last`.
-public struct DaysOff: Identifiable, Equatable, Sendable {
+public struct DaysOffPeriod: Identifiable, Equatable, Sendable {
     public let id: UUID
     /// The first Day's start.
     public let first: Date
@@ -37,7 +37,30 @@ public struct DaysOff: Identifiable, Equatable, Sendable {
     public let last: Date
 }
 
+/// The Target Hours and Days Off in force, read from the store once for a query over many Days.
+struct TargetHours {
+    let calendar: Calendar
+    /// By `Weekday.rawValue`.
+    let minutesByWeekday: [Int]
+    let daysOff: [StoredDaysOff]
+
+    func isDayOff(_ moment: Date) -> Bool {
+        let day = calendar.dayNumber(moment)
+        return daysOff.contains { $0.contains(day) }
+    }
+
+    /// 0 on a Day Off.
+    func minutes(on moment: Date) -> Int {
+        isDayOff(moment) ? 0 : minutesByWeekday[Weekday(moment, calendar: calendar).rawValue]
+    }
+}
+
 extension Calendar {
+    /// The start of the Day after the one starting at `day`; not always midnight, where the clocks skip it.
+    func nextDay(after day: Date) -> Date {
+        startOfDay(for: date(byAdding: .day, value: 1, to: day)!)
+    }
+
     /// The Day containing `moment` as the number "yyyymmdd"; later Days have larger numbers.
     func dayNumber(_ moment: Date) -> Int {
         let parts = dateComponents([.year, .month, .day], from: moment)
@@ -61,6 +84,10 @@ extension ProjectBook {
         storedSettings?.targetMinutes ?? Self.defaultTargetMinutes
     }
 
+    func targetHours(calendar: Calendar) -> TargetHours {
+        TargetHours(calendar: calendar, minutesByWeekday: targetMinutesByWeekday, daysOff: storedDaysOff)
+    }
+
     /// The Target Hours of a weekday, in minutes.
     public func targetMinutes(for weekday: Weekday) -> Int {
         targetMinutesByWeekday[weekday.rawValue]
@@ -81,13 +108,14 @@ extension ProjectBook {
     }
 
     /// The periods of Days Off by date. They may overlap: a holiday within a vacation stays when the vacation is removed.
-    public func daysOff(calendar: Calendar) -> [DaysOff] {
-        storedDaysOff.map { DaysOff(id: $0.id, first: calendar.day(number: $0.firstDay), last: calendar.day(number: $0.lastDay)) }
+    public func daysOff(calendar: Calendar) -> [DaysOffPeriod] {
+        storedDaysOff.map {
+            DaysOffPeriod(id: $0.id, first: calendar.day(number: $0.firstDay), last: calendar.day(number: $0.lastDay))
+        }
     }
 
     public func isDayOff(_ moment: Date, calendar: Calendar) -> Bool {
-        let day = calendar.dayNumber(moment)
-        return storedDaysOff.contains { $0.contains(day) }
+        targetHours(calendar: calendar).isDayOff(moment)
     }
 
     /// Makes every Day between the two moments a Day Off, both included and in either order. A period that is
@@ -143,17 +171,12 @@ extension ProjectBook {
     public func overtimeBalanceMinutes(calendar: Calendar, roundingGridMinutes: Int, asOf moment: Date) -> Int {
         let start = overtimeStartDate(calendar: calendar)
         guard start <= moment else { return 0 }
-        let end = Self.nextDay(after: calendar.startOfDay(for: moment), calendar: calendar)
+        let end = calendar.nextDay(after: calendar.startOfDay(for: moment))
 
-        let targets = targetMinutesByWeekday
-        let daysOff = storedDaysOff
-        let target = sequence(first: start) { Self.nextDay(after: $0, calendar: calendar) }
+        let targetHours = targetHours(calendar: calendar)
+        let target = sequence(first: start) { calendar.nextDay(after: $0) }
             .prefix { $0 < end }
-            .reduce(0) { sum, day in
-                let number = calendar.dayNumber(day)
-                if daysOff.contains(where: { $0.contains(number) }) { return sum }
-                return sum + targets[Weekday(day, calendar: calendar).rawValue]
-            }
+            .reduce(0) { $0 + targetHours.minutes(on: $1) }
 
         // One pass over the Time Entries instead of one Report per Day: the start date may be years ago.
         struct ProjectDay: Hashable {
@@ -168,16 +191,11 @@ extension ProjectBook {
             while segmentStart < entryEnd {
                 let day = calendar.startOfDay(for: segmentStart)
                 let segment = ReportSegment(timeEntry: entry, start: segmentStart,
-                                            end: min(entryEnd, Self.nextDay(after: day, calendar: calendar)))
+                                            end: min(entryEnd, calendar.nextDay(after: day)))
                 tracked[ProjectDay(day: day, project: activity.project?.id), default: 0] += segment.minutes
                 segmentStart = segment.end
             }
         }
         return tracked.values.reduce(0) { $0 + Self.rounded($1, toGrid: roundingGridMinutes) } - target
-    }
-
-    /// The start of the Day after the one starting at `day`.
-    private static func nextDay(after day: Date, calendar: Calendar) -> Date {
-        calendar.startOfDay(for: calendar.date(byAdding: .day, value: 1, to: day)!)
     }
 }

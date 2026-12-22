@@ -113,9 +113,11 @@ public enum MockData {
         MockProject(id: UUID(uuidString: "6D0C3A1E-0004-4000-8000-000000000004")!, name: "Legacy", description: "Legacy Migration", colorHex: "#8B5CF6", isArchived: true),
     ]
 
-    /// Calendar with Monday as first weekday, matching the Report's Week.
+    /// Calendar with Monday as first weekday, matching the Report's Week. It follows the Mac's time zone, as the date
+    /// formats and pickers do; otherwise Days would shift against them when the zone changes while the app runs.
     public static var calendar: Calendar {
         var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .autoupdatingCurrent
         calendar.firstWeekday = 2
         calendar.minimumDaysInFirstWeek = 4
         return calendar

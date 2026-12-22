@@ -58,10 +58,10 @@ extension ProjectBook {
     /// rounded to the nearest step of `roundingGridMinutes`.
     public func report(days: [Date], calendar: Calendar, roundingGridMinutes: Int, runningUntil: Date) -> [ReportDay] {
         let entries = timeEntries
-        let daysOff = storedDaysOff
+        let targetHours = targetHours(calendar: calendar)
         return days.map { moment in
             let dayStart = calendar.startOfDay(for: moment)
-            let dayEnd = calendar.date(byAdding: .day, value: 1, to: dayStart) ?? dayStart
+            let dayEnd = calendar.nextDay(after: dayStart)
             let segments = entries.compactMap { entry -> ReportSegment? in
                 let start = max(entry.start, dayStart)
                 let end = min(entry.end ?? max(runningUntil, entry.start), dayEnd)
@@ -83,14 +83,12 @@ extension ProjectBook {
                 case (_, nil): true
                 }
             }
-            let dayNumber = calendar.dayNumber(dayStart)
-            let isDayOff = daysOff.contains { $0.contains(dayNumber) }
             let tracked = projects.reduce(0) { $0 + $1.roundedMinutes }
             return ReportDay(day: dayStart, projects: projects.map { project in
                 var project = project
                 project.share = tracked > 0 ? Double(project.roundedMinutes) / Double(tracked) : 0
                 return project
-            }, isDayOff: isDayOff, targetMinutes: isDayOff ? 0 : targetMinutes(for: Weekday(dayStart, calendar: calendar)))
+            }, isDayOff: targetHours.isDayOff(dayStart), targetMinutes: targetHours.minutes(on: dayStart))
         }
     }
 
