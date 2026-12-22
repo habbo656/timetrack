@@ -1,8 +1,9 @@
 import Foundation
+import TimetrackCore
 import TimetrackMockData
 
-// Prototype-only presentation logic over mock data (spec #5, Phase 1).
-// Phase 2 replaces this with Report queries from TimetrackCore; keep it simple, not authoritative.
+// The Report's presentation: Days, Projects, Activities and Time Entries come from TimetrackCore's Report
+// query (#21); Project Summaries, Target Hours and Days Off are still the prototype's mock data.
 
 /// The kind of period a Report shows.
 enum ReportPeriod: String, CaseIterable, Identifiable {
@@ -66,8 +67,10 @@ struct DayGroup: Identifiable {
     var trackedMinutes: Int { projects.reduce(0) { $0 + $1.roundedMinutes } }
 }
 
+@MainActor
 struct ReportPrototypeModel {
     let data: MockDataSet
+    let book: ProjectBook
     /// The running Time Entry is shown with its length as of this moment (no live growth).
     let openedAt: Date
     let roundingGridMinutes: Int
@@ -116,46 +119,22 @@ struct ReportPrototypeModel {
     // MARK: Time Entries
 
     func segments(on day: Date) -> [EntrySegment] {
-        let dayStart = calendar.startOfDay(for: day)
-        let dayEnd = calendar.date(byAdding: .day, value: 1, to: dayStart)!
-        return data.timeEntries.compactMap { entry in
-            let end = entry.end ?? openedAt
-            let start = max(entry.start, dayStart), clippedEnd = min(end, dayEnd)
-            guard start < clippedEnd, let activity = data.activity(entry.activityID) else { return nil }
-            return EntrySegment(
-                id: "\(entry.id)-\(dayStart.timeIntervalSince1970)",
-                entry: entry, activity: activity, project: data.project(activity.projectID),
-                start: start, end: clippedEnd)
-        }
+        reportDay(for: day).projects.flatMap { $0.activities.flatMap(\.segments) }.map(segment)
     }
 
     // MARK: Grouping
 
     func dayGroup(for day: Date) -> DayGroup {
-        let dayStart = calendar.startOfDay(for: day)
-        let segments = segments(on: dayStart)
-
-        let byProject = Dictionary(grouping: segments) { $0.project?.id }
-        let projects = byProject.map { projectID, projectSegments in
-            let byActivity = Dictionary(grouping: projectSegments) { $0.activity.id }
-            let activities = byActivity.values
-                .map { ActivityGroup(activity: $0[0].activity, segments: $0.sorted { $0.start < $1.start }) }
-                .sorted { $0.minutes > $1.minutes }
-            let total = activities.reduce(0) { $0 + $1.minutes }
+        let report = reportDay(for: day)
+        let dayStart = report.day
+        let projects = report.projects.map { group in
+            let projectID = group.project?.id
             return ProjectGroup(
                 id: "\(dayStart.timeIntervalSince1970)-\(projectID?.uuidString ?? "none")",
                 project: data.project(projectID),
-                activities: activities,
+                activities: group.activities.map { ActivityGroup(activity: Self.activity($0.activity), segments: $0.segments.map(segment)) },
                 summary: data.projectSummaries.first { $0.day == dayStart && $0.projectID == projectID },
-                roundedMinutes: rounded(total))
-        }
-        .sorted { lhs, rhs in
-            // Projects by name, "No Project" last.
-            switch (lhs.project, rhs.project) {
-            case let (l?, r?): l.name < r.name
-            case (nil, _): false
-            case (_, nil): true
-            }
+                roundedMinutes: group.roundedMinutes)
         }
 
         let isDayOff = data.daysOff.contains(dayStart)
@@ -176,8 +155,24 @@ struct ReportPrototypeModel {
         return data.targetMinutes[weekday] ?? 0
     }
 
-    /// To the nearest step of the rounding grid.
-    func rounded(_ minutes: Int) -> Int {
-        Int((Double(minutes) / Double(roundingGridMinutes)).rounded()) * roundingGridMinutes
+    private func reportDay(for day: Date) -> ReportDay {
+        book.report(days: [day], calendar: calendar, roundingGridMinutes: roundingGridMinutes, runningUntil: openedAt)[0]
+    }
+
+    private func segment(_ segment: ReportSegment) -> EntrySegment {
+        let entry = Self.timeEntry(segment.timeEntry)
+        let activity = segment.timeEntry.activity.map(Self.activity) ?? MockActivity(id: UUID(), description: "", projectID: nil)
+        return EntrySegment(id: segment.id, entry: entry, activity: activity, project: data.project(activity.projectID),
+                            start: segment.start, end: segment.end)
+    }
+
+    /// The core's Activity in the prototype UI's terms, with the same id.
+    static func activity(_ activity: Activity) -> MockActivity {
+        MockActivity(id: activity.id, description: activity.descriptionText, projectID: activity.project?.id)
+    }
+
+    /// The core's Time Entry in the prototype UI's terms, with the same id.
+    static func timeEntry(_ entry: TimeEntry) -> MockTimeEntry {
+        MockTimeEntry(id: entry.id, activityID: entry.activity?.id ?? UUID(), start: entry.start, end: entry.end)
     }
 }

@@ -3,10 +3,10 @@ import Observation
 import TimetrackCore
 import TimetrackMockData
 
-/// The app's state, shared by the menu bar and all windows. Projects (#15) and tracking (#16) come from
-/// TimetrackCore's `ProjectBook`; the Report's history and Project Summaries are still mock data that lasts
-/// until the app quits, until #21 replaces it. Starting and stopping are mirrored into the mock data so
-/// the Report shows them meanwhile.
+/// The app's state, shared by the menu bar and all windows. Projects (#15), tracking (#16) and the Report's
+/// Days and Weeks (#21) come from TimetrackCore's `ProjectBook`; Project Summaries, Target Hours and Days Off
+/// are still mock data that lasts until the app quits. `data` holds a copy of the real Activities and Time Entries
+/// for the windows not yet on the core (the Report's editors, until #24), renewed after each change to tracking.
 @MainActor
 @Observable
 final class PrototypeStore {
@@ -46,6 +46,14 @@ final class PrototypeStore {
                 // Isolated runs never touch the system's login items.
                 if !LaunchOptions.usesIsolatedStore { LoginItem.apply(settings.launchesAtLogin) }
             }
+            if settings.showsWeekend != oldValue.showsWeekend || settings.roundingGridMinutes != oldValue.roundingGridMinutes {
+                do {
+                    try projectBook.setShowsWeekend(settings.showsWeekend)
+                    try projectBook.setRoundingGridMinutes(settings.roundingGridMinutes)
+                } catch {
+                    NSLog("Timetrack: cannot store the Report settings: \(error)")
+                }
+            }
             if settings.menuBarDisplay != oldValue.menuBarDisplay {
                 do {
                     try projectBook.setMenuBarDisplay(settings.menuBarDisplay.rawValue)
@@ -73,10 +81,13 @@ final class PrototypeStore {
         self.projectBook = projectBook
         var data = data
         data.projects = Self.projects(in: projectBook)
+        Self.copyHistory(of: projectBook, into: &data)
         self.data = data
         var settings = MockSettings()
         // The menu bar display (#16), the Away Time thresholds (#18), launch at login (#19) and the reminder (#20)
-        // are stored with the data (docs/adr/0001); the other settings are still the prototype's.
+        // and the Report's (#21) are stored with the data (docs/adr/0001); the other settings are still the prototype's.
+        settings.showsWeekend = projectBook.showsWeekend
+        settings.roundingGridMinutes = projectBook.roundingGridMinutes
         settings.launchesAtLogin = projectBook.launchesAtLogin
         settings.isReminderOn = projectBook.isReminderOn
         settings.reminderDelayMinutes = projectBook.reminderDelayMinutes
@@ -96,7 +107,6 @@ final class PrototypeStore {
 
     /// Starts the Activity with this description and Project now, ending the running Time Entry.
     func start(description: String, projectID: MockProject.ID?) {
-        mockAwayStart = nil // starting by hand discards Away Time
         let running = projectBook.runningTimeEntry?.id
         do {
             // Starting the running Activity again keeps its Time Entry running.
@@ -105,64 +115,38 @@ final class PrototypeStore {
             NSLog("Timetrack: cannot start tracking: \(error)")
             return
         }
-        data = data.startingActivity(description: description, projectID: projectID, at: LaunchOptions.now)
+        syncHistory()
     }
 
     func stopTracking() {
-        mockAwayStart = nil
         do {
             try projectBook.stopTracking()
         } catch {
             NSLog("Timetrack: cannot stop tracking: \(error)")
             return
         }
-        data = data.stoppingTracking(at: LaunchOptions.now)
+        syncHistory()
     }
 
     // MARK: Away Time
 
-    /// Where the mock running Time Entry stopped for Away Time, to resume it there.
-    @ObservationIgnored private var mockAwayStart: Date?
-
-    /// Passes a system event (AwayMonitor) to the core and mirrors its effect on tracking into the mock data.
+    /// Passes a system event (AwayMonitor) to the core.
     func handleSystemEvent(_ event: (ProjectBook) -> Void) {
-        let before = projectBook.runningTimeEntry
+        let before = historyFingerprint
         event(projectBook)
-        let after = projectBook.runningTimeEntry
-        if let before, after == nil, let end = before.end {
-            mockAwayStart = end
-            data = data.stoppingTracking(at: end)
-        } else if before == nil, let after, let start = mockAwayStart {
-            // Short Away Time: the stopped Time Entry runs on.
-            mockAwayStart = nil
-            if let index = data.timeEntries.lastIndex(where: { $0.end == start }) {
-                data.timeEntries[index].end = nil
-            } else if let activity = after.activity {
-                data = data.startingActivity(description: activity.descriptionText, projectID: activity.project?.id, at: start)
-            }
-        }
+        if historyFingerprint != before { syncHistory() }
     }
 
-    /// Resolves the pending Away Time in the core and mirrors it into the mock data.
+    /// Resolves the pending Away Time in the core.
     func resolveAwayTime(_ assignment: AwayTimeAssignment, thenTracking: Bool) {
-        guard let away = projectBook.pendingAwayTime else { return }
-        let last = (description: away.lastActivity.descriptionText, projectID: away.lastActivity.project?.id)
+        guard projectBook.pendingAwayTime != nil else { return }
         do {
             try projectBook.resolveAwayTime(assignment, thenTracking: thenTracking)
         } catch {
             NSLog("Timetrack: cannot resolve the Away Time: \(error)")
             return
         }
-        mockAwayStart = nil
-        guard let lastID = data.activities.first(where: { $0.description == last.description && $0.projectID == last.projectID })?.id
-        else { return }
-        let mockAssignment: MockAwayTimeAssignment = switch assignment {
-        case .lastActivity: .lastActivity
-        case let .activity(description, project): .activity(description: description, projectID: project?.id)
-        case .discard: .discard
-        }
-        data = data.resolvingAwayTime(MockAwayTime(start: away.start, end: away.end, lastActivityID: lastID),
-                                      assigningTo: mockAssignment, thenTracking: thenTracking)
+        syncHistory()
     }
 
     /// Parses the Input Line against the real Projects, in the input line's terms.
@@ -224,6 +208,23 @@ final class PrototypeStore {
         defer { syncProjects() }
         try projectBook.delete(project)
         data = data.deletingProject(id)
+    }
+
+    /// Changes when a Time Entry is added, removed or ends differently: then `data` needs renewing.
+    private var historyFingerprint: [String] {
+        projectBook.timeEntries.map { "\($0.id)-\($0.end?.timeIntervalSinceReferenceDate ?? -1)" }
+    }
+
+    /// Renews the copy of the real Activities and Time Entries in `data`.
+    func syncHistory() {
+        var data = data
+        Self.copyHistory(of: projectBook, into: &data)
+        self.data = data
+    }
+
+    private static func copyHistory(of book: ProjectBook, into data: inout MockDataSet) {
+        data.activities = book.activities.map(ReportPrototypeModel.activity)
+        data.timeEntries = book.timeEntries.map(ReportPrototypeModel.timeEntry)
     }
 
     private func syncProjects() {
