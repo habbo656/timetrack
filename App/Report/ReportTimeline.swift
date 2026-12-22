@@ -80,7 +80,7 @@ struct ReportTimeline: View {
                     Spacer(minLength: 0).frame(height: hourHeight - 0.5)
                 }
             }
-            if model.data.daysOff.contains(dayStart) {
+            if model.isDayOff(dayStart) {
                 Rectangle().fill(.quaternary.opacity(0.4))
                     .overlay(alignment: .top) {
                         Text("Day Off").font(.caption).foregroundStyle(.secondary).padding(.top, 8)

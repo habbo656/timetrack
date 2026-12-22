@@ -22,11 +22,14 @@ extension ProjectBook {
         return book
     }
 
-    /// Tracks the mock history's Time Entries as if at their times, for the isolated store of snapshot runs,
-    /// so the Input Line suggests its Activities and the menu bar shows its running Time Entry.
+    /// Tracks the mock history's Time Entries as if at their times and adds its Days Off, for the isolated store of
+    /// snapshot runs, so the Input Line suggests its Activities and the menu bar shows its running Time Entry.
     func seedHistory(_ data: MockDataSet) {
         let clock = self.clock
         defer { self.clock = clock }
+        for period in data.daysOff {
+            try? addDaysOff(from: period.lowerBound, to: period.upperBound, calendar: data.calendar)
+        }
         for entry in data.timeEntries.sorted(by: { $0.start < $1.start }) {
             guard let activity = data.activity(entry.activityID) else { continue }
             self.clock = { entry.start }

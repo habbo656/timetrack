@@ -3,9 +3,10 @@ import Observation
 import TimetrackCore
 import TimetrackMockData
 
-/// The app's state, shared by the menu bar and all windows. Projects (#15), tracking (#16), the Report (#21) and its
-/// editing (#24) come from TimetrackCore's `ProjectBook`; Project Summaries, Target Hours and Days Off are still mock
-/// data that lasts until the app quits. `data` holds these and a copy of the Projects, but no Activities or Time Entries.
+/// The app's state, shared by the menu bar and all windows. Projects (#15), tracking (#16), the Report (#21), its
+/// editing (#24) and working hours (#22) come from TimetrackCore's `ProjectBook`; Project Summaries are still mock data
+/// that lasts until the app quits. `data` holds these and a copy of the Projects, but no Activities, Time Entries or
+/// Days Off.
 @MainActor
 @Observable
 final class PrototypeStore {
@@ -69,8 +70,8 @@ final class PrototypeStore {
             onChange?()
         }
     }
-    /// Counts the changes to the real Activities and Time Entries: `ProjectBook` is not observable, so views that show
-    /// them read this to be updated.
+    /// Counts the changes to the real Activities, Time Entries and working hours: `ProjectBook` is not observable, so
+    /// views that show them read this to be updated.
     private(set) var historyRevision = 0
     /// The moment `data` or the history last changed or the Report was brought back; an open Report shows the running
     /// Time Entry as of then.
@@ -91,6 +92,7 @@ final class PrototypeStore {
         data.projects = Self.projects(in: projectBook)
         data.activities = []
         data.timeEntries = []
+        data.daysOff = []
         self.data = data
         var settings = MockSettings()
         // The menu bar display (#16), the Away Time thresholds (#18), launch at login (#19) and the reminder (#20)
@@ -164,6 +166,34 @@ final class PrototypeStore {
         // `ProjectBook` is not observable: reading the Projects updates an open editor when they change.
         _ = data.projects
         return projectBook.parseActivity(text, keeping: projectID.flatMap(projectBook.project)).mapError(InputLineError.init)
+    }
+
+    // MARK: Working hours
+
+    func targetMinutes(for weekday: Weekday) -> Int {
+        _ = historyRevision
+        return projectBook.targetMinutes(for: weekday)
+    }
+
+    var overtimeStartDate: Date {
+        _ = historyRevision
+        return projectBook.overtimeStartDate(calendar: data.calendar)
+    }
+
+    var daysOff: [DaysOff] {
+        _ = historyRevision
+        return projectBook.daysOff(calendar: data.calendar)
+    }
+
+    /// Changes Target Hours, Days Off or the Overtime Balance's start date on the core.
+    func editWorkingHours(_ edit: (ProjectBook) throws -> Void) {
+        do {
+            try edit(projectBook)
+        } catch {
+            NSLog("Timetrack: cannot store the working hours: \(error)")
+            return
+        }
+        historyChanged()
     }
 
     // MARK: Away Time

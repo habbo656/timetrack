@@ -2,8 +2,8 @@ import Foundation
 import TimetrackCore
 import TimetrackMockData
 
-// The Report's presentation: Days, Projects, Activities and Time Entries come from TimetrackCore's Report
-// query (#21); Project Summaries, Target Hours and Days Off are still the prototype's mock data.
+// The Report's presentation: Days, Projects, Activities, Time Entries (#21) and working hours (#22) come from
+// TimetrackCore's Report query; Project Summaries are still the prototype's mock data.
 
 /// The kind of period a Report shows.
 enum ReportPeriod: String, CaseIterable, Identifiable {
@@ -73,7 +73,7 @@ struct DayGroup: Identifiable {
 struct ReportPrototypeModel {
     let data: MockDataSet
     let book: ProjectBook
-    /// Differs after each change to the history, so that SwiftUI updates the views given this model.
+    /// Differs after each change to the history or working hours, so that SwiftUI updates the views given this model.
     let historyRevision: Int
     /// The running Time Entry is shown with its length as of this moment (no live growth).
     let openedAt: Date
@@ -151,22 +151,18 @@ struct ReportPrototypeModel {
                 share: group.share)
         }
 
-        let isDayOff = data.daysOff.contains(dayStart)
-        return DayGroup(day: dayStart, isDayOff: isDayOff, targetMinutes: isDayOff ? 0 : target(for: dayStart), projects: projects)
+        return DayGroup(day: dayStart, isDayOff: report.isDayOff, targetMinutes: report.targetMinutes, projects: projects)
     }
 
-    func target(for day: Date) -> Int {
-        // Calendar weekday: 1 = Sunday … 7 = Saturday.
-        let weekday: Weekday = switch calendar.component(.weekday, from: day) {
-        case 1: .sunday
-        case 2: .monday
-        case 3: .tuesday
-        case 4: .wednesday
-        case 5: .thursday
-        case 6: .friday
-        default: .saturday
-        }
-        return data.targetMinutes[weekday] ?? 0
+    // MARK: Working hours
+
+    func isDayOff(_ day: Date) -> Bool {
+        book.isDayOff(day, calendar: calendar)
+    }
+
+    /// Up to the Day of `openedAt`, whichever period is shown.
+    var overtimeBalanceMinutes: Int {
+        book.overtimeBalanceMinutes(calendar: calendar, roundingGridMinutes: roundingGridMinutes, asOf: openedAt)
     }
 
     private func reportDay(for day: Date) -> ReportDay {

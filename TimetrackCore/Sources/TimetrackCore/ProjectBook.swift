@@ -13,7 +13,8 @@ public enum ProjectError: Error, Equatable, Sendable {
 }
 
 /// The app's data on a SwiftData store: Projects and their lifecycle rules, Activities and Time Entries
-/// with tracking (Tracker.swift) and Input Line suggestions (Suggestions.swift), and the stored settings (Settings.swift).
+/// with tracking (Tracker.swift) and Input Line suggestions (Suggestions.swift), the stored settings
+/// (Settings.swift), and Target Hours, Days Off and the Overtime Balance (WorkingHours.swift).
 @MainActor
 public final class ProjectBook {
     let context: ModelContext
@@ -41,7 +42,8 @@ public final class ProjectBook {
         } else {
             ModelConfiguration(isStoredInMemoryOnly: true)
         }
-        let container = try ModelContainer(for: Project.self, Activity.self, TimeEntry.self, StoredSettings.self, Heartbeat.self, configurations: configuration)
+        let container = try ModelContainer(for: Project.self, Activity.self, TimeEntry.self, StoredSettings.self, Heartbeat.self, StoredDaysOff.self,
+                                           configurations: configuration)
         context = ModelContext(container)
     }
 

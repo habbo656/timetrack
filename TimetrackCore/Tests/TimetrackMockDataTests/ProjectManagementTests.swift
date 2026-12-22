@@ -66,13 +66,6 @@ struct ProjectManagementTests {
 
     // MARK: Settings
 
-    @Test func aDayOffIsMarkedOncePerDayAndCleared() {
-        let noon = MockDataTests.date(2026, 12, 24, 12, 0), day = MockDataTests.date(2026, 12, 24, 0, 0)
-        let marked = data.settingDayOff(noon, true).settingDayOff(day, true)
-        #expect(marked.daysOff.filter { $0 == day }.count == 1)
-        #expect(marked.settingDayOff(noon, false).daysOff == data.daysOff)
-    }
-
     /// Defaults from spec #5.
     @Test func settingsStartWithTheSpecifiedDefaults() {
         let settings = MockSettings()

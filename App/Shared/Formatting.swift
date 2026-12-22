@@ -44,6 +44,12 @@ enum Format {
     /// The end of a Time Entry: its time, or "now" while running.
     static func end(_ end: Date?) -> String { end.map(time) ?? now }
 
+    /// "21.12.2026 – 03.01.2027" in the user's date format; a single Day is just its date.
+    static func period(first: Date, last: Date) -> String {
+        let format = Date.FormatStyle.dateTime.day(.twoDigits).month(.twoDigits).year()
+        return first == last ? first.formatted(format) : "\(first.formatted(format)) – \(last.formatted(format))"
+    }
+
     static func time(_ date: Date) -> String {
         date.formatted(date: .omitted, time: .shortened)
     }

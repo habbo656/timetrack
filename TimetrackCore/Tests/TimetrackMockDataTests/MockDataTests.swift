@@ -88,12 +88,9 @@ struct MockDataTests {
     }
 
     @Test(arguments: moments)
-    func hasTargetHoursAndADayOffWithoutTimeEntries(now: Date) {
+    func hasADayOffWithoutTimeEntries(now: Date) {
         let data = MockData.make(now: now)
-        #expect(data.targetMinutes.count == 7)
-        #expect(data.targetMinutes[.monday] == 480)
-        #expect(data.targetMinutes[.sunday] == 0)
-        let dayOff = data.daysOff.first!
+        let dayOff = data.daysOff.first!.lowerBound
         #expect(!data.timeEntries.contains { Self.calendar.isDate($0.start, inSameDayAs: dayOff) })
     }
 }
