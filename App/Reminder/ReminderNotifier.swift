@@ -7,7 +7,6 @@ import UserNotifications
 final class ReminderNotifier: NSObject, UNUserNotificationCenterDelegate {
     nonisolated private static let category = "noTimerReminder"
     nonisolated private static let startAction = "start"
-    nonisolated private static let identifier = "noTimerReminder"
 
     /// Called when the user picks "Start" or clicks the notification.
     private let openInputLine: () -> Void
@@ -38,15 +37,18 @@ final class ReminderNotifier: NSObject, UNUserNotificationCenterDelegate {
         }
     }
 
-    /// Shows the reminder, replacing an earlier one still in Notification Center.
+    /// Shows the reminder and removes earlier ones from Notification Center. Each has its own identifier: under a
+    /// reused one, macOS may update the earlier notification silently, without a banner or sound.
     func post() {
         let content = UNMutableNotificationContent()
         content.title = String(localized: "Nothing is being tracked")
         content.body = String(localized: "You are working without a running timer. Start an Activity so the time counts.")
         content.categoryIdentifier = Self.category
         content.sound = .default
-        let request = UNNotificationRequest(identifier: Self.identifier, content: content, trigger: nil)
-        UNUserNotificationCenter.current().add(request) { error in
+        let request = UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil)
+        let center = UNUserNotificationCenter.current()
+        center.removeAllDeliveredNotifications() // the app posts no other notifications
+        center.add(request) { error in
             if let error { NSLog("Timetrack: cannot show the reminder: \(error)") }
         }
     }
