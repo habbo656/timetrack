@@ -138,8 +138,11 @@ extension ProjectBook {
     /// Instruction to the language model, not UI text: the same in every UI language. Asked for at least two bullet points,
     /// the model invents work on Days with a single Activity.
     public static let defaultSummaryPrompt = """
-        Summarize the work done for one project on one day as one to four short bullet points, \
-        never more than there are activities. Use only the activities listed, put the ones with the longest duration first, and do not mention durations.
+        Summarize the work done for one project on one day as one to eight short bullet points, \
+        never more than there are activities. Use only the activities listed, put the ones with the longest duration \
+        first, and do not mention durations.
+        Rephrase the activities to a short, precise sentence. Remove names. Keep issue numbers or other references. \
+        Do not add anything yourself.
         """
 
     /// Default English.
