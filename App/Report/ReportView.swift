@@ -62,7 +62,7 @@ struct ReportView: View {
             Button("Delete", role: .destructive) { editing.delete(entry) }
             Button("Cancel", role: .cancel) {}
         } message: { entry in
-            Text("“\(store.projectBook.activity(entry.activityID)?.descriptionText ?? "")” from \(Format.time(entry.start)) to \(Format.end(entry.end)) will be removed.")
+            Text("“\(store.activityDescription(entry.activityID))” from \(Format.time(entry.start)) to \(Format.end(entry.end)) will be removed.")
         }
         .task { openLaunchEditor() }
     }
@@ -82,6 +82,8 @@ struct ReportView: View {
             editing.open(.edit(entry))
             // Two minutes before the Time Entry's start, where the mock history has another one.
             editing.sheet?.start = entry.start.addingTimeInterval(-120)
+            // Before applying: changing the text clears the refusal.
+            if !LaunchOptions.inputText.isEmpty { editing.sheet?.text = LaunchOptions.inputText }
             editing.sheet?.apply()
         case "create": _ = editing.create(at: model.calendar.startOfDay(for: openedAt).addingTimeInterval(12.5 * 3600))
         default: return

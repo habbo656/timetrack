@@ -92,10 +92,11 @@ extension ProjectBook {
 
     /// Deleting the running Time Entry stops tracking.
     public func delete(_ entry: TimeEntry) throws {
-        // As after stopping by hand: nothing runs any more, the reminder's delay starts now.
-        if entry.end == nil { reminder = ReminderState(activeSince: clock()) }
+        let wasRunning = entry.end == nil
         remove(entry)
         try saveEdit()
+        // As after stopping by hand: nothing runs any more, the reminder's delay starts now.
+        if wasRunning { reminder = ReminderState(activeSince: clock()) }
     }
 
     // MARK: What the editors offer

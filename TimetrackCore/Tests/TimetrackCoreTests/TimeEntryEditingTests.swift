@@ -256,6 +256,15 @@ struct TimeEntryEditingTests {
         #expect(book.suggestions(for: "mail").isEmpty)
     }
 
+    @Test func anActivityDisappearsWhenItsTimeEntriesAreDeletedOneByOne() throws {
+        try book.delete(try entry(at: at(9)))
+        #expect(book.activities.count == 2)
+        try book.delete(try entry(at: at(11)))
+        #expect(history == ["10:00–10:30 Read mail"])
+        #expect(book.activities.map(\.descriptionText) == ["Read mail"])
+        #expect(book.suggestions(for: "login").isEmpty)
+    }
+
     @Test func deletingTheRunningTimeEntryStopsTrackingAndTheReminderWaitsItsDelay() throws {
         try book.delete(try #require(book.runningTimeEntry))
         #expect(book.runningTimeEntry == nil)

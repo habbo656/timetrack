@@ -153,9 +153,17 @@ final class PrototypeStore {
         return [previous, next].compactMap { $0.flatMap(MockTimeEntry.init) }
     }
 
+    /// The Activity's description for menus and questions; empty when it is gone.
+    func activityDescription(_ id: MockActivity.ID) -> String {
+        _ = historyRevision
+        return projectBook.activity(id)?.descriptionText ?? ""
+    }
+
     /// Parses an Activity typed in an editor; `keeping` stays valid as `@Name` although archived.
     func parseActivity(_ text: String, keeping projectID: MockProject.ID?) -> Result<ParsedActivity, InputLineError> {
-        projectBook.parseActivity(text, keeping: projectID.flatMap(projectBook.project)).mapError(InputLineError.init)
+        // `ProjectBook` is not observable: reading the Projects updates an open editor when they change.
+        _ = data.projects
+        return projectBook.parseActivity(text, keeping: projectID.flatMap(projectBook.project)).mapError(InputLineError.init)
     }
 
     // MARK: Away Time

@@ -156,31 +156,48 @@ final class ReportEditorModel: Identifiable {
             refusal = error.notice
         } catch let collision as ActivityCollision {
             self.collision = collision
+        } catch let error as MissingError {
+            refusal = error.notice
+        } catch is InputLineError {
+            // `notice` names what is wrong with the typed Activity.
         } catch {
             NSLog("Timetrack: cannot store the edit: \(error)")
             refusal = String(localized: "The change could not be saved.")
         }
     }
 
-    /// Does nothing when the Time Entry or Activity is gone meanwhile.
+    /// Throws whenever nothing is changed: returning closes the editor.
     private func apply(to book: ProjectBook, merging: Bool) throws {
         if case let .split(entry) = kind {
-            guard let entry = book.timeEntry(entry.id) else { return }
+            guard let entry = book.timeEntry(entry.id) else { throw MissingError.timeEntry }
             try book.split(entry, at: splitTime)
             return
         }
-        guard case let .success(input) = input else { return }
+        // Fails when the typed Project was renamed or archived since the editor allowed applying.
+        let input = try input.get()
         switch kind {
         case .split: break
         case let .edit(entry):
-            guard let entry = book.timeEntry(entry.id) else { return }
+            guard let entry = book.timeEntry(entry.id) else { throw MissingError.timeEntry }
             // Opened on a running Time Entry, the editor never sets its end, even if tracking stopped meanwhile.
             try book.update(entry, start: start, end: isRunning ? nil : end, description: input.description, project: input.project)
         case .create:
             try book.createTimeEntry(input.description, project: input.project, start: start, end: end)
         case let .changeActivity(activity):
-            guard let activity = book.activity(activity.id) else { return }
+            guard let activity = book.activity(activity.id) else { throw MissingError.activity }
             try book.update(activity, description: input.description, project: input.project, merging: merging)
+        }
+    }
+}
+
+/// What the editor was opened for disappeared while it was open.
+private enum MissingError: Error {
+    case timeEntry, activity
+
+    var notice: String {
+        switch self {
+        case .timeEntry: String(localized: "This Time Entry no longer exists.", comment: "Notice in an editor")
+        case .activity: String(localized: "This Activity no longer exists.", comment: "Notice in an editor")
         }
     }
 }
