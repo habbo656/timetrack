@@ -74,7 +74,7 @@ final class PrototypeStore {
         var data = data
         data.projects = Self.projects(in: projectBook)
         self.data = data
-        settings = MockSettings()
+        var settings = MockSettings()
         // The menu bar display (#16), the Away Time thresholds (#18), launch at login (#19) and the reminder (#20)
         // are stored with the data (docs/adr/0001); the other settings are still the prototype's.
         settings.launchesAtLogin = projectBook.launchesAtLogin
@@ -87,6 +87,9 @@ final class PrototypeStore {
         if let display = LaunchOptions.menuBarDisplay ?? saved {
             settings.menuBarDisplay = display
         }
+        // Assigned once, complete: each assignment after the first runs `didSet`, which would store the defaults
+        // of the settings not loaded yet over the user's values.
+        self.settings = settings
     }
 
     // MARK: Tracking
