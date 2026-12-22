@@ -109,8 +109,7 @@ extension ProjectBook {
         case .lastActivity:
             away.lastEntry.end = thenTracking ? nil : end
         case let .activity(description, project):
-            let activity = activities.first { Self.isSame($0, description: description, project: project) }
-                ?? insertActivity(description: description, project: project)
+            let activity = findOrInsertActivity(description: description, project: project)
             let entry = TimeEntry(activity: activity, start: away.start)
             entry.end = thenTracking ? nil : end
             context.insert(entry)

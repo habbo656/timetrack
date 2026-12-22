@@ -91,8 +91,7 @@ extension ProjectBook {
             return running
         }
         endRunningTimeEntry(at: now)
-        let activity = activities.first { Self.isSame($0, description: description, project: project) }
-            ?? insertActivity(description: description, project: project)
+        let activity = findOrInsertActivity(description: description, project: project)
         let entry = TimeEntry(activity: activity, start: now)
         context.insert(entry)
         try save()
@@ -149,14 +148,13 @@ extension ProjectBook {
         let activity = running.activity
         let discarded = DiscardedTimeEntry(activityDescription: activity?.descriptionText ?? "",
                                            projectName: activity?.project?.name)
-        context.delete(running)
-        if let activity, activity.timeEntries.allSatisfy({ $0 == running || $0.isDeleted }) {
-            context.delete(activity)
-        }
+        remove(running)
         onDiscard?(discarded)
     }
 
-    func insertActivity(description: String, project: Project?) -> Activity {
+    /// The Activity with this description and Project, added when the combination is new. Does not save.
+    func findOrInsertActivity(description: String, project: Project?) -> Activity {
+        if let existing = activities.first(where: { Self.isSame($0, description: description, project: project) }) { return existing }
         let activity = Activity(descriptionText: description, project: project)
         context.insert(activity)
         return activity

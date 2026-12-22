@@ -1,0 +1,173 @@
+import Foundation
+import SwiftData
+
+/// Why a Time Entry edit is refused; nothing changes.
+public enum TimeEntryEditError: Error, Equatable, Sendable {
+    /// Time Entries never overlap; carries the (first) conflicting one.
+    case overlaps(ConflictingTimeEntry)
+    case endNotAfterStart
+    case inFuture
+    /// The running Time Entry ends only by stopping.
+    case endOfRunning
+    /// The split time is not strictly between start and end.
+    case splitOutside
+    /// Only Time Entries that touch each other can be merged.
+    case notAdjacent
+}
+
+/// The Time Entry an edit would overlap, as it was when the edit was refused.
+public struct ConflictingTimeEntry: Equatable, Sendable {
+    public let id: UUID
+    public let activityDescription: String
+    public let start: Date
+    /// `nil` while it runs.
+    public let end: Date?
+
+    public init(id: UUID, activityDescription: String, start: Date, end: Date?) {
+        self.id = id
+        self.activityDescription = activityDescription
+        self.start = start
+        self.end = end
+    }
+}
+
+/// Correcting Time Entries by hand (spec #5, stories 52–61 and 64). Times are cut to the minute; a refused edit throws
+/// `TimeEntryEditError` and changes nothing.
+extension ProjectBook {
+    /// Changes start, end and Activity in one save, for this Time Entry only. `end: nil` keeps the end, so a running
+    /// Time Entry keeps running. The Activity is reused when the combination exists.
+    public func update(_ entry: TimeEntry, start: Date, end: Date?, description: String, project: Project?) throws {
+        if entry.end == nil, end != nil { throw TimeEntryEditError.endOfRunning }
+        let start = Self.minute(of: start), end = end.map(Self.minute) ?? entry.end
+        try checkInterval(from: start, to: end, of: entry)
+        entry.start = start
+        entry.end = end
+        let previous = entry.activity
+        entry.activity = findOrInsertActivity(description: description, project: project)
+        if let previous { deleteIfUnused(previous) }
+        try saveEdit()
+    }
+
+    /// Adds a finished Time Entry; the Activity is reused when the combination exists.
+    @discardableResult
+    public func createTimeEntry(_ description: String, project: Project?, start: Date, end: Date) throws -> TimeEntry {
+        let start = Self.minute(of: start), end = Self.minute(of: end)
+        try checkInterval(from: start, to: end, of: nil)
+        let entry = TimeEntry(activity: findOrInsertActivity(description: description, project: project), start: start)
+        entry.end = end
+        context.insert(entry)
+        try saveEdit()
+        return entry
+    }
+
+    /// Splits a Time Entry in two of the same Activity and returns the second part, which keeps running when `entry` ran.
+    @discardableResult
+    public func split(_ entry: TimeEntry, at moment: Date) throws -> TimeEntry {
+        let moment = Self.minute(of: moment)
+        guard let activity = entry.activity, entry.start < moment, moment < entry.end ?? currentMinute else {
+            throw TimeEntryEditError.splitOutside
+        }
+        let second = TimeEntry(activity: activity, start: moment)
+        second.end = entry.end
+        context.insert(second)
+        entry.end = moment
+        try saveEdit()
+        return second
+    }
+
+    /// Extends a Time Entry over an adjacent one, which disappears; the result keeps the Activity of `entry` and
+    /// runs when either did.
+    public func merge(_ entry: TimeEntry, with neighbour: TimeEntry) throws {
+        let (previous, next) = adjacentTimeEntries(to: entry)
+        if let previous, previous == neighbour {
+            entry.start = neighbour.start
+        } else if let next, next == neighbour {
+            entry.end = neighbour.end
+        } else {
+            throw TimeEntryEditError.notAdjacent
+        }
+        remove(neighbour)
+        try saveEdit()
+    }
+
+    /// Deleting the running Time Entry stops tracking.
+    public func delete(_ entry: TimeEntry) throws {
+        // As after stopping by hand: nothing runs any more, the reminder's delay starts now.
+        if entry.end == nil { reminder = ReminderState(activeSince: clock()) }
+        remove(entry)
+        try saveEdit()
+    }
+
+    // MARK: What the editors offer
+
+    /// The Time Entries ending exactly where this one starts and starting exactly where it ends.
+    public func adjacentTimeEntries(to entry: TimeEntry) -> (previous: TimeEntry?, next: TimeEntry?) {
+        let id = entry.id, start = entry.start
+        func first(_ predicate: Predicate<TimeEntry>) -> TimeEntry? {
+            (try? context.fetch(FetchDescriptor<TimeEntry>(predicate: predicate)))?.first
+        }
+        let previous = first(#Predicate { $0.end == start && $0.id != id })
+        guard let end = entry.end else { return (previous, nil) }
+        return (previous, first(#Predicate { $0.start == end && $0.id != id }))
+    }
+
+    /// The interval offered for a new Time Entry at `moment`: 30 minutes from the 5-minute step before it, shortened
+    /// to fit between the neighbouring Time Entries and now. `nil` where time is already tracked and in the future.
+    public func defaultInterval(at moment: Date) -> DateInterval? {
+        let now = currentMinute, entries = timeEntries
+        let isTracked = entries.contains { $0.start <= moment && moment < $0.end ?? now }
+        guard moment < now, !isTracked else { return nil }
+        let previousEnd = entries.map { $0.end ?? now }.filter { $0 <= moment }.max() ?? .distantPast
+        let nextStart = entries.map(\.start).first { $0 > moment } ?? .distantFuture
+        let start = max(Self.step(before: moment, minutes: 5), previousEnd)
+        return DateInterval(start: start, end: min(start.addingTimeInterval(30 * 60), nextStart, now))
+    }
+
+    /// The middle of a Time Entry, on a 5-minute step when one lies inside, otherwise on a full minute.
+    public func defaultSplit(of entry: TimeEntry) -> Date {
+        let middle = entry.start.addingTimeInterval((entry.end ?? currentMinute).timeIntervalSince(entry.start) / 2)
+        let fiveMinutes = Self.step(before: middle, minutes: 5)
+        return fiveMinutes > entry.start ? fiveMinutes : Self.minute(of: middle)
+    }
+
+    // MARK: Internals
+
+    /// Every time zone in use is offset by whole quarters of an hour, so these are steps of the local clock too.
+    private static func step(before moment: Date, minutes: Int) -> Date {
+        let seconds = Double(minutes * 60)
+        return Date(timeIntervalSinceReferenceDate: (moment.timeIntervalSinceReferenceDate / seconds).rounded(.down) * seconds)
+    }
+
+    /// Saves, and forgets Away Time the edit contradicts: the Time Entry the user left no longer ends where the Away
+    /// Time starts, or time after that is tracked now.
+    private func saveEdit() throws {
+        try save()
+        guard let away else { return }
+        let stillEndsThere = timeEntries.contains { $0 == away.lastEntry && $0.end == away.start }
+        if !stillEndsThere || timeEntries.contains(where: { $0.end ?? .distantFuture > away.start }) { self.away = nil }
+    }
+
+    /// Deletes the Time Entry, and its Activity when that was the last one. Does not save.
+    func remove(_ entry: TimeEntry) {
+        let activity = entry.activity
+        context.delete(entry)
+        if let activity { deleteIfUnused(activity) }
+    }
+
+    /// Throws when a Time Entry from `start` to `end` (`nil`: running, lasts until now) cannot be stored next to the
+    /// others; `entry` is the one being changed.
+    private func checkInterval(from start: Date, to end: Date?, of entry: TimeEntry?) throws {
+        let now = currentMinute, lastMoment = end ?? now
+        guard start <= now, lastMoment <= now else { throw TimeEntryEditError.inFuture }
+        guard start < lastMoment || end == nil else { throw TimeEntryEditError.endNotAfterStart }
+        if let conflict = timeEntries.first(where: { $0.id != entry?.id && $0.start < lastMoment && ($0.end ?? now) > start }) {
+            throw TimeEntryEditError.overlaps(ConflictingTimeEntry(
+                id: conflict.id, activityDescription: conflict.activity?.descriptionText ?? "", start: conflict.start, end: conflict.end))
+        }
+    }
+
+    /// An Activity disappears with its last Time Entry. Does not save.
+    func deleteIfUnused(_ activity: Activity) {
+        if activity.timeEntries.allSatisfy(\.isDeleted) { context.delete(activity) }
+    }
+}
