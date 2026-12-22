@@ -1,4 +1,5 @@
 import SwiftUI
+import TimetrackCore
 import TimetrackMockData
 
 /// The form behind every Report editor: edit, create and split a Time Entry, change an Activity.
@@ -63,7 +64,7 @@ struct ReportEditorView: View {
             Button("Merge") { model.apply(merging: true) }
             Button("Cancel", role: .cancel) {}
         } message: { collision in
-            Text("There is already an identical Activity “\(collision.existing.description)”. Merging moves all Time Entries to it.")
+            Text("There is already an identical Activity “\(collision.description)”. Merging moves all Time Entries to it.")
         }
     }
 
@@ -108,13 +109,12 @@ struct TimeEntryMenu: View {
     @Environment(ReportEditing.self) private var editing
 
     var body: some View {
-        let neighbours = editing.store.data.adjacentTimeEntries(to: entry.id)
+        let neighbours = editing.store.adjacentTimeEntries(to: entry.id)
         Button("Edit…") { editing.open(.edit(entry)) }
         Divider()
         Button("Split…") { editing.open(.split(entry)) }
-        if let previous = neighbours.previous { mergeButton(previous) }
-        if let next = neighbours.next { mergeButton(next) }
-        if neighbours.previous == nil, neighbours.next == nil {
+        ForEach(neighbours) { mergeButton($0) }
+        if neighbours.isEmpty {
             Button("Merge with Adjacent") {}.disabled(true)
         }
         Divider()
@@ -123,11 +123,12 @@ struct TimeEntryMenu: View {
         }
     }
 
-    private func mergeButton(_ neighbour: MockTimeEntry) -> some View {
-        let name = editing.store.data.activity(neighbour.activityID)?.description ?? ""
+    private func mergeButton(_ neighbour: TimeEntry) -> some View {
+        let id = neighbour.id
+        let name = neighbour.activity?.descriptionText ?? ""
         let end = Format.end(neighbour.end)
         return Button("Merge with “\(name)” (\(Format.time(neighbour.start))–\(end))") {
-            editing.merge(entry, with: neighbour)
+            editing.merge(entry, with: id)
         }
     }
 }

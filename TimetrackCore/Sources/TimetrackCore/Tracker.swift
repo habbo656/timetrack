@@ -128,6 +128,16 @@ extension ProjectBook {
         (try? context.fetch(FetchDescriptor<TimeEntry>(sortBy: [SortDescriptor(\.start)]))) ?? []
     }
 
+    /// The Activity with this id.
+    public func activity(_ id: UUID) -> Activity? {
+        (try? context.fetch(FetchDescriptor<Activity>(predicate: #Predicate { $0.id == id })))?.first
+    }
+
+    /// The Time Entry with this id.
+    public func timeEntry(_ id: UUID) -> TimeEntry? {
+        (try? context.fetch(FetchDescriptor<TimeEntry>(predicate: #Predicate { $0.id == id })))?.first
+    }
+
     /// Tracked minutes on the Day containing `moment`, the running Time Entry counted up to now: each Project's
     /// (and No Project's) time rounded to the nearest step of the grid, then summed (spec #5, story 82).
     public func trackedMinutes(onDayOf moment: Date, calendar: Calendar, roundingGridMinutes: Int) -> Int {

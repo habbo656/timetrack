@@ -9,11 +9,11 @@ Something the user works for, maintained as a list in the app; the unit the dail
 _Avoid_: Client, customer, category
 
 **Activity**:
-A description of work, optionally assigned to one Project. The same description with the same Project is the same Activity, however often it is started.
+A description of work, optionally assigned to one Project. The same description with the same Project is the same Activity, however often it is started. An Activity exists as long as it has Time Entries: it disappears with its last one.
 _Avoid_: Task, job, Tätigkeit
 
 **Time Entry**:
-One continuous interval of tracked time belonging to exactly one Activity. Every start of tracking creates a new Time Entry; at most one Time Entry is running at any moment. Times are stored to the minute; a Time Entry ended within the minute it started is discarded, and a brief hint names its Activity.
+One continuous interval of tracked time belonging to exactly one Activity. Every start of tracking creates a new Time Entry; at most one Time Entry is running at any moment, and Time Entries never overlap. Times are stored to the minute; a Time Entry ended within the minute it started is discarded, and a brief hint names its Activity.
 _Avoid_: Session, log, record
 
 **Input Line**:

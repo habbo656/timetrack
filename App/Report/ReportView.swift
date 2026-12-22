@@ -1,4 +1,5 @@
 import SwiftUI
+import TimetrackCore
 import TimetrackMockData
 
 struct ReportView: View {
@@ -19,7 +20,8 @@ struct ReportView: View {
 
     /// The running Time Entry's length is as of the opening or the last change, whichever is later.
     private var model: ReportPrototypeModel {
-        ReportPrototypeModel(data: store.data, book: store.projectBook, openedAt: max(openedAt, store.refreshedAt),
+        ReportPrototypeModel(data: store.data, book: store.projectBook, historyRevision: store.historyRevision,
+                             openedAt: max(openedAt, store.refreshedAt),
                              roundingGridMinutes: store.settings.roundingGridMinutes)
     }
 
@@ -60,20 +62,27 @@ struct ReportView: View {
             Button("Delete", role: .destructive) { editing.delete(entry) }
             Button("Cancel", role: .cancel) {}
         } message: { entry in
-            Text("“\(store.data.activity(entry.activityID)?.description ?? "")” from \(Format.time(entry.start)) to \(Format.end(entry.end)) will be removed.")
+            Text("“\(store.projectBook.activity(entry.activityID)?.descriptionText ?? "")” from \(Format.time(entry.start)) to \(Format.end(entry.end)) will be removed.")
         }
         .task { openLaunchEditor() }
     }
 
     /// `--report-editor` opens an editor for the `report-editor` snapshot.
     private func openLaunchEditor() {
+        let book = store.projectBook
         guard let name = LaunchOptions.reportEditor,
-              let entry = name == "running" ? store.data.runningTimeEntry : store.data.timeEntries.last(where: { !$0.isRunning })
+              let stored = name == "running" ? book.runningTimeEntry : book.timeEntries.last(where: { $0.end != nil }),
+              let entry = MockTimeEntry(stored)
         else { return }
         switch name {
         case "edit", "running": editing.open(.edit(entry))
         case "split": editing.open(.split(entry))
-        case "activity": if let activity = store.data.activity(entry.activityID) { editing.open(.changeActivity(activity)) }
+        case "activity": if let activity = stored.activity { editing.open(.changeActivity(MockActivity(activity))) }
+        case "overlap":
+            editing.open(.edit(entry))
+            // Two minutes before the Time Entry's start, where the mock history has another one.
+            editing.sheet?.start = entry.start.addingTimeInterval(-120)
+            editing.sheet?.apply()
         case "create": _ = editing.create(at: model.calendar.startOfDay(for: openedAt).addingTimeInterval(12.5 * 3600))
         default: return
         }

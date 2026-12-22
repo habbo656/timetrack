@@ -18,7 +18,7 @@ struct ProjectManagementTests {
         #expect(orbit.description == "Orbit Rollout")
         #expect(orbit.colorHex == "#EF4444")
         #expect(!orbit.isArchived)
-        #expect(saved.data.parseActivity("Kickoff @orbit") == .success(ActivityInput(description: "Kickoff", projectID: orbit.id)))
+        #expect(saved.data.parseInputLine("Kickoff @orbit") == .success(.start(description: "Kickoff", projectID: orbit.id)))
     }
 
     @Test func changingAProjectKeepsItsIdentityAndHistory() throws {

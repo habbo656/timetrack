@@ -51,8 +51,8 @@ enum LaunchOptions {
     /// the app's last heartbeat 25 minutes ago and a launch now.
     static var awayCause: String? { value(after: "--away-cause") }
 
-    /// `--report-editor edit|running|create|split|activity` opens that editor in the Report,
-    /// for the `report-editor` snapshot.
+    /// `--report-editor edit|running|create|split|activity|overlap` opens that editor in the Report
+    /// (`overlap`: an edit refused for overlapping), for the `report-editor` snapshot.
     static var reportEditor: String? { value(after: "--report-editor") }
 
     /// `--input-text "Fix @ac"` pre-fills the input line (`input-line` snapshot), the new Activity

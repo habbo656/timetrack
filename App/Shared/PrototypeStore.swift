@@ -3,11 +3,9 @@ import Observation
 import TimetrackCore
 import TimetrackMockData
 
-/// The app's state, shared by the menu bar and all windows. Projects (#15), tracking (#16) and the Report's
-/// Days and Weeks (#21) come from TimetrackCore's `ProjectBook`; Project Summaries, Target Hours and Days Off
-/// are still mock data that lasts until the app quits. `data` holds a copy of the real Activities and Time Entries
-/// for the Report's editors, which still apply the prototype's edit rules to it (until #24); `applyHistoryEdit`
-/// stores their result in the core. The copy is renewed after each change to tracking or edit.
+/// The app's state, shared by the menu bar and all windows. Projects (#15), tracking (#16), the Report (#21) and its
+/// editing (#24) come from TimetrackCore's `ProjectBook`; Project Summaries, Target Hours and Days Off are still mock
+/// data that lasts until the app quits. `data` holds these and a copy of the Projects, but no Activities or Time Entries.
 @MainActor
 @Observable
 final class PrototypeStore {
@@ -71,7 +69,10 @@ final class PrototypeStore {
             onChange?()
         }
     }
-    /// The moment `data` last changed or the Report was brought back; an open Report shows the running
+    /// Counts the changes to the real Activities and Time Entries: `ProjectBook` is not observable, so views that show
+    /// them read this to be updated.
+    private(set) var historyRevision = 0
+    /// The moment `data` or the history last changed or the Report was brought back; an open Report shows the running
     /// Time Entry as of then.
     private(set) var refreshedAt = LaunchOptions.now
 
@@ -88,7 +89,8 @@ final class PrototypeStore {
         self.projectBook = projectBook
         var data = data
         data.projects = Self.projects(in: projectBook)
-        Self.copyHistory(of: projectBook, into: &data)
+        data.activities = []
+        data.timeEntries = []
         self.data = data
         var settings = MockSettings()
         // The menu bar display (#16), the Away Time thresholds (#18), launch at login (#19) and the reminder (#20)
@@ -122,7 +124,7 @@ final class PrototypeStore {
             NSLog("Timetrack: cannot start tracking: \(error)")
             return
         }
-        syncHistory()
+        historyChanged()
     }
 
     func stopTracking() {
@@ -132,21 +134,28 @@ final class PrototypeStore {
             NSLog("Timetrack: cannot stop tracking: \(error)")
             return
         }
-        syncHistory()
+        historyChanged()
     }
 
-    /// Stores the Activities and Time Entries of a Report edit (computed on `data` by the prototype's edit rules)
-    /// in the core, then renews `data` from it.
-    func applyHistoryEdit(_ edited: MockDataSet) {
-        do {
-            try projectBook.replaceHistory(
-                activities: edited.activities.map { HistoryActivity(id: $0.id, description: $0.description, projectID: $0.projectID) },
-                timeEntries: edited.timeEntries.map { HistoryTimeEntry(id: $0.id, activityID: $0.activityID, start: $0.start, end: $0.end) })
-        } catch {
-            NSLog("Timetrack: cannot store the edit: \(error)")
-            return
-        }
-        syncHistory()
+    // MARK: Editing in the Report
+
+    /// Runs an edit of Activities or Time Entries on the core; a refused one throws and changes nothing.
+    func editHistory(_ edit: (ProjectBook) throws -> Void) throws {
+        try edit(projectBook)
+        historyChanged()
+    }
+
+    /// The Time Entries directly before and after this one, which it can be merged with.
+    func adjacentTimeEntries(to id: MockTimeEntry.ID) -> [TimeEntry] {
+        _ = historyRevision
+        guard let entry = projectBook.timeEntry(id) else { return [] }
+        let (previous, next) = projectBook.adjacentTimeEntries(to: entry)
+        return [previous, next].compactMap { $0 }
+    }
+
+    /// Parses an Activity typed in an editor; `keeping` stays valid as `@Name` although archived.
+    func parseActivity(_ text: String, keeping projectID: MockProject.ID?) -> Result<ParsedActivity, InputLineError> {
+        projectBook.parseActivity(text, keeping: projectID.flatMap(projectBook.project)).mapError(InputLineError.init)
     }
 
     // MARK: Away Time
@@ -155,7 +164,7 @@ final class PrototypeStore {
     func handleSystemEvent(_ event: (ProjectBook) -> Void) {
         let before = historyFingerprint
         event(projectBook)
-        if historyFingerprint != before { syncHistory() }
+        if historyFingerprint != before { historyChanged() }
     }
 
     /// Resolves the pending Away Time in the core.
@@ -167,7 +176,7 @@ final class PrototypeStore {
             NSLog("Timetrack: cannot resolve the Away Time: \(error)")
             return
         }
-        syncHistory()
+        historyChanged()
     }
 
     /// Parses the Input Line against the real Projects, in the input line's terms.
@@ -175,10 +184,7 @@ final class PrototypeStore {
         switch projectBook.parseInputLine(text) {
         case let .success(.start(description, project)): .success(.start(description: description, projectID: project?.id))
         case .success(.stop): .success(.stop)
-        case .failure(.empty): .failure(.empty)
-        case let .failure(.unknownProject(name)): .failure(.unknownProject(name))
-        case .failure(.multipleProjects): .failure(.multipleProjects)
-        case .failure(.missingDescription): .failure(.missingDescription)
+        case let .failure(rejection): .failure(InputLineError(rejection))
         }
     }
 
@@ -201,9 +207,10 @@ final class PrototypeStore {
         projectBook.nameError(name, for: id)
     }
 
-    /// Whether real or mock Time Entries use the Project; then it cannot be deleted.
+    /// Whether Time Entries use the Project; then it cannot be deleted.
     func hasTimeEntries(projectID: MockProject.ID) -> Bool {
-        data.hasTimeEntries(projectID: projectID) || projectBook.project(projectID).map(projectBook.hasTimeEntries) == true
+        _ = historyRevision
+        return projectBook.project(projectID).map(projectBook.hasTimeEntries) == true
     }
 
     /// Creates a Project (`id: nil`) or changes an existing one; returns its id.
@@ -222,10 +229,9 @@ final class PrototypeStore {
         try archived ? projectBook.archive(project) : projectBook.unarchive(project)
     }
 
-    /// Refused while real or mock Time Entries use the Project.
+    /// Refused while Time Entries use the Project.
     func deleteProject(_ id: MockProject.ID) throws {
         guard let project = projectBook.project(id) else { return }
-        if data.hasTimeEntries(projectID: id) { throw ProjectError.hasTimeEntries }
         defer { syncProjects() }
         try projectBook.delete(project)
         data = data.deletingProject(id)
@@ -237,23 +243,15 @@ final class PrototypeStore {
         let end: Date?
     }
 
-    /// Changes when a Time Entry is added, removed or ends differently: then `data` needs renewing.
+    /// Changes when a Time Entry is added, removed or ends differently: then the views need updating.
     private var historyFingerprint: [TimeEntryEnd] {
         projectBook.timeEntries.map { TimeEntryEnd(id: $0.id, end: $0.end) }
     }
 
-    /// Renews the copy of the real Activities and Time Entries in `data`.
-    func syncHistory() {
-        var data = data
-        Self.copyHistory(of: projectBook, into: &data)
-        self.data = data
-    }
-
-    private static func copyHistory(of book: ProjectBook, into data: inout MockDataSet) {
-        data.activities = book.activities.map(MockActivity.init)
-        data.timeEntries = book.timeEntries.compactMap { entry in
-            entry.activity.map { MockTimeEntry(id: entry.id, activityID: $0.id, start: entry.start, end: entry.end) }
-        }
+    private func historyChanged() {
+        historyRevision += 1
+        refresh()
+        onChange?()
     }
 
     private func syncProjects() {
@@ -271,5 +269,24 @@ extension MockActivity {
     /// The core's Activity in the prototype UI's terms, with the same id.
     init(_ activity: Activity) {
         self.init(id: activity.id, description: activity.descriptionText, projectID: activity.project?.id)
+    }
+}
+
+extension MockTimeEntry {
+    /// The core's Time Entry in the prototype UI's terms, with the same id; `nil` without an Activity.
+    init?(_ entry: TimeEntry) {
+        guard let activity = entry.activity else { return nil }
+        self.init(id: entry.id, activityID: activity.id, start: entry.start, end: entry.end)
+    }
+}
+
+extension InputLineError {
+    init(_ rejection: InputLineRejection) {
+        self = switch rejection {
+        case .empty: .empty
+        case let .unknownProject(name): .unknownProject(name)
+        case .multipleProjects: .multipleProjects
+        case .missingDescription: .missingDescription
+        }
     }
 }

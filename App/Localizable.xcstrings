@@ -691,6 +691,16 @@
         }
       }
     },
+    "Only adjacent Time Entries can be merged.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur direkt aneinandergrenzende Zeiteinträge können zusammengeführt werden."
+          }
+        }
+      }
+    },
     "Open Input Line": {
       "localizations": {
         "de": {
@@ -1137,6 +1147,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Die Änderung konnte nicht gespeichert werden."
+          }
+        }
+      }
+    },
+    "The end of a running Time Entry cannot be changed.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Ende eines laufenden Zeiteintrags kann nicht geändert werden."
           }
         }
       }

@@ -1,5 +1,6 @@
-import Foundation
+import AppKit
 import Observation
+import TimetrackCore
 import TimetrackMockData
 
 /// The Report's editing actions: opens the editors and applies what needs no dialog.
@@ -27,19 +28,31 @@ final class ReportEditing {
 
     /// `false` where time is already tracked or in the future.
     func create(at moment: Date) -> Bool {
-        guard let interval = store.data.defaultInterval(at: moment, now: LaunchOptions.now) else { return false }
+        guard let interval = store.projectBook.defaultInterval(at: moment) else { return false }
         open(.create(interval))
         return true
     }
 
-    func merge(_ entry: MockTimeEntry, with neighbour: MockTimeEntry) {
-        guard store.requestEdit() else { return }
-        store.applyHistoryEdit(store.data.mergingTimeEntry(entry.id, with: neighbour.id))
+    func merge(_ entry: MockTimeEntry, with neighbourID: MockTimeEntry.ID) {
+        edit(entry) { book, entry in
+            guard let neighbour = book.timeEntry(neighbourID) else { return }
+            try book.merge(entry, with: neighbour)
+        }
     }
 
     func delete(_ entry: MockTimeEntry) {
-        guard store.requestEdit() else { return }
-        store.applyHistoryEdit(store.data.deletingTimeEntry(entry.id))
+        edit(entry) { book, entry in try book.delete(entry) }
+    }
+
+    /// The menu offers only edits the core accepts, so a failure means that saving failed.
+    private func edit(_ entry: MockTimeEntry, _ change: (ProjectBook, TimeEntry) throws -> Void) {
+        guard store.requestEdit(), let stored = store.projectBook.timeEntry(entry.id) else { return }
+        do {
+            try store.editHistory { book in try change(book, stored) }
+        } catch {
+            NSLog("Timetrack: cannot store the edit: \(error)")
+            NSSound.beep()
+        }
     }
 
     func saveSummary(_ text: String, day: Date, project: MockProject?) {
@@ -67,10 +80,11 @@ final class ReportEditorModel: Identifiable {
 
     /// Input line syntax: description with optional `@Name`.
     var text = ""
-    var start: Date { didSet { error = nil } }
-    var end: Date { didSet { error = nil } }
-    var splitTime: Date { didSet { error = nil } }
-    private var error: TimeEntryEditError?
+    var start: Date { didSet { refusal = nil } }
+    var end: Date { didSet { refusal = nil } }
+    var splitTime: Date { didSet { refusal = nil } }
+    /// Why the last attempt to apply the edit failed.
+    private var refusal: String?
     /// Set while the user is asked whether to merge with an existing Activity.
     var collision: ActivityCollision?
 
@@ -78,14 +92,15 @@ final class ReportEditorModel: Identifiable {
         self.kind = kind
         self.store = store
         self.close = close
-        let now = LaunchOptions.now
-        var activity: MockActivity?
+        let now = LaunchOptions.now, book = store.projectBook
+        var activity: Activity?
         switch kind {
         case let .edit(entry), let .split(entry):
             start = entry.start
             end = entry.end ?? now
-            splitTime = store.data.defaultSplit(of: entry, now: now)
-            activity = store.data.activity(entry.activityID)
+            let stored = book.timeEntry(entry.id)
+            splitTime = stored.map(book.defaultSplit) ?? entry.start
+            activity = stored?.activity
         case let .create(interval):
             start = interval.start
             end = interval.end
@@ -94,10 +109,10 @@ final class ReportEditorModel: Identifiable {
             start = now
             end = now
             splitTime = now
-            activity = existing
+            activity = book.activity(existing.id)
         }
-        currentProjectID = activity?.projectID
-        text = activity.map(store.data.inputText(for:)) ?? ""
+        currentProjectID = activity?.project?.id
+        text = activity.map(book.inputText) ?? ""
     }
 
     var isRunning: Bool {
@@ -115,23 +130,64 @@ final class ReportEditorModel: Identifiable {
         if case .split = kind { true } else { false }
     }
 
-    private var input: Result<ActivityInput, InputLineError> {
-        store.data.parseActivity(text, keeping: currentProjectID)
+    private var input: Result<ParsedActivity, InputLineError> {
+        store.parseActivity(text, keeping: currentProjectID)
     }
 
     var canApply: Bool { isSplit || (try? input.get()) != nil }
 
     /// Why the edit was refused, or what is wrong with the typed Activity.
     var notice: String? {
-        if let error { return notice(for: error) }
+        if let refusal { return refusal }
         if !isSplit, case let .failure(error) = input { return error.notice }
         return nil
     }
 
-    private func notice(for error: TimeEntryEditError) -> String {
-        switch error {
+    func apply(merging: Bool = false) {
+        guard store.requestEdit() else { return }
+        refusal = nil
+        do {
+            try store.editHistory { book in try apply(to: book, merging: merging) }
+            close()
+        } catch let error as TimeEntryEditError {
+            refusal = error.notice
+        } catch let collision as ActivityCollision {
+            self.collision = collision
+        } catch {
+            NSLog("Timetrack: cannot store the edit: \(error)")
+            refusal = String(localized: "The change could not be saved.")
+        }
+    }
+
+    /// Does nothing when the Time Entry or Activity is gone meanwhile.
+    private func apply(to book: ProjectBook, merging: Bool) throws {
+        if case let .split(entry) = kind {
+            guard let entry = book.timeEntry(entry.id) else { return }
+            try book.split(entry, at: splitTime)
+            return
+        }
+        guard case let .success(input) = input else { return }
+        switch kind {
+        case .split: break
+        case let .edit(entry):
+            guard let entry = book.timeEntry(entry.id) else { return }
+            // Opened on a running Time Entry, the editor never sets its end, even if tracking stopped meanwhile.
+            try book.update(entry, start: start, end: isRunning ? nil : end, description: input.description, project: input.project)
+        case .create:
+            try book.createTimeEntry(input.description, project: input.project, start: start, end: end)
+        case let .changeActivity(activity):
+            guard let activity = book.activity(activity.id) else { return }
+            try book.update(activity, description: input.description, project: input.project, merging: merging)
+        }
+    }
+}
+
+private extension TimeEntryEditError {
+    /// The editor's notice for this refusal.
+    var notice: String {
+        switch self {
         case let .overlaps(entry):
-            let name = store.data.activity(entry.activityID)?.description ?? ""
+            let name = entry.activityDescription
             let day = entry.start.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))
             let end = Format.end(entry.end)
             return String(localized: "Overlaps with “\(name)” (\(day), \(Format.time(entry.start))–\(end)).",
@@ -140,42 +196,12 @@ final class ReportEditorModel: Identifiable {
             return String(localized: "The end must be after the start.", comment: "Notice for a Time Entry")
         case .inFuture:
             return String(localized: "Time Entries cannot be in the future.", comment: "Notice for a Time Entry")
+        case .endOfRunning:
+            return String(localized: "The end of a running Time Entry cannot be changed.", comment: "Notice for a Time Entry")
         case .splitOutside:
             return String(localized: "The split time must be between start and end.", comment: "Notice when splitting a Time Entry")
-        }
-    }
-
-    func apply(merging: Bool = false) {
-        guard store.requestEdit() else { return }
-        let now = LaunchOptions.now
-        if case let .split(entry) = kind {
-            return finish(store.data.splittingTimeEntry(entry.id, at: splitTime, now: now))
-        }
-        guard case let .success(input) = input else { return }
-        switch kind {
-        case .split: break
-        case let .edit(entry):
-            // Opened on a running Time Entry, the editor never sets its end, even if tracking stopped meanwhile.
-            finish(store.data.changingTimeEntry(entry.id, start: start, end: isRunning ? nil : end, now: now)
-                .map { $0.reassigningTimeEntry(entry.id, description: input.description, projectID: input.projectID) })
-        case .create:
-            finish(store.data.addingTimeEntry(
-                description: input.description, projectID: input.projectID, start: start, end: end, now: now))
-        case let .changeActivity(activity):
-            switch store.data.changingActivity(activity.id, description: input.description, projectID: input.projectID, merging: merging) {
-            case let .success(data): finish(.success(data))
-            case let .failure(collision): self.collision = collision
-            }
-        }
-    }
-
-    private func finish(_ result: Result<MockDataSet, TimeEntryEditError>) {
-        switch result {
-        case let .success(data):
-            store.applyHistoryEdit(data)
-            close()
-        case let .failure(error):
-            self.error = error
+        case .notAdjacent:
+            return String(localized: "Only adjacent Time Entries can be merged.", comment: "Notice when merging Time Entries")
         }
     }
 }
