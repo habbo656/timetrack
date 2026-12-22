@@ -49,7 +49,7 @@ The group in a Report that collects Activities without a Project; it is treated 
 _Avoid_: Unassigned, Other
 
 **Project Summary**:
-Bullet points describing what was done for one Project on one Day, generated from its Activities and editable by the user. It is outdated once the Time Entries it was written from change (times, or the Activity's description or Project); the running one counts as changed when it ends. "Summarize" fills the missing and outdated ones of the Days shown and never touches one edited by hand; regenerating a single one replaces it, after a question when it was edited, and keeps it when the language model is unavailable or the user cancels waiting.
+Bullet points describing what was done for one Project on one Day, generated from its Activities (never more bullet points than Activities) and editable by the user. It is outdated once the Time Entries it was written from change (times, or the Activity's description or Project); the running one counts as changed when it ends. "Summarize" fills the missing and outdated ones of the Days shown and never touches one edited by hand; regenerating a single one replaces it, after a question when it was edited, and keeps it when the language model is unavailable or the user cancels waiting.
 _Avoid_: Description, notes, Zusammenfassung
 
 **Rounding Grid**:

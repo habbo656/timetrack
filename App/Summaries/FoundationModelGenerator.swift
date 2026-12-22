@@ -7,7 +7,12 @@ struct FoundationModelGenerator: SummaryGenerator {
     /// Guided generation, so a refusal is an error instead of a text that would be stored as a bullet point.
     @Generable
     struct Answer {
-        @Guide(description: "The bullet points, without list markers")
+        // This description weighs more than the Summary Prompt: with a neutral one the model copied about half of the
+        // Activities word for word. Without "details the activity does not name" it embellishes more.
+        @Guide(description: """
+            Professional descriptions of the work. Each one rewords an activity as a short phrase and says what was done, \
+            without details the activity does not name; it is never a copy of the activity
+            """)
         var bulletPoints: [String]
     }
 

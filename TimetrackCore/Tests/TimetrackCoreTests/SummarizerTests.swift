@@ -75,16 +75,25 @@ struct SummarizerTests {
         try track("Read mail", from: at(10), to: at(11))
         try track("Fix login @Acme", from: at(day: 1, 9), to: at(day: 1, 10))
         try track("Fix login @Acme", from: at(day: 2, 9), to: at(day: 2, 10))
-        generator.answer = { _ in ["- Fixed the login", " ", "Deployed it"] }
+        generator.answer = { _ in [" ", "- Fixed the login"] }
 
         await summarize(days: 0...1)
 
-        #expect(summary(acme) == ProjectSummary(bullets: ["Fixed the login", "Deployed it"], isEdited: false, isPlainList: false, isOutdated: false))
-        #expect(summary(nil)?.bullets == ["Fixed the login", "Deployed it"])
+        #expect(summary(acme) == ProjectSummary(bullets: ["Fixed the login"], isEdited: false, isPlainList: false, isOutdated: false))
+        #expect(summary(nil)?.bullets == ["Fixed the login"])
         #expect(summary(day: 1, acme) != nil)
         #expect(summary(day: 2, acme) == nil)
         #expect(summarizer.phase == .idle)
         #expect(summarizer.notice == nil)
+    }
+
+    /// More would describe work nobody did.
+    @Test func aGeneratedSummaryHasNoMoreBulletPointsThanActivities() async throws {
+        try track("Checkout API @Acme", from: at(9), to: at(11))
+        try track("Review @Acme", from: at(11), to: at(12))
+        generator.answer = { _ in ["Worked on the checkout API", "Reviewed code", "Performed validation and testing"] }
+        await summarize()
+        #expect(summary(acme)?.bullets == ["Worked on the checkout API", "Reviewed code"])
     }
 
     @Test func summarizeRegeneratesOutdatedSummariesAndLeavesCurrentOnes() async throws {

@@ -154,7 +154,9 @@ public final class Summarizer {
         let source = ProjectBook.summarySource(before.activities)
         var bullets = before.activities.map(\.activity.descriptionText)
         if usesModel {
-            bullets = ProjectBook.bullets(in: try await generator.bullets(for: request(for: before.activities)))
+            let answer = ProjectBook.bullets(in: try await generator.bullets(for: request(for: before.activities)))
+            // The model sometimes adds bullet points for work that was not done; the Activities come first.
+            bullets = Array(answer.prefix(before.activities.count))
             if bullets.isEmpty { throw EmptyAnswer() }
             // Meanwhile the user may have deleted the time or written a summary by hand, which wins.
             guard let now = group(), !isProtected(now.summary) else { return }
