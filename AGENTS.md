@@ -58,6 +58,10 @@ GitHub Actions implements `ready-for-agent` tickets and opens pull requests. See
 
 The maintainer publishes a GitHub release tagged `vX.Y.Z`; GitHub Actions attaches the DMG. Version and build number come from the tag and the Git history, never from a file. See `docs/agents/release.md`.
 
+### README
+
+`README.md` addresses potential users of the app. The `readme` skill (`.claude/skills/readme/`) recreates or updates it, screenshots included; use it when a change alters a core feature, a permission, a requirement or the installation.
+
 ### Domain docs
 
 Single-context: one `GLOSSARY.md` plus `docs/adr/` at the repo root. See `docs/agents/domain.md`.
