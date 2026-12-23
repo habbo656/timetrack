@@ -32,6 +32,10 @@ Pull requests from forks are not labelled, since GitHub gives their runs no writ
 - **Build number** (`CFBundleVersion`): the number of commits up to the tag.
 - Local builds are `0.0.0 (0)`. Settings › General shows both numbers.
 
+## Third-party licenses
+
+`build-dmg.sh` collects the license of every Swift package into `Third-Party Licenses.txt` on the DMG, and fails if a package has none. Before adding a dependency, check that its license fits `docs/adr/0009-source-available-license.md`.
+
 ## Install
 
 The app needs Apple Silicon and macOS 27. It is not notarized, so macOS blocks each downloaded version at its first start: allow it under *System Settings › Privacy & Security › Open Anyway*.

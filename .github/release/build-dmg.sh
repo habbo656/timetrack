@@ -30,6 +30,21 @@ fi
 
 ditto "$app" "$out/dmg/Timetrack.app"
 ln -s /Applications "$out/dmg/Applications"
+
+# The licenses of the Swift packages built into the app require their text to accompany every copy.
+notices="$out/dmg/Third-Party Licenses.txt"
+echo "Timetrack contains the following third-party software." > "$notices"
+for package in "$out"/DerivedData/SourcePackages/checkouts/*/; do
+  name=$(basename "$package")
+  license=$(find "$package" -maxdepth 1 -type f \( -iname 'license*' -o -iname 'licence*' -o -iname 'copying*' \) | head -1)
+  if [ -z "$license" ]; then
+    echo "::error::No license file found in the package $name."
+    exit 1
+  fi
+  printf '\n--- %s ---\n\n' "$name" >> "$notices"
+  cat "$license" >> "$notices"
+done
+
 hdiutil create -volname Timetrack -srcfolder "$out/dmg" -format UDZO -ov "$dmg"
 hdiutil verify "$dmg"
 echo "Built $dmg: Timetrack $built"
