@@ -33,15 +33,24 @@ struct ReportMonthGrid: View {
                             }
                         }
                     }
-                    .overlay {
-                        DaysOffBars(bars: model.daysOffBars(on: weeks[index]), columnCount: weeks[index].count, columnSpacing: spacing)
-                            .padding(.top, MonthDayCell.numberHeight)
-                            .padding(.bottom, MonthDayCell.trackedTimeHeight)
-                    }
+                    .overlay { daysOff(in: weeks[index]) }
                 }
             }
             .padding(8)
         }
+    }
+
+    private func daysOff(in week: [Date?]) -> some View {
+        let bars = model.daysOffBars(on: week)
+        // Most Days Off have no tracked time; then the bars can use its space, which a low window needs.
+        let coversTrackedTime = bars.contains { bar in
+            week[bar.columns].contains { day in
+                day.flatMap { groups[model.calendar.startOfDay(for: $0)] }.map { !$0.projects.isEmpty } ?? false
+            }
+        }
+        return DaysOffBars(bars: bars, columnCount: week.count, columnSpacing: spacing)
+            .padding(.top, MonthDayCell.numberHeight)
+            .padding(.bottom, coversTrackedTime ? MonthDayCell.trackedTimeHeight : 4)
     }
 
     private var header: some View {
@@ -62,8 +71,8 @@ struct ReportMonthGrid: View {
 
 private struct MonthDayCell: View {
     /// The space the cell needs above and below the Days Off.
-    static let numberHeight: CGFloat = 28
-    static let trackedTimeHeight: CGFloat = 42
+    static let numberHeight: CGFloat = 26
+    static let trackedTimeHeight: CGFloat = 40
 
     let group: DayGroup
     let isToday: Bool
@@ -111,6 +120,7 @@ private struct MonthDayCell: View {
         }
         .buttonStyle(.plain)
         .onHover { isNumberHovered = $0 }
+        .contextMenu { NewDayOffButton(day: group.day) }
         .help("Show Day")
     }
 

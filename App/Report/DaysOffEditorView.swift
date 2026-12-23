@@ -40,7 +40,7 @@ struct DaysOffEditorView: View {
             }
             .onChange(of: first) { old, new in
                 // A single Day stays one when it is moved.
-                if Calendar.current.isDate(last, inSameDayAs: old) || last < new { last = new }
+                if editing.store.data.calendar.isDate(last, inSameDayAs: old) || last < new { last = new }
             }
             Text("The Target Hours of these Days are zero.").font(.callout).foregroundStyle(.secondary)
             HStack {

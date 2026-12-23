@@ -59,6 +59,12 @@ struct ReportView: View {
                 .onChange(of: editing.selectionClicks) { isCalendarFocused = true }
                 // The Delete key must not reach what is no longer visible.
                 .onChange(of: days) { editing.deselect() }
+                .onChange(of: store.historyRevision) {
+                    // An edit or its undo may have moved the selected period out of view.
+                    if case let .daysOff(id) = editing.selection, !model.daysOffBars(on: days).contains(where: { $0.id == id }) {
+                        editing.deselect()
+                    }
+                }
 
                 ReportSidePanel(model: model, period: period, days: days.map(model.dayGroup(for:)),
                                 periodDays: periodDays.map(model.dayGroup(for:)))

@@ -1,4 +1,3 @@
-import AppKit
 import SwiftUI
 import TimetrackCore
 
@@ -17,13 +16,14 @@ struct DaysOffBars: View {
         GeometryReader { geometry in
             let columnWidth = (geometry.size.width - columnSpacing * CGFloat(columnCount - 1)) / CGFloat(max(columnCount, 1))
             // Lower where the row has no space for all lanes, so that no period is hidden.
-            let height = min(Self.barHeight, (geometry.size.height + Self.laneSpacing) / CGFloat(max(Self.laneCount(bars), 1)) - Self.laneSpacing)
+            let laneHeight = (geometry.size.height + Self.laneSpacing) / CGFloat(max(Self.laneCount(bars), 1))
+            let height = min(Self.barHeight, max(laneHeight - Self.laneSpacing, 3))
             ForEach(bars) { bar in
                 DaysOffBarView(bar: bar)
                     .frame(width: max(CGFloat(bar.columns.count) * (columnWidth + columnSpacing) - columnSpacing - 4, 0),
-                           height: max(height, 3))
+                           height: height)
                     .offset(x: CGFloat(bar.columns.lowerBound) * (columnWidth + columnSpacing) + 2,
-                            y: CGFloat(bar.lane) * (max(height, 3) + Self.laneSpacing))
+                            y: CGFloat(bar.lane) * (height + Self.laneSpacing))
             }
         }
     }
@@ -72,27 +72,6 @@ private struct DaysOffBarView: View {
         .help(Text(verbatim: Format.period(first: bar.period.first, last: bar.period.last)))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
-}
-
-extension View {
-    /// Click, double-click and context menu as in Outlook's calendar. The click acts at once, also when a second one follows.
-    /// A button rather than tap gestures, so that VoiceOver and the keyboard reach it.
-    func calendarClicks(click: @escaping () -> Void, doubleClick: @escaping () -> Void,
-                        @ViewBuilder menu: () -> some View) -> some View {
-        Button {
-            // Other events, such as the space bar, have no click count.
-            if let event = NSApp.currentEvent, event.type == .leftMouseUp, event.clickCount == 2 { doubleClick() } else { click() }
-        } label: {
-            self
-        }
-        .buttonStyle(CalendarItemStyle())
-        .contextMenu(menuItems: menu)
-    }
-}
-
-/// Shows the label as it is, also while pressed.
-private struct CalendarItemStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View { configuration.label }
 }
 
 /// Offers a new Day Off, for a Day's header, its place in the strip and its cell in the Month.
