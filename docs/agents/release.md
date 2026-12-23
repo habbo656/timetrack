@@ -8,6 +8,22 @@ The maintainer publishes a GitHub release; `.github/workflows/release.yml` tests
 2. `gh release create vX.Y.Z --target main --generate-notes`, or *Releases › Draft a new release* on GitHub. The tag must be exactly `vX.Y.Z`; anything else fails the run. A draft starts nothing until it is published.
 3. The DMG appears on the release when the run is done. After a failure, re-run the jobs; an existing DMG is replaced.
 
+## Release notes
+
+GitHub generates them from the pull requests merged since the last release and groups them by label (`.github/release.yml`). The workflow `release-label.yml` sets the label from the PR title, again whenever the title changes:
+
+| Title | Group |
+|---|---|
+| `type!: …`, `type(scope)!: …` | Breaking Changes |
+| `type(security): …`, e.g. `fix(security): …` | Security |
+| `feat` | Features |
+| `fix` | Bug Fixes |
+| `perf` | Performance |
+| `docs` | Documentation |
+| anything else (`ci`, `chore`, `build`, `refactor`, `test`) | Other Changes |
+
+The first matching row wins. To move a pull request to another group before a release, change its title, even after the merge.
+
 ## Version numbers
 
 - **Version** (`CFBundleShortVersionString`): from the tag. It is stored nowhere in the repository.
