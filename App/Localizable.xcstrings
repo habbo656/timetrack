@@ -461,6 +461,17 @@
         }
       }
     },
+    "End at %@, the start of “%@” (⌥⌘↓)": {
+      "comment": "Tooltip of the button “next” beside End: time and Activity of the next Time Entry",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ende auf %1$@ setzen, den Beginn von „%2$@“ (⌥⌘↓)"
+          }
+        }
+      }
+    },
     "English": {
       "localizations": {
         "de": {
@@ -917,6 +928,37 @@
         }
       }
     },
+    "next": {
+      "comment": "Button beside End: takes the start of the next Time Entry",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nächster"
+          }
+        }
+      }
+    },
+    "No next Time Entry on this Day": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein nächster Zeiteintrag an diesem Tag"
+          }
+        }
+      }
+    },
+    "No previous Time Entry on this Day": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein voriger Zeiteintrag an diesem Tag"
+          }
+        }
+      }
+    },
     "No Project": {
       "localizations": {
         "de": {
@@ -1125,6 +1167,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zurück"
+          }
+        }
+      }
+    },
+    "previous": {
+      "comment": "Button beside Start: takes the end of the previous Time Entry",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "voriger"
           }
         }
       }
@@ -1505,6 +1558,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Beginn"
+          }
+        }
+      }
+    },
+    "Start at %@, the end of “%@” (⌥⌘↑)": {
+      "comment": "Tooltip of the button “previous” beside Start: time and Activity of the previous Time Entry",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beginn auf %1$@ setzen, das Ende von „%2$@“ (⌥⌘↑)"
           }
         }
       }

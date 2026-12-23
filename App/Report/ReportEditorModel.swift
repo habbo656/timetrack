@@ -176,6 +176,41 @@ final class ReportEditorModel: Identifiable {
         if case .split = kind { true } else { false }
     }
 
+    /// A time taken over from a neighbouring Time Entry, and that one's Activity.
+    struct NeighbourTime {
+        let time: Date
+        let activity: String
+    }
+
+    /// The end of the previous Time Entry on the Day, for the start.
+    var previousEnd: NeighbourTime? {
+        guard let previous = neighbours.previous, let end = previous.end else { return nil }
+        return NeighbourTime(time: end, activity: store.activityDescription(previous.activityID))
+    }
+
+    /// The start of the next Time Entry on the Day, for the end.
+    var nextStart: NeighbourTime? {
+        guard !isRunning, let next = neighbours.next else { return nil }
+        return NeighbourTime(time: next.start, activity: store.activityDescription(next.activityID))
+    }
+
+    /// Those of the Time Entry as stored or offered, not of the times typed here.
+    private var neighbours: (previous: MockTimeEntry?, next: MockTimeEntry?) {
+        switch kind {
+        case let .edit(entry): store.nearestTimeEntries(to: entry.id)
+        case let .create(interval): store.nearestTimeEntries(to: interval)
+        case .split, .changeActivity: (nil, nil)
+        }
+    }
+
+    func setStartToPrevious() {
+        if let previousEnd { start = previousEnd.time }
+    }
+
+    func setEndToNext() {
+        if let nextStart { end = nextStart.time }
+    }
+
     private var input: Result<ParsedActivity, InputLineError> {
         store.parseActivity(text, keeping: currentProjectID)
     }

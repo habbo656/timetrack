@@ -27,14 +27,24 @@ struct ReportEditorView: View {
                 if model.showsTimes {
                     GridRow {
                         label("Start")
-                        timePicker($model.start)
+                        HStack {
+                            timePicker($model.start)
+                            Button("previous") { model.setStartToPrevious() }
+                                .disabled(model.previousEnd == nil)
+                                .help(previousHelp)
+                        }
                     }
                     GridRow {
                         label("End")
                         if model.isRunning {
                             Text("now").foregroundStyle(.secondary)
                         } else {
-                            timePicker($model.end)
+                            HStack {
+                                timePicker($model.end)
+                                Button("next") { model.setEndToNext() }
+                                    .disabled(model.nextStart == nil)
+                                    .help(nextHelp)
+                            }
                         }
                     }
                 }
@@ -57,6 +67,7 @@ struct ReportEditorView: View {
         .padding(16)
         .frame(width: 400)
         .fixedSize(horizontal: false, vertical: true)
+        .background { if model.showsTimes { neighbourShortcuts } }
         .onAppear { isTextFocused = true }
         .alert("Merge Activities?", isPresented: Binding(
             get: { model.collision != nil }, set: { if !$0 { model.collision = nil } }
@@ -91,6 +102,31 @@ struct ReportEditorView: View {
         case .changeActivity: "Applies to all Time Entries of this Activity."
         default: nil
         }
+    }
+
+    /// ⌥⌘↑ and ⌥⌘↓, on invisible buttons that are always enabled: while a disabled button (or none) has the shortcut,
+    /// a focused date field takes the key and changes its date.
+    private var neighbourShortcuts: some View {
+        Group {
+            Button("previous") { model.setStartToPrevious() }
+                .keyboardShortcut(.upArrow, modifiers: [.option, .command])
+            Button("next") { model.setEndToNext() }
+                .keyboardShortcut(.downArrow, modifiers: [.option, .command])
+        }
+        .focusable(false)
+        .opacity(0)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private var previousHelp: LocalizedStringKey {
+        guard let previous = model.previousEnd else { return "No previous Time Entry on this Day" }
+        return "Start at \(Format.time(previous.time)), the end of “\(previous.activity)” (⌥⌘↑)"
+    }
+
+    private var nextHelp: LocalizedStringKey {
+        guard let next = model.nextStart else { return "No next Time Entry on this Day" }
+        return "End at \(Format.time(next.time)), the start of “\(next.activity)” (⌥⌘↓)"
     }
 
     private func label(_ text: LocalizedStringKey) -> some View {
