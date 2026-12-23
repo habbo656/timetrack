@@ -21,3 +21,24 @@ extension View {
 private struct CalendarItemStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View { configuration.label }
 }
+
+extension View {
+    /// Selects the Days from this one to the one the pointer is dragged to. The Days fill an area of `size` in the
+    /// coordinate space `daysCoordinateSpace`, in `rows` of equal height.
+    func selectsDaysByDragging(from day: Date, rows: [[Date?]], size: CGSize, editing: ReportEditing) -> some View {
+        simultaneousGesture(DragGesture(minimumDistance: 4, coordinateSpace: .named(daysCoordinateSpace)).onChanged { drag in
+            if let last = Self.day(at: drag.location, rows: rows, size: size) { editing.selectDays(from: day, to: last) }
+        })
+    }
+
+    /// The Day at a point; outside the Days, the nearest one in reading order.
+    private static func day(at point: CGPoint, rows: [[Date?]], size: CGSize) -> Date? {
+        guard let columns = rows.first?.count, columns > 0, size.width > 0, size.height > 0 else { return nil }
+        let row = min(max(Int(point.y / size.height * CGFloat(rows.count)), 0), rows.count - 1)
+        let column = min(max(Int(point.x / size.width * CGFloat(columns)), 0), columns - 1)
+        let places = rows.flatMap(\.self), index = row * columns + column
+        return places[index...].lazy.compactMap(\.self).first ?? places[..<index].lazy.compactMap(\.self).last
+    }
+}
+
+let daysCoordinateSpace = "days"

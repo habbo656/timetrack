@@ -25,9 +25,12 @@ final class ReportEditing {
     /// Counts the clicks that select: each moves the keyboard focus to the calendar, for the Delete key.
     private(set) var selectionClicks = 0
 
+    /// Where the selected Days were first clicked; Shift-click and dragging extend from there.
+    @ObservationIgnored private var firstSelectedDay: Date?
+
     enum Selection: Equatable {
-        /// A Day of the Month, by its start.
-        case day(Date)
+        /// Consecutive Days, by their starts.
+        case days(ClosedRange<Date>)
         case daysOff(DaysOffPeriod.ID)
     }
 
@@ -78,9 +81,36 @@ final class ReportEditing {
 
     func deselect() { selection = nil }
 
+    func isSelected(_ day: Date) -> Bool { selectedDays?.contains(day) ?? false }
+
+    private var selectedDays: ClosedRange<Date>? {
+        if case let .days(days) = selection { days } else { nil }
+    }
+
+    /// Selects this Day; with the Shift key also the Days between it and the one selected before.
+    func clickDay(_ day: Date) {
+        let extends = selectedDays != nil && NSApp.currentEvent?.modifierFlags.contains(.shift) == true
+        selectDays(from: extends ? firstSelectedDay ?? day : day, to: day)
+    }
+
+    func selectDays(from first: Date, to last: Date) {
+        firstSelectedDay = first
+        let days = Selection.days(min(first, last)...max(first, last))
+        if selection != days { select(days) }
+    }
+
+    /// For all selected Days when `day` is one of them.
     func newDayOff(on day: Date) {
         guard store.requestEdit() else { return }
-        daysOffEdit = DaysOffEdit(periodID: nil, first: day, last: day)
+        let days = selectedDays.flatMap { $0.contains(day) ? $0 : nil } ?? day...day
+        daysOffEdit = DaysOffEdit(periodID: nil, first: days.lowerBound, last: days.upperBound)
+    }
+
+    /// What the Return key does; `false` without selected Days.
+    func newDayOffOnSelection() -> Bool {
+        guard let selectedDays else { return false }
+        newDayOff(on: selectedDays.lowerBound)
+        return true
     }
 
     func editDaysOff(_ period: DaysOffPeriod) {

@@ -11,6 +11,7 @@ struct ReportTimeline: View {
     private let hourHeight: CGFloat = 44
     private let gutterWidth: CGFloat = 48
     @Environment(ReportEditing.self) private var editing
+    @State private var stripSize = CGSize.zero
     @State private var scrollPosition = ScrollPosition(y: 0)
 
     var body: some View {
@@ -69,18 +70,22 @@ struct ReportTimeline: View {
             Color.clear.frame(width: gutterWidth, height: 1)
             HStack(spacing: 0) {
                 ForEach(days, id: \.self) { day in
-                    Color.clear.contentShape(Rectangle())
+                    Rectangle().fill(editing.isSelected(day) ? Color.accentColor.opacity(0.25) : .clear)
+                        .contentShape(Rectangle())
                         .calendarClicks {
-                            editing.deselect()
+                            editing.clickDay(day)
                         } doubleClick: {
                             editing.newDayOff(on: day)
                         } menu: {
                             NewDayOffButton(day: day)
                         }
+                        .selectsDaysByDragging(from: day, rows: [days], size: stripSize, editing: editing)
                         .help("Double-click to enter a Day Off")
                     if day != days.last { Divider() }
                 }
             }
+            .coordinateSpace(.named(daysCoordinateSpace))
+            .onGeometryChange(for: CGSize.self) { $0.size } action: { stripSize = $0 }
             .overlay { DaysOffBars(bars: bars, columnCount: days.count).padding(.top, 3) }
         }
         .frame(height: DaysOffBars.height(lanes: max(DaysOffBars.laneCount(bars), 1)) + 11)

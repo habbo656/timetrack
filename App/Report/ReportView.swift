@@ -42,10 +42,6 @@ struct ReportView: View {
                                         groups: model.monthGroups(anchor: anchor)) { day in
                             anchor = day
                             period = .day
-                        } selectDay: { day in
-                            editing.select(.day(day))
-                            // Switching to the Day or Week shows the selected Day.
-                            anchor = day
                         }
                     } else {
                         ReportTimeline(model: model, days: days)
@@ -56,6 +52,11 @@ struct ReportView: View {
                 .focusEffectDisabled()
                 .focused($isCalendarFocused)
                 .onDeleteCommand(perform: editing.deleteSelection)
+                .onKeyPress(.return) { editing.newDayOffOnSelection() ? .handled : .ignored }
+                .onChange(of: editing.selection) { _, selection in
+                    // Switching the period shows the selected Days.
+                    if case let .days(days) = selection { anchor = days.lowerBound }
+                }
                 .onChange(of: editing.selectionClicks) { isCalendarFocused = true }
                 // The Delete key must not reach what is no longer visible.
                 .onChange(of: days) { editing.deselect() }

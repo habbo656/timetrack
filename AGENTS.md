@@ -8,7 +8,7 @@ Mac app for logging working hours and assigning activities to projects. Core out
 - When a requirement inflates complexity disproportionately, tell the user and propose simpler alternatives; the user decides.
 - Build UI-first: a clickable UI prototype on mock data comes first so the user can verify the experience; real functionality is wired in afterwards.
 - Build MVP-first: ship the smallest useful version, then extend. Deferred ideas become GitHub issues labelled `needs-triage`.
-- Calendar functions (Timeline, Month, Days Off) work like the Outlook calendar, so that users can operate them intuitively: click selects, double-click on an item edits it, double-click on empty space creates one, right-click opens the context menu, the Delete key deletes, ⌘Z undoes. Ask the user before deviating.
+- Calendar functions (Timeline, Month, Days Off) work like the Outlook calendar, so that users can operate them intuitively: click selects, dragging or Shift-click selects several Days, double-click on an item edits it, double-click on empty space creates one, right-click opens the context menu, the Delete key deletes, ⌘Z undoes. Ask the user before deviating.
 - Conversation language is German; all repo documentation is written in English.
 - Commit messages and PR titles follow Conventional Commits: `type(scope): summary`, e.g. `feat(report): add Month view (#11)`. Types: `feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `ci`, `build`, `perf`. The scope is optional and names the app area (`report`, `menu-bar`, `input-line`, `away-time`, `projects`, `settings`, `i18n`). The PR title decides the group in the release notes (`docs/agents/release.md`): use the scope `security` for a security fix and `!` (`feat!: …`) for a breaking change.
 

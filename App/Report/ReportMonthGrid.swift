@@ -10,9 +10,10 @@ struct ReportMonthGrid: View {
     let groups: [Date: DayGroup]
     /// Opens the Day whose number is clicked.
     let openDay: (Date) -> Void
-    let selectDay: (Date) -> Void
 
     private let spacing: CGFloat = 6
+    @Environment(ReportEditing.self) private var editing
+    @State private var gridSize = CGSize.zero
 
     var body: some View {
         VStack(spacing: 0) {
@@ -26,8 +27,8 @@ struct ReportMonthGrid: View {
                                 MonthDayCell(
                                     group: group,
                                     isToday: model.calendar.isDate(day, inSameDayAs: model.openedAt),
-                                    open: { openDay(group.day) },
-                                    select: { selectDay(group.day) })
+                                    open: { openDay(group.day) })
+                                    .selectsDaysByDragging(from: group.day, rows: weeks, size: gridSize, editing: editing)
                             } else {
                                 Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
                             }
@@ -36,6 +37,8 @@ struct ReportMonthGrid: View {
                     .overlay { daysOff(in: weeks[index]) }
                 }
             }
+            .coordinateSpace(.named(daysCoordinateSpace))
+            .onGeometryChange(for: CGSize.self) { $0.size } action: { gridSize = $0 }
             .padding(8)
         }
     }
@@ -77,7 +80,6 @@ private struct MonthDayCell: View {
     let group: DayGroup
     let isToday: Bool
     let open: () -> Void
-    let select: () -> Void
     @Environment(ReportEditing.self) private var editing
     @State private var isHovered = false
     @State private var isNumberHovered = false
@@ -98,7 +100,9 @@ private struct MonthDayCell: View {
             if isToday { RoundedRectangle(cornerRadius: 6).strokeBorder(.tint, lineWidth: 1.5) }
         }
         .contentShape(Rectangle())
-        .calendarClicks(click: select) {
+        .calendarClicks {
+            editing.clickDay(group.day)
+        } doubleClick: {
             editing.newDayOff(on: group.day)
         } menu: {
             NewDayOffButton(day: group.day)
@@ -125,7 +129,7 @@ private struct MonthDayCell: View {
     }
 
     private var background: AnyShapeStyle {
-        if editing.selection == .day(group.day) { return AnyShapeStyle(Color.accentColor.opacity(0.25)) }
+        if editing.isSelected(group.day) { return AnyShapeStyle(Color.accentColor.opacity(0.25)) }
         return isHovered ? AnyShapeStyle(.quaternary) : AnyShapeStyle(.background.secondary)
     }
 
