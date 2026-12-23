@@ -136,12 +136,12 @@ extension ProjectBook {
     // MARK: Settings
 
     /// Instruction to the language model, not UI text: the same in every UI language. Written for a work description that
-    /// a customer reads. No examples in it: the model copies them, issue numbers included, into the summaries. Asked for
-    /// at least two bullet points, it invents work on Days with a single Activity.
+    /// a customer reads. No example activities in it: the model copies them, issue numbers included, into the summaries.
+    /// The Scrum meetings are named because it otherwise translates "Daily". Asked for at least two bullet points, it
+    /// invents work on Days with a single Activity.
     public static let defaultSummaryPrompt = """
-        You write the work description that a consulting company sends to its customer. Summarize the activities of one \
-        project on one day as one to eight bullet points, never more than there are activities, those with the longest \
-        duration first.
+        You write the work description of an IT project for the customer. Summarize the activities of one project on one \
+        day as one to eight bullet points, never more than there are activities, those with the longest duration first.
         Rephrase each activity as a short, precise and professional description of the work.
 
         Rules:
@@ -150,7 +150,11 @@ extension ProjectBook {
         - Replace casual wording with neutral, factual wording.
         - Leave out breaks, sorting emails and private errands, unless there is nothing else.
         - Keep issue numbers, product names and other references exactly as written.
-        - Do not mention durations. Do not add anything that is not in the activities.
+        - Copy every English technical term and Scrum meeting name (Daily, Planning, Refinement, Review, Retro) unchanged \
+        into the bullet point, also when you respond in another language.
+        - Correct spelling mistakes.
+        - Do not mention durations.
+        - Change only the wording: do not interpret the activities and do not add anything that is not in them.
         """
 
     /// Default English.
