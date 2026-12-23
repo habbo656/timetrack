@@ -10,10 +10,12 @@ enum LaunchOptions {
         guard let value = value(after: "--now") else {
             return Date(timeIntervalSinceReferenceDate: (Date.now.timeIntervalSinceReferenceDate / 60).rounded(.down) * 60)
         }
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withFullDate, .withTime, .withColonSeparatorInTime, .withDashSeparatorInDate]
-        formatter.timeZone = .current
-        return formatter.date(from: value) ?? .now
+        return date(value, options: [.withFullDate, .withTime, .withColonSeparatorInTime, .withDashSeparatorInDate]) ?? .now
+    }
+
+    /// `--report-date 2026-12-30` opens the Report at that Day instead of today.
+    static var reportDate: Date? {
+        value(after: "--report-date").flatMap { date($0, options: [.withFullDate, .withDashSeparatorInDate]) }
     }
 
     /// `--report-period day|week|month` opens the Report in that period instead of the default Week.
@@ -52,8 +54,9 @@ enum LaunchOptions {
     /// the app's last heartbeat 25 minutes ago and a launch now.
     static var awayCause: String? { value(after: "--away-cause") }
 
-    /// `--report-editor edit|running|create|split|activity|overlap|fill-gaps` opens that editor in the Report
-    /// (`overlap`: an edit refused for overlapping; `fill-gaps`: the preview of filling gaps), for the `report-editor` snapshot.
+    /// `--report-editor edit|running|create|split|activity|overlap|fill-gaps|day-off|days-off` opens that editor in the Report
+    /// (`overlap`: an edit refused for overlapping; `fill-gaps`: the preview of filling gaps; `day-off`: a new Day Off on the
+    /// Report's Day; `days-off`: the latest period), for the `report-editor` snapshot.
     static var reportEditor: String? { value(after: "--report-editor") }
 
     /// `--summarize model|available|preparing|off|ineligible|failing` presses "Summarize" when the Report opens, with
@@ -90,6 +93,13 @@ enum LaunchOptions {
     static var snapshot: (window: String, path: String)? {
         guard let window = value(after: "--snapshot"), let path = value(after: "--snapshot", offset: 2) else { return nil }
         return (window, path)
+    }
+
+    private static func date(_ text: String, options: ISO8601DateFormatter.Options) -> Date? {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = options
+        formatter.timeZone = .current
+        return formatter.date(from: text)
     }
 
     private static func value(after flag: String, offset: Int = 1) -> String? {

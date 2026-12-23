@@ -133,19 +133,15 @@ struct SettingsView: View {
     }
 }
 
-/// Target Hours per weekday, the Overtime Balance's start date and the Days Off.
+/// Target Hours per weekday and the Overtime Balance's start date.
 private struct WorkingHoursSettings: View {
     let store: PrototypeStore
-    @State private var newFirst = LaunchOptions.now
-    @State private var newLast = LaunchOptions.now
-    /// The period whose row shows date pickers.
-    @State private var editedPeriod: DaysOffPeriod.ID?
 
     private var calendar: Calendar { store.data.calendar }
 
     var body: some View {
         Form {
-            Section("Target Hours") {
+            Section {
                 ForEach(Weekday.allCases, id: \.self) { weekday in
                     let minutes = Binding(
                         get: { store.targetMinutes(for: weekday) },
@@ -158,6 +154,11 @@ private struct WorkingHoursSettings: View {
                         Text(verbatim: name(of: weekday))
                     }
                 }
+            } header: {
+                Text("Target Hours")
+            } footer: {
+                Text("Enter Days Off, such as vacation, holidays and sick leave, in the Report.")
+                    .font(.callout).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
             }
             Section("Overtime Balance") {
                 let startDate = Binding(
@@ -165,55 +166,6 @@ private struct WorkingHoursSettings: View {
                     set: { date in store.editWorkingHours { try $0.setOvertimeStartDate(date, calendar: calendar) } })
                 DatePicker("Start date", selection: startDate, in: startDates, displayedComponents: .date)
             }
-            Section {
-                ForEach(store.daysOff) { period in
-                    if editedPeriod == period.id {
-                        DaysOffEditor(period: period) {
-                            editedPeriod = nil
-                        } save: { first, last in
-                            store.editWorkingHours(undoName: String(localized: "Change Days Off", comment: "Undo menu item's action")) {
-                                try $0.changeDaysOff(period.id, from: first, to: last, calendar: calendar)
-                            }
-                            editedPeriod = nil
-                        }
-                    } else {
-                        row(period)
-                    }
-                }
-                HStack {
-                    DaysOffPicker(first: $newFirst, last: $newLast)
-                    Spacer()
-                    Button("Add") {
-                        store.editWorkingHours(undoName: String(localized: "Add Days Off", comment: "Undo menu item's action")) {
-                            try $0.addDaysOff(from: newFirst, to: newLast, calendar: calendar)
-                        }
-                    }
-                }
-            } header: {
-                Text("Days Off")
-            } footer: {
-                Text("Vacation, holidays and sick leave: the Target Hours of these Days are zero.")
-                    .font(.callout).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
-            }
-        }
-    }
-
-    private func row(_ period: DaysOffPeriod) -> some View {
-        HStack {
-            Text(verbatim: Format.period(first: period.first, last: period.last)).monospacedDigit()
-            Spacer()
-            Group {
-                Button("Edit", systemImage: "pencil") { editedPeriod = period.id }
-                    .help("Edit")
-                Button("Remove", systemImage: "minus.circle") {
-                    store.editWorkingHours(undoName: String(localized: "Remove Days Off", comment: "Undo menu item's action")) {
-                        try $0.removeDaysOff(period.id)
-                    }
-                }
-                .help("Remove")
-            }
-            .labelStyle(.iconOnly)
-            .buttonStyle(.borderless)
         }
     }
 
@@ -227,47 +179,6 @@ private struct WorkingHoursSettings: View {
         var calendar = calendar
         calendar.locale = .current
         return calendar.standaloneWeekdaySymbols[(weekday.rawValue + 1) % 7]
-    }
-}
-
-/// Changes a period of Days Off in its row.
-private struct DaysOffEditor: View {
-    let cancel: () -> Void
-    let save: (_ first: Date, _ last: Date) -> Void
-    @State private var first: Date
-    @State private var last: Date
-
-    init(period: DaysOffPeriod, cancel: @escaping () -> Void, save: @escaping (_ first: Date, _ last: Date) -> Void) {
-        self.cancel = cancel
-        self.save = save
-        _first = State(initialValue: period.first)
-        _last = State(initialValue: period.last)
-    }
-
-    var body: some View {
-        HStack {
-            DaysOffPicker(first: $first, last: $last)
-            Spacer()
-            Button("Cancel", action: cancel)
-            Button("Save") { save(first, last) }
-        }
-    }
-}
-
-/// The first and last Day of a period; the last one follows the first while they are the same or when it is passed.
-private struct DaysOffPicker: View {
-    @Binding var first: Date
-    @Binding var last: Date
-
-    var body: some View {
-        // The labels are for VoiceOver; shown, they make the row wider than the window.
-        DatePicker("From", selection: $first, displayedComponents: .date).labelsHidden().fixedSize()
-        Text(verbatim: "–")
-        DatePicker("To", selection: $last, in: first..., displayedComponents: .date).labelsHidden().fixedSize()
-            .onChange(of: first) { old, new in
-                // A single Day stays one when it is moved; otherwise choosing a past Day would span until today.
-                if Calendar.current.isDate(last, inSameDayAs: old) || last < new { last = new }
-            }
     }
 }
 

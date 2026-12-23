@@ -9,12 +9,13 @@ struct ReportView: View {
 
     @State private var period: ReportPeriod
     @State private var anchor: Date
+    @FocusState private var isCalendarFocused: Bool
 
     init(store: PrototypeStore, openedAt: Date) {
         self.store = store
         self.openedAt = openedAt
         _editing = State(initialValue: ReportEditing(store: store))
-        _anchor = State(initialValue: openedAt)
+        _anchor = State(initialValue: LaunchOptions.reportDate ?? openedAt)
         _period = State(initialValue: LaunchOptions.reportPeriod ?? .week)
     }
 
@@ -41,12 +42,23 @@ struct ReportView: View {
                                         groups: model.monthGroups(anchor: anchor)) { day in
                             anchor = day
                             period = .day
+                        } selectDay: { day in
+                            editing.select(.day(day))
+                            // Switching to the Day or Week shows the selected Day.
+                            anchor = day
                         }
                     } else {
                         ReportTimeline(model: model, days: days)
                     }
                 }
                 .frame(minWidth: 420, maxWidth: .infinity, maxHeight: .infinity)
+                .focusable(interactions: .edit)
+                .focusEffectDisabled()
+                .focused($isCalendarFocused)
+                .onDeleteCommand(perform: editing.deleteSelection)
+                .onChange(of: editing.selectionClicks) { isCalendarFocused = true }
+                // The Delete key must not reach what is no longer visible.
+                .onChange(of: days) { editing.deselect() }
 
                 ReportSidePanel(model: model, period: period, days: days.map(model.dayGroup(for:)),
                                 periodDays: periodDays.map(model.dayGroup(for:)))
@@ -57,6 +69,7 @@ struct ReportView: View {
         .environment(editing)
         .sheet(item: $editing.sheet) { ReportEditorView(model: $0) }
         .sheet(item: $editing.fillingGaps) { GapFillView(request: $0, editing: editing) }
+        .sheet(item: $editing.daysOffEdit) { DaysOffEditorView(edit: $0, editing: editing) }
         .alert("Delete Time Entry?", isPresented: Binding(
             get: { editing.deleting != nil }, set: { if !$0 { editing.deleting = nil } }
         ), presenting: editing.deleting) { entry in
@@ -87,6 +100,11 @@ struct ReportView: View {
             return editing.previewGaps(days: periodDays)
         }
         let book = store.projectBook
+        if LaunchOptions.reportEditor == "day-off" { return editing.newDayOff(on: model.calendar.startOfDay(for: anchor)) }
+        if LaunchOptions.reportEditor == "days-off" {
+            if let period = book.daysOff(calendar: model.calendar).last { editing.editDaysOff(period) }
+            return
+        }
         guard let name = LaunchOptions.reportEditor,
               let stored = name == "running" ? book.runningTimeEntry : book.timeEntries.last(where: { $0.end != nil }),
               let entry = MockTimeEntry(stored)

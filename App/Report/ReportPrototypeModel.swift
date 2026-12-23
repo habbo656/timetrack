@@ -156,6 +156,11 @@ struct ReportPrototypeModel {
         book.isDayOff(day, calendar: calendar)
     }
 
+    /// The periods of Days Off across a row of visible Days; `nil` as in `monthWeeks`.
+    func daysOffBars(on days: [Date?]) -> [DaysOffBar] {
+        book.daysOffBars(on: days, calendar: calendar)
+    }
+
     /// Up to the Day of `openedAt`, whichever period is shown.
     var overtimeBalanceMinutes: Int {
         book.overtimeBalanceMinutes(calendar: calendar, roundingGridMinutes: roundingGridMinutes, asOf: openedAt)

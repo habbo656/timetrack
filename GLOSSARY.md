@@ -88,7 +88,7 @@ The working time the user intends to work on a Day, set per weekday (default Mon
 _Avoid_: Soll, quota, expected hours
 
 **Day Off**:
-A Day marked as vacation, holiday or sick leave; its Target Hours are zero. Days Off are entered as periods, first and last Day included; periods may overlap, so a holiday within a vacation stays a Day Off when the vacation is removed.
+A Day marked as vacation, holiday or sick leave; its Target Hours are zero. Days Off are entered as periods, first and last Day included; periods may overlap, so a holiday within a vacation stays a Day Off when the vacation is removed. They are entered in the Report, which shows each period as a bar across its Days.
 _Avoid_: Absence, leave
 
 **Overtime Balance**:

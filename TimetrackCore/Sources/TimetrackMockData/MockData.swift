@@ -207,6 +207,8 @@ private struct Builder {
         // Two weeks from the Monday after next.
         let vacation = calendar.date(byAdding: .day, value: 14, to: currentWeekStart)!
             ... calendar.date(byAdding: .day, value: 27, to: currentWeekStart)!
+        // Its first Friday, overlapping the vacation.
+        let holiday = calendar.date(byAdding: .day, value: 18, to: currentWeekStart)!
 
         // The running Time Entry started up to 40 minutes ago, never before today's midnight
         // (the only Time Entry crossing midnight is the late shift below); nothing else may overlap it.
@@ -255,7 +257,7 @@ private struct Builder {
             activities: activities,
             timeEntries: timeEntries,
             projectSummaries: summaries(before: today),
-            daysOff: [dayOff...dayOff, vacation]
+            daysOff: [dayOff...dayOff, vacation, holiday...holiday]
         )
     }
 

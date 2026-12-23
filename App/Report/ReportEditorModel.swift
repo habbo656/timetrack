@@ -18,6 +18,18 @@ final class ReportEditing {
     var fillingGaps: GapFillRequest?
     /// The edited Project Summary waiting for the user to confirm that it is replaced.
     var regenerating: SummaryPlace?
+    /// The Days Off dialog, shown as a sheet.
+    var daysOffEdit: DaysOffEdit?
+    /// What a click in the calendar selected.
+    private(set) var selection: Selection?
+    /// Counts the clicks that select: each moves the keyboard focus to the calendar, for the Delete key.
+    private(set) var selectionClicks = 0
+
+    enum Selection: Equatable {
+        /// A Day of the Month, by its start.
+        case day(Date)
+        case daysOff(DaysOffPeriod.ID)
+    }
 
     /// Where a Project Summary belongs.
     struct SummaryPlace {
@@ -55,6 +67,55 @@ final class ReportEditing {
         edit(entry, undoName: String(localized: "Delete Time Entry", comment: "Undo menu item's action")) { book, entry in
             try book.delete(entry)
         }
+    }
+
+    // MARK: Days Off
+
+    func select(_ selection: Selection) {
+        self.selection = selection
+        selectionClicks += 1
+    }
+
+    func deselect() { selection = nil }
+
+    func newDayOff(on day: Date) {
+        guard store.requestEdit() else { return }
+        daysOffEdit = DaysOffEdit(periodID: nil, first: day, last: day)
+    }
+
+    func editDaysOff(_ period: DaysOffPeriod) {
+        guard store.requestEdit() else { return }
+        daysOffEdit = DaysOffEdit(periodID: period.id, first: period.first, last: period.last)
+    }
+
+    func save(_ edit: DaysOffEdit, first: Date, last: Date) {
+        guard store.requestEdit() else { return }
+        let calendar = store.data.calendar
+        if let id = edit.periodID {
+            store.editWorkingHours(undoName: String(localized: "Edit Days Off")) {
+                try $0.changeDaysOff(id, from: first, to: last, calendar: calendar)
+            }
+        } else {
+            store.editWorkingHours(undoName: String(localized: "New Day Off")) {
+                try $0.addDaysOff(from: first, to: last, calendar: calendar)
+            }
+        }
+        daysOffEdit = nil
+    }
+
+    /// Without confirmation: ⌘Z takes it back.
+    func deleteDaysOff(_ id: DaysOffPeriod.ID) {
+        guard store.requestEdit() else { return }
+        store.editWorkingHours(undoName: String(localized: "Delete Days Off", comment: "Undo menu item's action")) {
+            try $0.removeDaysOff(id)
+        }
+        if selection == .daysOff(id) { deselect() }
+    }
+
+    /// What the Delete key does; `nil` without a selected period.
+    var deleteSelection: (() -> Void)? {
+        guard case let .daysOff(id) = selection else { return nil }
+        return { self.deleteDaysOff(id) }
     }
 
     func previewGaps(days: [Date]) {
