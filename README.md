@@ -1,0 +1,88 @@
+# Timetrack
+
+**A menu bar time tracker for your Mac: type what you are working on, and get a report per project and day, including a summary of what you did.**
+
+![The Report's Week view: a calendar with tracked time on the left, totals and projects per day on the right](docs/images/report-week.png)
+
+## Who it is for
+
+Timetrack is for people who work on several projects a day and have to account for their time: freelancers, consultants, developers and employees who fill in a timesheet. It is made for one person on one Mac.
+
+It has no team features, no invoicing and no sync between devices. If you need those, another tool will serve you better.
+
+## Features
+
+- **Start in seconds.** Press <kbd>⌃</kbd><kbd>⌥</kbd><kbd>Space</kbd> in any app, type an activity such as `Fix login @Acme` and press Return. Earlier activities and your projects are suggested as you type; `stop` ends tracking.
+
+  ![The Input Line with project suggestions after typing @](docs/images/input-line.png)
+
+- **Notices when you are away.** Tracking stops when you are inactive, lock the screen or let the Mac sleep. When you return, you decide what the time was: work or a break.
+- **Reminds you when nothing is running**, so that working time does not get lost.
+- **Report by day, week and month.** A calendar shows your day at a glance, next to it the time per project, rounded to the step you choose (15 minutes by default).
+- **Easy to correct.** Change, add, split or delete entries in the report, and close short gaps between them in one go.
+- **Summaries written on your Mac.** Apple's on-device language model turns your activities into bullet points per project and day. You can edit them and adjust the prompt.
+- **Copy as Markdown.** Paste the report into a timesheet, wiki or email, in a format you define with a template.
+- **Target hours and overtime.** Set your hours per weekday, enter vacation and holidays, and see your overtime balance.
+
+The app is available in English and German.
+
+## Installation
+
+**You need** a Mac with Apple Silicon (M1 or later) and macOS 27 or later. The written summaries also need Apple Intelligence to be turned on; without it, Timetrack lists your activities instead.
+
+1. Download `Timetrack-X.Y.Z.dmg` from the newest entry on the [Releases page](https://github.com/habbo656/timetrack/releases).
+2. Open the file and drag **Timetrack** onto the **Applications** folder.
+3. Open Timetrack from Applications. macOS blocks it the first time; allow it as described below.
+4. Timetrack has no Dock icon at first: look for its icon in the menu bar at the top right.
+
+### Allowing the app in macOS
+
+At the first start, macOS says that it cannot check Timetrack for malicious software. The reason: Timetrack is not *notarized*. Notarization is an automatic malware scan by Apple, and it requires a paid Apple developer membership, which this free project does not have. The message does not mean that something harmful was found, but it does mean that Apple has not checked the app. Only continue if you downloaded it from the Releases page above and trust this project; the source code is here for you to inspect.
+
+1. In the warning, click **Done** (not *Move to Trash*).
+2. Open **System Settings › Privacy & Security** and scroll down to **Security**.
+3. Next to the message about Timetrack, click **Open Anyway**. The button is only there for about an hour after you tried to open the app.
+4. Confirm, and enter your password if macOS asks for it.
+
+macOS remembers this for the installed version. After an update, you have to allow the new version once more. Apple describes the procedure in the [Mac User Guide](https://support.apple.com/guide/mac-help/mh40616/mac).
+
+### Updating and uninstalling
+
+- **Update:** quit Timetrack from its menu, then install the new version over the old one. Your data stays.
+- **Uninstall:** quit Timetrack and move it to the Trash. Your data is in `~/Library/Application Support/Timetrack`; delete that folder too if you no longer need it.
+
+## Permissions
+
+Timetrack needs very little access. Both items are optional, and you can change them at any time.
+
+| Permission | What it is for | Without it |
+|---|---|---|
+| **Notifications** (macOS asks at the first start) | Reminds you when you have been working for a while and nothing is being tracked. Timetrack sends no other notifications. | No reminders; everything else works. |
+| **Login item** (on by default; macOS may tell you about it) | Starts Timetrack when you log in, so that it is ready and no working time is missed. Turn it off in Timetrack under *Settings › General*, or in *System Settings › General › Login Items*. | You start Timetrack yourself. |
+
+**What it does not ask for:** Accessibility, Input Monitoring, screen recording, calendar, contacts, camera, microphone or location. To notice that you are away, Timetrack only asks macOS *how long ago* the last keyboard or mouse input was, and whether the screen is locked or the Mac asleep. It does not see what you type or which apps you use.
+
+## Privacy
+
+Everything you enter stays on your Mac. There is no account, no cloud, no analytics, and the summaries are written by the language model on your device.
+
+## Building from source
+
+You need Xcode with the macOS 27 SDK and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
+
+```sh
+xcodegen generate
+xcodebuild -project Timetrack.xcodeproj -scheme Timetrack -configuration Debug -derivedDataPath build build
+open build/Build/Products/Debug/Timetrack.app
+```
+
+More for developers: [AGENTS.md](AGENTS.md). Found a bug or missing something? [Open an issue](https://github.com/habbo656/timetrack/issues).
+
+## License
+
+Timetrack is source-available under the [PolyForm Internal Use License 1.0.0](LICENSE), with an additional permission for personal use. In short (the license text is what counts):
+
+- **Allowed:** using the app for free, privately and at work, reading the source code, and changing it for your own or your company's internal use.
+- **Not allowed:** passing on or selling the app or its source code, changed or not. To share Timetrack, link to this page.
+
+Timetrack uses [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts) by Sindre Sorhus, under the MIT license.
