@@ -2,8 +2,8 @@ name: Release notes label
 
 # Labels a pull request by its title, so that the generated release notes are grouped. See docs/agents/release.md.
 on:
-  # Runs with write access also for forks, so it must never check out or run the pull request's code.
-  pull_request_target:
+  # Not pull_request_target: GitHub blocks it on public repositories by default.
+  pull_request:
     types: [opened, edited, reopened]
 
 permissions: {}
@@ -15,7 +15,10 @@ concurrency:
 jobs:
   label:
     name: Label for the release notes
-    if: github.event.action != 'edited' || github.event.changes.title
+    # Pull requests from forks get no write access; the maintainer labels them by hand.
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository
+      && (github.event.action != 'edited' || github.event.changes.title)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
