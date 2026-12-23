@@ -5,6 +5,11 @@ set -euo pipefail
 if ! job=$("$(dirname "$0")/lost-runner.sh" "$RUN_ID" "$RUN_ATTEMPT"); then
   exit 0
 fi
+if [ "$WORKFLOW" = Release ]; then
+  # All jobs, so that the runner is chosen again.
+  gh run rerun "$RUN_ID"
+  exit 0
+fi
 if [ "$WORKFLOW" != CI ]; then
   case $job in
     # Nothing is finished yet: pick the ticket and the runner again.

@@ -1,0 +1,89 @@
+name: Release
+
+# Attaches the app as a DMG to a release the maintainer published. See docs/agents/release.md.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.event.release.tag_name }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: Check tag and choose runner
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      runner: ${{ steps.choose.outputs.runner }}
+    steps:
+      - id: version
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          number='(0|[1-9][0-9]*)'
+          if ! [[ $TAG =~ ^v$number\.$number\.$number$ ]]; then
+            echo "::error::The tag '$TAG' is not a version like v1.2.3. Delete the release and its tag, then publish it again."
+            exit 1
+          fi
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - id: choose
+        env:
+          GH_REPO: ${{ github.repository }}
+          RUNNER_STATUS_TOKEN: ${{ secrets.RUNNER_STATUS_TOKEN }}
+        run: .github/factory/choose-runner.sh
+
+  dmg:
+    name: Build and attach DMG
+    needs: prepare
+    runs-on: ${{ needs.prepare.outputs.runner }}
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0 # the build number counts the commits
+          persist-credentials: false
+      - run: .github/factory/setup-macos.sh
+      - name: Core tests
+        run: swift test --package-path TimetrackCore
+      - name: Build DMG
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: .github/release/build-dmg.sh "$VERSION"
+      - name: Attach DMG to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.event.release.tag_name }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: gh release upload "$TAG" "build/release/Timetrack-$VERSION.dmg" --clobber
+
+  watch:
+    name: Watch local runner
+    needs: prepare
+    if: needs.prepare.outputs.runner == 'timetrack-mac'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          JOB_NAME: Build and attach DMG
+        run: .github/factory/watch-local-runner.sh

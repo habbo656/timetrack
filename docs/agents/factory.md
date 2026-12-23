@@ -69,7 +69,7 @@ Operate:
 
 ## Jobs without a runner
 
-GitHub often has no free `xcode-27` machine and cancels the job after 15 minutes ("The job was not acquired by Runner of type hosted"). `restart.yml` starts such a run again, up to three times; other failures are left alone. CI starts over and chooses the runner again. The factory also starts over when `Implement` or `Rework after acceptance test` got no runner; in later stages it repeats only the lost job and what follows it, on the same runner label. After the last attempt the ticket gets `ready-for-human`.
+GitHub often has no free `xcode-27` machine and cancels the job after 15 minutes ("The job was not acquired by Runner of type hosted"). `restart.yml` starts such a run again, up to three times; other failures are left alone. CI and releases start over and choose the runner again. The factory also starts over when `Implement` or `Rework after acceptance test` got no runner; in later stages it repeats only the lost job and what follows it, on the same runner label. After the last attempt the ticket gets `ready-for-human`.
 
 ## Where things live
 
