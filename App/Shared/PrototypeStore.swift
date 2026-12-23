@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import Observation
 import TimetrackCore
 import TimetrackMockData
@@ -59,6 +59,13 @@ final class PrototypeStore {
                     NSLog("Timetrack: cannot store the rounding grid: \(error)")
                 }
             }
+            if settings.gapLimitMinutes != oldValue.gapLimitMinutes {
+                do {
+                    try projectBook.setGapLimitMinutes(settings.gapLimitMinutes)
+                } catch {
+                    NSLog("Timetrack: cannot store the gap limit: \(error)")
+                }
+            }
             if settings.menuBarDisplay != oldValue.menuBarDisplay {
                 do {
                     try projectBook.setMenuBarDisplay(settings.menuBarDisplay.rawValue)
@@ -113,6 +120,9 @@ final class PrototypeStore {
     /// Asked before the Report edits tracked time; `false` refuses (an Away Time dialog is waiting for its answer).
     @ObservationIgnored var requestEdit: () -> Bool = { true }
 
+    /// The Report window's undo (⌘Z). It lives as long as the app, so closing the Report keeps it.
+    @ObservationIgnored let undoManager = UndoManager()
+
     /// Projects and tracking, persistent.
     @ObservationIgnored let projectBook: ProjectBook
     /// Generates Project Summaries; observable itself.
@@ -137,6 +147,7 @@ final class PrototypeStore {
         // and the Report's (#21) are stored with the data (docs/adr/0001).
         settings.showsWeekend = projectBook.showsWeekend
         settings.roundingGridMinutes = projectBook.roundingGridMinutes
+        settings.gapLimitMinutes = projectBook.gapLimitMinutes
         settings.launchesAtLogin = projectBook.launchesAtLogin
         settings.isReminderOn = projectBook.isReminderOn
         settings.reminderDelayMinutes = projectBook.reminderDelayMinutes
@@ -181,9 +192,48 @@ final class PrototypeStore {
     // MARK: Editing in the Report
 
     /// Runs an edit of Activities or Time Entries on the core; a refused one throws and changes nothing.
-    func editHistory(_ edit: (ProjectBook) throws -> Void) throws {
+    /// It ends the undo of earlier actions, which would otherwise take back something older than the last edit;
+    /// `keepsUndo` for edits that leave Time Entries and Activities alone.
+    func editHistory(keepsUndo: Bool = false, _ edit: (ProjectBook) throws -> Void) throws {
         try edit(projectBook)
+        if !keepsUndo { undoManager.removeAllActions(withTarget: self) }
         historyChanged()
+    }
+
+    /// What filling the gaps of these Days would change.
+    func gapFills(days: [Date]) -> [GapFill] {
+        _ = historyRevision
+        _ = settings.gapLimitMinutes
+        return projectBook.gapFills(days: days, calendar: data.calendar)
+    }
+
+    /// Fills the gaps of these Days; ⌘Z in the Report takes it back in one step.
+    func fillGaps(days: [Date]) throws {
+        var undo: GapFillUndo?
+        try editHistory { book in undo = try book.fillGaps(days: days, calendar: data.calendar) }
+        if let undo { registerUndo(undo) }
+    }
+
+    private func registerUndo(_ undo: GapFillUndo) {
+        undoManager.registerUndo(withTarget: self) { store in
+            MainActor.assumeIsolated { store.undoGapFilling(undo) }
+        }
+        undoManager.setActionName(String(localized: "Fill Gaps", comment: "Undo menu item's action, and title of the preview"))
+    }
+
+    private func undoGapFilling(_ undo: GapFillUndo) {
+        guard requestEdit() else {
+            // Refused for now, so it stays available. Registered later: during an undo it would become a redo.
+            Task { registerUndo(undo) }
+            return
+        }
+        do {
+            try projectBook.undo(undo)
+            historyChanged()
+        } catch {
+            NSLog("Timetrack: cannot undo filling gaps: \(error)")
+            NSSound.beep()
+        }
     }
 
     /// The Time Entries directly before and after this one, which it can be merged with.

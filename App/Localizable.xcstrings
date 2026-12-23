@@ -1,6 +1,26 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ from %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ ab %2$@"
+          }
+        }
+      }
+    },
+    "%@ until %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ bis %2$@"
+          }
+        }
+      }
+    },
     "%lld min": {
       "localizations": {
         "de": {
@@ -171,6 +191,16 @@
         }
       }
     },
+    "Becomes one Time Entry": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird ein Zeiteintrag"
+          }
+        }
+      }
+    },
     "Cancel": {
       "localizations": {
         "de": {
@@ -187,6 +217,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ändert nur diesen Zeiteintrag."
+          }
+        }
+      }
+    },
+    "Close gaps shorter than %lld min between Time Entries": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schließt Lücken unter %lld min zwischen Zeiteinträgen"
           }
         }
       }
@@ -482,6 +522,36 @@
         }
       }
     },
+    "Fill Gaps": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lücken füllen"
+          }
+        }
+      }
+    },
+    "Fill gaps shorter than": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lücken füllen, die kürzer sind als"
+          }
+        }
+      }
+    },
+    "Fill Gaps…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lücken füllen…"
+          }
+        }
+      }
+    },
     "First reminder after": {
       "localizations": {
         "de": {
@@ -498,6 +568,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Von"
+          }
+        }
+      }
+    },
+    "Gaps of %lld min or more stay.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lücken ab %lld min bleiben."
           }
         }
       }
@@ -1989,6 +2069,16 @@
         }
       }
     },
+    "This changes %lld Days.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das ändert %lld Tage."
+          }
+        }
+      }
+    },
     "“%@” (%@) was not recorded: it lasted less than a minute.": {
       "comment": "Hint after a Time Entry under a minute was discarded; Activity and Project",
       "localizations": {
@@ -2017,6 +2107,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "„Kopieren“ im Bericht schreibt den sichtbaren Zeitraum mit dieser Vorlage als Markdown. Datumsangaben und Standardvorlage folgen der Sprache der Projektzusammenfassungen."
+          }
+        }
+      }
+    },
+    "“Fill Gaps” in the Report leaves longer gaps, such as the lunch break.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„Lücken füllen“ im Bericht lässt längere Lücken stehen, z. B. die Mittagspause."
           }
         }
       }

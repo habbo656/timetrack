@@ -18,6 +18,7 @@ public struct MockSettings: Equatable, Sendable {
     public var reminderIntervalMinutes = 30
     public var roundingGridMinutes = 15
     public var showsWeekend = true
+    public var gapLimitMinutes = 15
 
     public init() {}
 }

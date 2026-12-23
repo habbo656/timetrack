@@ -98,6 +98,11 @@ struct SettingsView: View {
             } footer: {
                 footer("Rounded per Project and Day. Activities and Time Entries stay exact.")
             }
+            Section {
+                MinutesRow("Fill gaps shorter than", $store.settings.gapLimitMinutes, in: 1...240)
+            } footer: {
+                footer("“Fill Gaps” in the Report leaves longer gaps, such as the lunch break.")
+            }
             Section("Project Summaries") {
                 Picker("Language", selection: $store.summaryLanguage) {
                     ForEach(SummaryLanguage.allCases, id: \.self) { language in

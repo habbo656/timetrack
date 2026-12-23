@@ -141,7 +141,7 @@ extension ProjectBook {
 
     /// Saves, and forgets Away Time the edit contradicts: the Time Entry the user left no longer ends where the Away
     /// Time starts, or time after that is tracked now.
-    private func saveEdit() throws {
+    func saveEdit() throws {
         try save()
         guard let away else { return }
         let stillEndsThere = timeEntries.contains { $0 == away.lastEntry && $0.end == away.start }

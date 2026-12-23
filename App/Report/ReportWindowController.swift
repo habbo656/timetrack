@@ -1,6 +1,30 @@
 import AppKit
 import SwiftUI
 
+/// Undoes with the store's undo manager. The window handles the menu's Undo itself: SwiftUI replaces the window's delegate,
+/// so `windowWillReturnUndoManager` is not asked, and `NSWindow` keeps the menu item disabled for another undo manager.
+private final class ReportWindow: NSWindow {
+    var reportUndoManager: UndoManager?
+    override var undoManager: UndoManager? { reportUndoManager ?? super.undoManager }
+
+    /// Typing in a text field is undone first.
+    private var activeUndoManager: UndoManager? {
+        if let text = firstResponder as? NSText, let manager = text.undoManager, manager.canUndo { return manager }
+        return undoManager
+    }
+
+    @objc func undo(_ sender: Any?) {
+        activeUndoManager?.undo()
+    }
+
+    override func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        guard menuItem.action == #selector(undo) else { return super.validateMenuItem(menuItem) }
+        guard let manager = activeUndoManager else { return false }
+        menuItem.title = manager.undoMenuItemTitle
+        return manager.canUndo
+    }
+}
+
 /// Opens the Report window on demand. A menu-bar-only app has no main window, so the window is
 /// managed from AppKit and shown through `WindowPresenter`.
 @MainActor
@@ -29,7 +53,8 @@ final class ReportWindowController {
         if let window {
             window.contentViewController = content
         } else {
-            let window = NSWindow(contentViewController: content)
+            let window = ReportWindow(contentViewController: content)
+            window.reportUndoManager = store.undoManager
             window.title = String(localized: "Report", comment: "Report window title")
             window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
             window.setContentSize(NSSize(width: 1200, height: 760))
