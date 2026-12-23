@@ -41,7 +41,7 @@ struct GapFillingTests {
     @Test func aGapIsSplitInTheMiddle() throws {
         try track("Fix login", at(9), at(10))
         try track("Read mail", at(10, 10), at(11))
-        _ = try book.fillGaps(days: [at(0)], calendar: calendar)
+        try book.fillGaps(days: [at(0)], calendar: calendar)
         #expect(history == ["9:00–10:05 Fix login", "10:05–11:00 Read mail"])
     }
 
@@ -49,7 +49,7 @@ struct GapFillingTests {
         try track("Fix login", at(9), at(10))
         try track("Read mail", at(10, 5), at(11))
         try track("Call", at(11, 1), at(12))
-        _ = try book.fillGaps(days: [at(0)], calendar: calendar)
+        try book.fillGaps(days: [at(0)], calendar: calendar)
         #expect(history == ["9:00–10:03 Fix login", "10:03–11:01 Read mail", "11:01–12:00 Call"])
     }
 
@@ -57,7 +57,7 @@ struct GapFillingTests {
         try track("Fix login", at(9), at(10))
         try track("Read mail", at(10, 15), at(11))
         try track("Call", at(11, 14), at(12))
-        _ = try book.fillGaps(days: [at(0)], calendar: calendar)
+        try book.fillGaps(days: [at(0)], calendar: calendar)
         #expect(history == ["9:00–10:00 Fix login", "10:15–11:07 Read mail", "11:07–12:00 Call"])
     }
 
@@ -65,7 +65,7 @@ struct GapFillingTests {
         try track("Fix login", at(9), at(10))
         try track("Read mail", at(10, 20), at(11))
         try book.setGapLimitMinutes(21)
-        _ = try book.fillGaps(days: [at(0)], calendar: calendar)
+        try book.fillGaps(days: [at(0)], calendar: calendar)
         #expect(history == ["9:00–10:10 Fix login", "10:10–11:00 Read mail"])
     }
 
@@ -77,7 +77,7 @@ struct GapFillingTests {
         try track("Tuesday late", at(33, 10), at(34))
         try track("Wednesday", at(57), at(58))
         try track("Wednesday late", at(58, 10), at(59))
-        _ = try book.fillGaps(days: [at(0), at(48)], calendar: calendar)
+        try book.fillGaps(days: [at(0), at(48)], calendar: calendar)
         #expect(history == ["9:00–10:05 Monday", "10:05–23:55 Monday late", "24:05–33:00 Tuesday", "33:10–34:00 Tuesday late",
                             "57:00–58:05 Wednesday", "58:05–59:00 Wednesday late"])
     }
@@ -90,21 +90,21 @@ struct GapFillingTests {
         // Touching without a gap.
         try track("Fix login", at(11), at(12))
         try track("Read mail", at(12, 10), at(13))
-        _ = try book.fillGaps(days: [at(0)], calendar: calendar)
+        try book.fillGaps(days: [at(0)], calendar: calendar)
         #expect(history == ["9:00–12:05 Fix login", "12:05–13:00 Read mail"])
     }
 
     @Test func theSameDescriptionInAnotherProjectIsNotMerged() throws {
         try track("Fix login", at(9), at(10))
         try track("Fix login", at(10), at(11), project: book.projects[0])
-        _ = try book.fillGaps(days: [at(0)], calendar: calendar)
+        try book.fillGaps(days: [at(0)], calendar: calendar)
         #expect(history == ["9:00–10:00 Fix login", "10:00–11:00 Fix login"])
     }
 
     @Test func aLongGapKeepsTheSameActivityApart() throws {
         try track("Fix login", at(9), at(10))
         try track("Fix login", at(10, 15), at(11))
-        _ = try book.fillGaps(days: [at(0)], calendar: calendar)
+        try book.fillGaps(days: [at(0)], calendar: calendar)
         #expect(history == ["9:00–10:00 Fix login", "10:15–11:00 Fix login"])
     }
 
@@ -113,7 +113,7 @@ struct GapFillingTests {
         clock.now = at(10, 4)
         try book.start("Fix login", project: nil)
         clock.now = at(11)
-        _ = try book.fillGaps(days: [at(0)], calendar: calendar)
+        try book.fillGaps(days: [at(0)], calendar: calendar)
         #expect(history == ["9:00– Fix login"])
     }
 
@@ -138,13 +138,17 @@ struct GapFillingTests {
 
     // MARK: Undo
 
+    func fillGaps() throws -> EditUndo {
+        try #require(try book.recordingUndo { try book.fillGaps(days: [at(0)], calendar: calendar) })
+    }
+
     @Test func undoRestoresEveryTimeEntry() throws {
         try track("Fix login", at(9), at(10))
         try track("Fix login", at(10, 5), at(11))
         try track("Read mail", at(11, 10), at(12))
         try track("Read mail", at(12), at(13))
         let before = history, ids = book.timeEntries.map(\.id)
-        let undo = try book.fillGaps(days: [at(0)], calendar: calendar)
+        let undo = try fillGaps()
         #expect(history == ["9:00–11:05 Fix login", "11:05–13:00 Read mail"])
         try book.undo(undo)
         #expect(history == before)
@@ -158,7 +162,7 @@ struct GapFillingTests {
         let running = merged ? "Fix login" : "Read mail"
         try book.start(running, project: nil)
         clock.now = at(11)
-        let undo = try book.fillGaps(days: [at(0)], calendar: calendar)
+        let undo = try fillGaps()
         clock.now = at(12)
         try book.start("Call", project: nil)
         try book.undo(undo)
@@ -170,7 +174,7 @@ struct GapFillingTests {
         try track("Fix login", at(9), at(10))
         clock.now = at(10, 10)
         try book.start(merged ? "Fix login" : "Read mail", project: nil)
-        let undo = try book.fillGaps(days: [at(0)], calendar: calendar)
+        let undo = try fillGaps()
         try book.stopTracking()
         try book.undo(undo)
         #expect(history == ["9:00–10:00 Fix login"])
@@ -180,13 +184,13 @@ struct GapFillingTests {
     @Test func undoIsRefusedOnceTheTimeEntriesChanged() throws {
         try track("Fix login", at(9), at(10))
         try track("Read mail", at(10, 10), at(11))
-        let undo = try book.fillGaps(days: [at(0)], calendar: calendar)
+        let undo = try fillGaps()
         try book.update(book.timeEntries[1], start: at(10, 30), end: at(11), description: "Read mail", project: nil)
         let changed = history
-        #expect(throws: GapFillUndoError.changedSince) { try book.undo(undo) }
+        #expect(throws: EditUndoError.changedSince) { try book.undo(undo) }
         #expect(history == changed)
         try book.delete(book.timeEntries[1])
-        #expect(throws: GapFillUndoError.changedSince) { try book.undo(undo) }
+        #expect(throws: EditUndoError.changedSince) { try book.undo(undo) }
         #expect(history == ["9:00–10:05 Fix login"])
     }
 
@@ -197,7 +201,7 @@ struct GapFillingTests {
         func isOutdated() -> Bool? {
             book.report(days: [at(0)], calendar: calendar, roundingGridMinutes: 1, runningUntil: at(24))[0].projects[0].summary?.isOutdated
         }
-        let undo = try book.fillGaps(days: [at(0)], calendar: calendar)
+        let undo = try fillGaps()
         #expect(isOutdated() == true)
         try book.undo(undo)
         #expect(isOutdated() == false)

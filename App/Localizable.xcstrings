@@ -61,6 +61,17 @@
         }
       }
     },
+    "Add Days Off": {
+      "comment": "Undo menu item's action",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freie Tage hinzufügen"
+          }
+        }
+      }
+    },
     "Afterwards": {
       "localizations": {
         "de": {
@@ -233,6 +244,17 @@
         }
       }
     },
+    "Change Days Off": {
+      "comment": "Undo menu item's action",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freie Tage ändern"
+          }
+        }
+      }
+    },
     "Changes this Time Entry only.": {
       "localizations": {
         "de": {
@@ -339,6 +361,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Löschen"
+          }
+        }
+      }
+    },
+    "Delete Time Entry": {
+      "comment": "Undo menu item's action",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeiteintrag löschen"
           }
         }
       }
@@ -850,12 +883,34 @@
         }
       }
     },
+    "Merge Activities": {
+      "comment": "Undo menu item's action",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktivitäten zusammenführen"
+          }
+        }
+      }
+    },
     "Merge Activities?": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Aktivitäten zusammenführen?"
+          }
+        }
+      }
+    },
+    "Merge Time Entries": {
+      "comment": "Undo menu item's action",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeiteinträge zusammenführen"
           }
         }
       }
@@ -1258,6 +1313,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Entfernen"
+          }
+        }
+      }
+    },
+    "Remove Days Off": {
+      "comment": "Undo menu item's action",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freie Tage entfernen"
           }
         }
       }
