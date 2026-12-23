@@ -19,8 +19,8 @@ final class StoredDaysOff {
     var firstDay: Int
     var lastDay: Int
 
-    init(firstDay: Int, lastDay: Int) {
-        id = UUID()
+    init(id: UUID = UUID(), firstDay: Int, lastDay: Int) {
+        self.id = id
         self.firstDay = firstDay
         self.lastDay = lastDay
     }

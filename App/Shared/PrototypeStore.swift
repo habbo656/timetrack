@@ -191,12 +191,38 @@ final class PrototypeStore {
 
     // MARK: Editing in the Report
 
-    /// Runs an edit of Activities or Time Entries on the core; a refused one throws and changes nothing.
-    /// It ends the undo of earlier actions, which would otherwise take back something older than the last edit;
-    /// `keepsUndo` for edits that leave Time Entries and Activities alone.
-    func editHistory(keepsUndo: Bool = false, _ edit: (ProjectBook) throws -> Void) throws {
-        try edit(projectBook)
-        if !keepsUndo { undoManager.removeAllActions(withTarget: self) }
+    /// Runs an edit of Activities, Time Entries or Project Summaries on the core; a refused one throws and changes nothing.
+    /// ⌘Z in the Report takes it back, named `undoName` in the Edit menu; `nil` for edits of Project Summaries, which
+    /// cannot be undone.
+    func editHistory(undoName: String?, _ edit: (ProjectBook) throws -> Void) throws {
+        if let undoName {
+            if let undo = try projectBook.recordingUndo(of: { try edit(projectBook) }) { registerUndo(undo, name: undoName) }
+        } else {
+            try edit(projectBook)
+        }
+        historyChanged()
+    }
+
+    private func registerUndo(_ undo: EditUndo, name: String) {
+        undoManager.registerUndo(withTarget: self) { store in
+            MainActor.assumeIsolated { store.undoEdit(undo, name: name) }
+        }
+        undoManager.setActionName(name)
+    }
+
+    private func undoEdit(_ undo: EditUndo, name: String) {
+        guard requestEdit() else {
+            // Refused for now, so it stays available. Registered later: during an undo it would become a redo.
+            Task { registerUndo(undo, name: name) }
+            return
+        }
+        do {
+            try projectBook.undo(undo)
+        } catch {
+            NSLog("Timetrack: cannot undo “\(name)”: \(error)")
+            NSSound.beep()
+            return
+        }
         historyChanged()
     }
 
@@ -209,29 +235,8 @@ final class PrototypeStore {
 
     /// Fills the gaps of these Days; ⌘Z in the Report takes it back in one step.
     func fillGaps(days: [Date]) throws {
-        var undo: GapFillUndo?
-        try editHistory { book in undo = try book.fillGaps(days: days, calendar: data.calendar) }
-        if let undo { registerUndo(undo) }
-    }
-
-    private func registerUndo(_ undo: GapFillUndo) {
-        undoManager.registerUndo(withTarget: self) { store in
-            MainActor.assumeIsolated { store.undoGapFilling(undo) }
-        }
-        undoManager.setActionName(String(localized: "Fill Gaps", comment: "Undo menu item's action, and title of the preview"))
-    }
-
-    private func undoGapFilling(_ undo: GapFillUndo) {
-        guard requestEdit() else {
-            // Refused for now, so it stays available. Registered later: during an undo it would become a redo.
-            Task { registerUndo(undo) }
-            return
-        }
-        do {
-            try editHistory(keepsUndo: true) { book in try book.undo(undo) }
-        } catch {
-            NSLog("Timetrack: cannot undo filling gaps: \(error)")
-            NSSound.beep()
+        try editHistory(undoName: String(localized: "Fill Gaps", comment: "Undo menu item's action, and title of the preview")) { book in
+            try book.fillGaps(days: days, calendar: data.calendar)
         }
     }
 
@@ -302,15 +307,14 @@ final class PrototypeStore {
         return projectBook.daysOff(calendar: data.calendar)
     }
 
-    /// Changes Target Hours, Days Off or the Overtime Balance's start date on the core.
-    func editWorkingHours(_ edit: (ProjectBook) throws -> Void) {
+    /// Changes Target Hours, Days Off or the Overtime Balance's start date on the core. `undoName` as in `editHistory`:
+    /// only edits of Days Off can be undone.
+    func editWorkingHours(undoName: String? = nil, _ edit: (ProjectBook) throws -> Void) {
         do {
-            try edit(projectBook)
+            try editHistory(undoName: undoName, edit)
         } catch {
             NSLog("Timetrack: cannot store the working hours: \(error)")
-            return
         }
-        historyChanged()
     }
 
     // MARK: Away Time

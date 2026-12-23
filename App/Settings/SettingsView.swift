@@ -171,7 +171,9 @@ private struct WorkingHoursSettings: View {
                         DaysOffEditor(period: period) {
                             editedPeriod = nil
                         } save: { first, last in
-                            store.editWorkingHours { try $0.changeDaysOff(period.id, from: first, to: last, calendar: calendar) }
+                            store.editWorkingHours(undoName: String(localized: "Change Days Off", comment: "Undo menu item's action")) {
+                                try $0.changeDaysOff(period.id, from: first, to: last, calendar: calendar)
+                            }
                             editedPeriod = nil
                         }
                     } else {
@@ -182,7 +184,9 @@ private struct WorkingHoursSettings: View {
                     DaysOffPicker(first: $newFirst, last: $newLast)
                     Spacer()
                     Button("Add") {
-                        store.editWorkingHours { try $0.addDaysOff(from: newFirst, to: newLast, calendar: calendar) }
+                        store.editWorkingHours(undoName: String(localized: "Add Days Off", comment: "Undo menu item's action")) {
+                            try $0.addDaysOff(from: newFirst, to: newLast, calendar: calendar)
+                        }
                     }
                 }
             } header: {
@@ -202,7 +206,9 @@ private struct WorkingHoursSettings: View {
                 Button("Edit", systemImage: "pencil") { editedPeriod = period.id }
                     .help("Edit")
                 Button("Remove", systemImage: "minus.circle") {
-                    store.editWorkingHours { try $0.removeDaysOff(period.id) }
+                    store.editWorkingHours(undoName: String(localized: "Remove Days Off", comment: "Undo menu item's action")) {
+                        try $0.removeDaysOff(period.id)
+                    }
                 }
                 .help("Remove")
             }

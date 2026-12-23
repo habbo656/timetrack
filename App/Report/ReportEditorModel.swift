@@ -45,14 +45,16 @@ final class ReportEditing {
     }
 
     func merge(_ entry: MockTimeEntry, with neighbourID: MockTimeEntry.ID) {
-        edit(entry) { book, entry in
+        edit(entry, undoName: String(localized: "Merge Time Entries", comment: "Undo menu item's action")) { book, entry in
             guard let neighbour = book.timeEntry(neighbourID) else { return }
             try book.merge(entry, with: neighbour)
         }
     }
 
     func delete(_ entry: MockTimeEntry) {
-        edit(entry) { book, entry in try book.delete(entry) }
+        edit(entry, undoName: String(localized: "Delete Time Entry", comment: "Undo menu item's action")) { book, entry in
+            try book.delete(entry)
+        }
     }
 
     func previewGaps(days: [Date]) {
@@ -72,10 +74,10 @@ final class ReportEditing {
     }
 
     /// The menu offers only edits the core accepts, so a failure means that saving failed.
-    private func edit(_ entry: MockTimeEntry, _ change: (ProjectBook, TimeEntry) throws -> Void) {
+    private func edit(_ entry: MockTimeEntry, undoName: String, _ change: (ProjectBook, TimeEntry) throws -> Void) {
         guard store.requestEdit(), let stored = store.projectBook.timeEntry(entry.id) else { return }
         do {
-            try store.editHistory { book in try change(book, stored) }
+            try store.editHistory(undoName: undoName) { book in try change(book, stored) }
         } catch {
             NSLog("Timetrack: cannot store the edit: \(error)")
             NSSound.beep()
@@ -84,7 +86,7 @@ final class ReportEditing {
 
     func saveSummary(_ text: String, day: Date, project: MockProject?) {
         do {
-            try store.editHistory(keepsUndo: true) { book in
+            try store.editHistory(undoName: nil) { book in
                 try book.setProjectSummary(text, day: day, project: project.flatMap { book.project($0.id) }, calendar: store.data.calendar)
             }
         } catch {
@@ -232,7 +234,7 @@ final class ReportEditorModel: Identifiable {
         guard store.requestEdit() else { return }
         refusal = nil
         do {
-            try store.editHistory { book in try apply(to: book, merging: merging) }
+            try store.editHistory(undoName: undoName(merging: merging)) { book in try apply(to: book, merging: merging) }
             close()
         } catch let error as TimeEntryEditError {
             refusal = error.notice
@@ -245,6 +247,17 @@ final class ReportEditorModel: Identifiable {
         } catch {
             NSLog("Timetrack: cannot store the edit: \(error)")
             refusal = String(localized: "The change could not be saved.")
+        }
+    }
+
+    /// The Edit menu's name for this edit, the editor's title.
+    private func undoName(merging: Bool) -> String {
+        switch kind {
+        case .edit: String(localized: "Edit Time Entry")
+        case .create: String(localized: "New Time Entry")
+        case .split: String(localized: "Split Time Entry")
+        case .changeActivity:
+            merging ? String(localized: "Merge Activities", comment: "Undo menu item's action") : String(localized: "Edit Activity")
         }
     }
 

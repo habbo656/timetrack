@@ -64,7 +64,7 @@ _Avoid_: Percentage, ratio
 The stored setting (default on) whether a Report's Week and Month show Saturday and Sunday.
 
 **Fill Gaps**:
-The Report's action (Day and Week) that closes short gaps between a Day's Time Entries: they meet in the middle, and neighbours of the same Activity become one Time Entry. Gaps of the Gap Limit or more, such as the lunch break, stay. It shows a preview first and can be undone until another edit of Time Entries or Activities in the Report or the app's quit.
+The Report's action (Day and Week) that closes short gaps between a Day's Time Entries: they meet in the middle, and neighbours of the same Activity become one Time Entry. Gaps of the Gap Limit or more, such as the lunch break, stay. It shows a preview first and can be undone like every other edit of Time Entries, Activities and Days Off: one by one, latest first, until the app quits.
 _Avoid_: Auto-fill, close gaps
 
 **Gap Limit**:
