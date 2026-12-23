@@ -123,7 +123,7 @@ extension ProjectBook {
         nearestTimeEntries(from: interval.start, to: interval.end, among: timeEntries, calendar: calendar)
     }
 
-    /// The interval offered for a new Time Entry at `moment`: 30 minutes from the 5-minute step before it, shortened
+    /// The interval offered for a new Time Entry at `moment`: 30 minutes from the quarter hour before it, shortened
     /// to fit between the neighbouring Time Entries and now. `nil` where time is already tracked and in the future.
     public func defaultInterval(at moment: Date) -> DateInterval? {
         let now = currentMinute, entries = timeEntries
@@ -131,14 +131,14 @@ extension ProjectBook {
         guard moment < now, !isTracked else { return nil }
         let previousEnd = entries.map { $0.end ?? now }.filter { $0 <= moment }.max() ?? .distantPast
         let nextStart = entries.map(\.start).first { $0 > moment } ?? .distantFuture
-        let start = max(Self.fiveMinuteStep(before: moment), previousEnd)
+        let start = max(Self.step(ofMinutes: 15, before: moment), previousEnd)
         return DateInterval(start: start, end: min(start.addingTimeInterval(30 * 60), nextStart, now))
     }
 
     /// The middle of a Time Entry, on a 5-minute step when one lies inside, otherwise on a full minute.
     public func defaultSplit(of entry: TimeEntry) -> Date {
         let middle = entry.start.addingTimeInterval((entry.end ?? currentMinute).timeIntervalSince(entry.start) / 2)
-        let fiveMinutes = Self.fiveMinuteStep(before: middle)
+        let fiveMinutes = Self.step(ofMinutes: 5, before: middle)
         return fiveMinutes > entry.start ? fiveMinutes : Self.minute(of: middle)
     }
 
@@ -155,9 +155,10 @@ extension ProjectBook {
         return (previous, entries.first { end <= $0.start && $0.start < dayEnd })
     }
 
-    /// Every time zone in use is offset by whole quarters of an hour, so these are steps of the local clock too.
-    private static func fiveMinuteStep(before moment: Date) -> Date {
-        let seconds = 5.0 * 60
+    /// Every time zone in use is offset by whole quarters of an hour, so steps of 5 and 15 minutes are
+    /// steps of the local clock too.
+    private static func step(ofMinutes minutes: Int, before moment: Date) -> Date {
+        let seconds = Double(minutes * 60)
         return Date(timeIntervalSinceReferenceDate: (moment.timeIntervalSinceReferenceDate / seconds).rounded(.down) * seconds)
     }
 
