@@ -77,7 +77,8 @@ extension ProjectBook {
         return undo
     }
 
-    /// Restores the Time Entries as they were before `fillGaps`. One that was running then keeps the end it got since.
+    /// Restores the Time Entries as they were before `fillGaps`. One that was running then keeps the end it got since,
+    /// or is discarded when it ended within the minute it started, as in `endRunningTimeEntry`.
     public func undo(_ undo: GapFillUndo) throws {
         let changes = try undo.changes.map { change in
             guard let entry = timeEntry(change.after.id), let activity = entry.activity, entry.start == change.after.start,
@@ -87,9 +88,14 @@ extension ProjectBook {
             return (entry: entry, activity: activity, before: change.before, end: change.after.end == nil ? entry.end : last.end)
         }
         for (entry, activity, before, end) in changes {
+            let isLastDiscarded = end == before.last?.start
+            if before.count == 1, isLastDiscarded {
+                remove(entry)
+                continue
+            }
             entry.start = before[0].start
             entry.end = before.count == 1 ? end : before[0].end
-            for (index, state) in before.enumerated().dropFirst() {
+            for (index, state) in before.enumerated().dropFirst() where !(isLastDiscarded && index == before.count - 1) {
                 let restored = TimeEntry(id: state.id, activity: activity, start: state.start)
                 restored.end = index == before.count - 1 ? end : state.end
                 context.insert(restored)

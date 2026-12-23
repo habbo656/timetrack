@@ -221,12 +221,12 @@
         }
       }
     },
-    "Close gaps shorter than %lld min between Time Entries": {
+    "Fill gaps shorter than %lld min between Time Entries": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schließt Lücken unter %lld min zwischen Zeiteinträgen"
+            "value": "Füllt Lücken unter %lld min zwischen Zeiteinträgen"
           }
         }
       }

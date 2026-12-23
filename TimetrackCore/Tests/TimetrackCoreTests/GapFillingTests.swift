@@ -165,6 +165,18 @@ struct GapFillingTests {
         #expect(history == ["9:00–10:00 Fix login", "10:10–12:00 \(running)", "12:00– Call"])
     }
 
+    /// Without filling the gap, stopping within the minute it started would have discarded it.
+    @Test(arguments: [false, true]) func undoLeavesNoTimeEntryWithoutLength(merged: Bool) throws {
+        try track("Fix login", at(9), at(10))
+        clock.now = at(10, 10)
+        try book.start(merged ? "Fix login" : "Read mail", project: nil)
+        let undo = try book.fillGaps(days: [at(0)], calendar: calendar)
+        try book.stopTracking()
+        try book.undo(undo)
+        #expect(history == ["9:00–10:00 Fix login"])
+        #expect(book.activities.map(\.descriptionText) == ["Fix login"])
+    }
+
     @Test func undoIsRefusedOnceTheTimeEntriesChanged() throws {
         try track("Fix login", at(9), at(10))
         try track("Read mail", at(10, 10), at(11))

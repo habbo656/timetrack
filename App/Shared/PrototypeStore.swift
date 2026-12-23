@@ -228,8 +228,7 @@ final class PrototypeStore {
             return
         }
         do {
-            try projectBook.undo(undo)
-            historyChanged()
+            try editHistory(keepsUndo: true) { book in try book.undo(undo) }
         } catch {
             NSLog("Timetrack: cannot undo filling gaps: \(error)")
             NSSound.beep()
