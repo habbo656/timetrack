@@ -54,6 +54,10 @@ The five canonical labels, unchanged (`needs-triage`, `needs-info`, `ready-for-a
 
 GitHub Actions implements `ready-for-agent` tickets and opens pull requests. See `docs/agents/factory.md`.
 
+### Releases
+
+The maintainer publishes a GitHub release tagged `vX.Y.Z`; GitHub Actions attaches the DMG. Version and build number come from the tag and the Git history, never from a file. See `docs/agents/release.md`.
+
 ### Domain docs
 
 Single-context: one `GLOSSARY.md` plus `docs/adr/` at the repo root. See `docs/agents/domain.md`.

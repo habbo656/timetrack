@@ -66,7 +66,18 @@ struct SettingsView: View {
                     }
                 }
             }
+            Section {
+                LabeledContent("Version") { Text(verbatim: Self.version).textSelection(.enabled) }
+            }
         }
+    }
+
+    /// Version and build number, e.g. "0.2.0 (57)"; "0.0.0 (0)" in a local build.
+    private static var version: String {
+        let info = Bundle.main.infoDictionary
+        let version = info?["CFBundleShortVersionString"] as? String ?? "–"
+        let build = info?["CFBundleVersion"] as? String ?? "–"
+        return "\(version) (\(build))"
     }
 
     private var tracking: some View {

@@ -3,7 +3,7 @@ name: Restart lost runs
 # Starts a run again when one of its jobs never got a runner. See docs/agents/factory.md.
 on:
   workflow_run:
-    workflows: [CI, Factory]
+    workflows: [CI, Factory, Release]
     types: [completed]
 
 permissions: {}
