@@ -45,6 +45,18 @@ struct ReportSettingsTests {
         #expect(book.roundingGridMinutes == 15)
     }
 
+    @Test func theGapLimitIsFifteenMinutesByDefaultAndPersists() throws {
+        let url = URL.temporaryDirectory.appending(path: "SettingsTests-\(UUID().uuidString).store")
+        defer { try? FileManager.default.removeItem(at: url) }
+        do {
+            let book = try ProjectBook(url: url)
+            #expect(book.gapLimitMinutes == 15)
+            try book.setGapLimitMinutes(30)
+        }
+        let reopened = try ProjectBook(url: url)
+        #expect(reopened.gapLimitMinutes == 30)
+    }
+
     @Test func showWeekendAndRoundingGridPersistAcrossReopening() throws {
         let url = URL.temporaryDirectory.appending(path: "SettingsTests-\(UUID().uuidString).store")
         defer { try? FileManager.default.removeItem(at: url) }

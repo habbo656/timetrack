@@ -56,6 +56,7 @@ struct ReportView: View {
         .frame(minWidth: 900, minHeight: 560)
         .environment(editing)
         .sheet(item: $editing.sheet) { ReportEditorView(model: $0) }
+        .sheet(item: $editing.fillingGaps) { GapFillView(request: $0, editing: editing) }
         .alert("Delete Time Entry?", isPresented: Binding(
             get: { editing.deleting != nil }, set: { if !$0 { editing.deleting = nil } }
         ), presenting: editing.deleting) { entry in
@@ -80,6 +81,11 @@ struct ReportView: View {
 
     /// `--report-editor` opens an editor for the `report-editor` snapshot.
     private func openLaunchEditor() {
+        if LaunchOptions.reportEditor == "fill-gaps", LaunchOptions.usesIsolatedStore {
+            // The mock history has no gaps under the default limit.
+            store.settings.gapLimitMinutes = 60
+            return editing.previewGaps(days: periodDays)
+        }
         let book = store.projectBook
         guard let name = LaunchOptions.reportEditor,
               let stored = name == "running" ? book.runningTimeEntry : book.timeEntries.last(where: { $0.end != nil }),

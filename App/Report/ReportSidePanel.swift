@@ -50,6 +50,13 @@ struct ReportSidePanel: View {
                 Button("Copy", systemImage: "doc.on.doc", action: copy)
                     .disabled(days.allSatisfy(\.projects.isEmpty))
                     .help("Copy the Report as Markdown")
+                if period != .month {
+                    // All Days of the period, like the totals above.
+                    let gapDays = periodDays.map(\.day)
+                    Button("Fill Gaps…", systemImage: "arrow.right.and.line.vertical.and.arrow.left") { editing.previewGaps(days: gapDays) }
+                        .disabled(editing.store.gapFills(days: gapDays).isEmpty)
+                        .help("Fill gaps shorter than \(editing.store.settings.gapLimitMinutes) min between Time Entries")
+                }
                 Spacer()
             }
             .controlSize(.small)

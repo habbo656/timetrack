@@ -63,6 +63,13 @@ _Avoid_: Percentage, ratio
 **Show Weekend**:
 The stored setting (default on) whether a Report's Week and Month show Saturday and Sunday.
 
+**Fill Gaps**:
+The Report's action (Day and Week) that closes short gaps between a Day's Time Entries: they meet in the middle, and neighbours of the same Activity become one Time Entry. Gaps of the Gap Limit or more, such as the lunch break, stay. It shows a preview first and can be undone until another edit of Time Entries or Activities in the Report or the app's quit.
+_Avoid_: Auto-fill, close gaps
+
+**Gap Limit**:
+The length in minutes (default 15) from which on Fill Gaps leaves a gap. A stored setting.
+
 **Plain List**:
 The Activities' descriptions, longest first and without durations, stored by "Summarize" as the Project Summary when the language model is unavailable or the user cancels waiting for it. "Summarize" replaces it once the model is available, unless it was edited by hand.
 _Avoid_: Fallback summary
@@ -110,3 +117,4 @@ The UI's German translation (String Catalog `App/Localizable.xcstrings`) uses th
 | Target Hours | Sollstunden |
 | Summary Prompt | Prompt für Zusammenfassungen |
 | Export Template | Exportvorlage |
+| Fill Gaps | Lücken füllen |

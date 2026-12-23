@@ -14,6 +14,8 @@ final class ReportEditing {
     var creating: ReportEditorModel?
     /// The Time Entry waiting for the user to confirm its deletion.
     var deleting: MockTimeEntry?
+    /// The preview of filling gaps, shown as a sheet.
+    var fillingGaps: GapFillRequest?
     /// The edited Project Summary waiting for the user to confirm that it is replaced.
     var regenerating: SummaryPlace?
 
@@ -53,6 +55,22 @@ final class ReportEditing {
         edit(entry) { book, entry in try book.delete(entry) }
     }
 
+    func previewGaps(days: [Date]) {
+        guard store.requestEdit() else { return }
+        fillingGaps = GapFillRequest(days: days)
+    }
+
+    func fillGaps(_ request: GapFillRequest) {
+        guard store.requestEdit() else { return }
+        do {
+            try store.fillGaps(days: request.days)
+            fillingGaps = nil
+        } catch {
+            NSLog("Timetrack: cannot fill the gaps: \(error)")
+            NSSound.beep()
+        }
+    }
+
     /// The menu offers only edits the core accepts, so a failure means that saving failed.
     private func edit(_ entry: MockTimeEntry, _ change: (ProjectBook, TimeEntry) throws -> Void) {
         guard store.requestEdit(), let stored = store.projectBook.timeEntry(entry.id) else { return }
@@ -66,7 +84,7 @@ final class ReportEditing {
 
     func saveSummary(_ text: String, day: Date, project: MockProject?) {
         do {
-            try store.editHistory { book in
+            try store.editHistory(keepsUndo: true) { book in
                 try book.setProjectSummary(text, day: day, project: project.flatMap { book.project($0.id) }, calendar: store.data.calendar)
             }
         } catch {
