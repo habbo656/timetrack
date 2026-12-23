@@ -1,5 +1,11 @@
 import Foundation
 
+/// The kind of period a Report shows.
+public enum ReportPeriod: String, CaseIterable, Identifiable, Sendable {
+    case day, week, month
+    public var id: Self { self }
+}
+
 /// The part of one Time Entry on one Day: a Time Entry crossing midnight yields one segment per Day,
 /// split at midnight for reporting only (spec #5). Unrounded.
 public struct ReportSegment: Identifiable {

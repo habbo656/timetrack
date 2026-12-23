@@ -211,6 +211,26 @@
         }
       }
     },
+    "Copy Project Summary": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projektzusammenfassung kopieren"
+          }
+        }
+      }
+    },
+    "Copy the Report as Markdown": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bericht als Markdown kopieren"
+          }
+        }
+      }
+    },
     "Create": {
       "localizations": {
         "de": {
@@ -411,12 +431,53 @@
         }
       }
     },
+    "Everywhere": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Überall"
+          }
+        }
+      }
+    },
     "Existing Activity:": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Bestehende Aktivität:"
+          }
+        }
+      }
+    },
+    "Export": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export"
+          }
+        }
+      }
+    },
+    "Export Template": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exportvorlage"
+          }
+        }
+      }
+    },
+    "Export Template, %@": {
+      "comment": "Notice in Settings; the error starts with its line, as in “line 3: …”",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exportvorlage, %@"
           }
         }
       }
@@ -461,12 +522,72 @@
         }
       }
     },
+    "Help": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hilfe"
+          }
+        }
+      }
+    },
     "Icon Only": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Nur Symbol"
+          }
+        }
+      }
+    },
+    "In {{#activities}} and {{#timeEntries}}": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In {{#activities}} und {{#timeEntries}}"
+          }
+        }
+      }
+    },
+    "In {{#days}}": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In {{#days}}"
+          }
+        }
+      }
+    },
+    "In {{#projects}}": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In {{#projects}}"
+          }
+        }
+      }
+    },
+    "In {{#projects}}, {{#activities}} and {{#timeEntries}}": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In {{#projects}}, {{#activities}} und {{#timeEntries}}"
+          }
+        }
+      }
+    },
+    "Inserts a text": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fügt einen Text ein"
           }
         }
       }
@@ -527,6 +648,61 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bei der Anmeldung starten"
+          }
+        }
+      }
+    },
+    "line %lld: there is no variable “%@” here.": {
+      "comment": "Export Template error",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeile %1$lld: Die Variable „%2$@“ gibt es hier nicht."
+          }
+        }
+      }
+    },
+    "line %lld: {{#%@}} or {{^%@}} is never closed with {{/%@}}.": {
+      "comment": "Export Template error",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeile %1$lld: {{#%2$@}} oder {{^%3$@}} wird nicht mit {{/%4$@}} geschlossen."
+          }
+        }
+      }
+    },
+    "line %lld: {{/%@}} does not close the section opened last.": {
+      "comment": "Export Template error",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeile %1$lld: {{/%2$@}} schließt nicht den zuletzt geöffneten Abschnitt."
+          }
+        }
+      }
+    },
+    "line %lld: “%@” is not a text. Use {{#%@}} … {{/%@}}.": {
+      "comment": "Export Template error",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeile %1$lld: „%2$@“ ist kein Text. Verwende {{#%3$@}} … {{/%4$@}}."
+          }
+        }
+      }
+    },
+    "line %lld: “{{” has no “}}” on the same line.": {
+      "comment": "Export Template error",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeile %lld: „{{“ hat kein „}}“ in derselben Zeile."
           }
         }
       }
@@ -717,6 +893,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Es wird nichts erfasst"
+          }
+        }
+      }
+    },
+    "Nothing was copied. Export Template, %@": {
+      "comment": "Notice after Copy; the error starts with its line, as in “line 3: …”",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es wurde nichts kopiert. Exportvorlage, %@"
+          }
+        }
+      }
+    },
+    "Nothing was copied: the Export Template produces no text for this period.": {
+      "comment": "Notice after Copy",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es wurde nichts kopiert: Die Exportvorlage ergibt für diesen Zeitraum keinen Text."
           }
         }
       }
@@ -941,6 +1139,76 @@
         }
       }
     },
+    "Repeats for each Activity": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wiederholt sich für jede Aktivität"
+          }
+        }
+      }
+    },
+    "Repeats for each Activity of the Project": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wiederholt sich für jede Aktivität des Projekts"
+          }
+        }
+      }
+    },
+    "Repeats for each bullet point of the Project Summary; its text": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wiederholt sich für jeden Stichpunkt der Projektzusammenfassung; dessen Text"
+          }
+        }
+      }
+    },
+    "Repeats for each Day with tracked time": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wiederholt sich für jeden Tag mit erfasster Zeit"
+          }
+        }
+      }
+    },
+    "Repeats for each Project": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wiederholt sich für jedes Projekt"
+          }
+        }
+      }
+    },
+    "Repeats for each Time Entry, by start": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wiederholt sich für jeden Zeiteintrag, nach Beginn"
+          }
+        }
+      }
+    },
+    "Repeats its content for each item of a list, or shows it if the condition is met or the text is not empty": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wiederholt den Inhalt für jedes Element einer Liste oder zeigt ihn, wenn die Bedingung erfüllt oder der Text nicht leer ist"
+          }
+        }
+      }
+    },
     "Replace": {
       "localizations": {
         "de": {
@@ -1071,6 +1339,36 @@
         }
       }
     },
+    "Shows its content if the list or text is empty or the condition is not met": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeigt den Inhalt, wenn die Liste oder der Text leer oder die Bedingung nicht erfüllt ist"
+          }
+        }
+      }
+    },
+    "Shows its content only for that period": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeigt den Inhalt nur für diesen Zeitraum"
+          }
+        }
+      }
+    },
+    "Shows its content only on a Day Off": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeigt den Inhalt nur an einem freien Tag"
+          }
+        }
+      }
+    },
     "Single word, typed as @Name": {
       "localizations": {
         "de": {
@@ -1127,6 +1425,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Beginn"
+          }
+        }
+      }
+    },
+    "Start and end, only in {{#timeEntries}}": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beginn und Ende, nur in {{#timeEntries}}"
           }
         }
       }
@@ -1201,6 +1509,16 @@
         }
       }
     },
+    "Syntax": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Syntax"
+          }
+        }
+      }
+    },
     "Target": {
       "localizations": {
         "de": {
@@ -1217,6 +1535,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sollstunden"
+          }
+        }
+      }
+    },
+    "The Activity's description": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beschreibung der Aktivität"
+          }
+        }
+      }
+    },
+    "The Day's date": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datum des Tages"
+          }
+        }
+      }
+    },
+    "The duration, rounded only for a Project": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dauer, nur beim Projekt gerundet"
           }
         }
       }
@@ -1257,6 +1605,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Der Name muss ein einzelnes Wort sein."
+          }
+        }
+      }
+    },
+    "The Project's name and description": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name und Beschreibung des Projekts"
           }
         }
       }
@@ -1417,6 +1775,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Erfasst"
+          }
+        }
+      }
+    },
+    "Tracked time, Target Hours and their difference": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erfasste Zeit, Sollstunden und Differenz"
           }
         }
       }
@@ -1639,6 +2007,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "„%@“ wurde nicht erfasst: kürzer als eine Minute."
+          }
+        }
+      }
+    },
+    "“Copy” in the Report writes the visible period as Markdown with this template. Dates and the default template use the language of the Project Summaries.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„Kopieren“ im Bericht schreibt den sichtbaren Zeitraum mit dieser Vorlage als Markdown. Datumsangaben und Standardvorlage folgen der Sprache der Projektzusammenfassungen."
           }
         }
       }

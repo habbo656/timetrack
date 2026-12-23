@@ -70,6 +70,10 @@ _Avoid_: Fallback summary
 **Summary Prompt**:
 The user-editable instruction that tells the language model how to write Project Summaries. Changing it, or the summary language, makes no Project Summary outdated.
 
+**Export Template**:
+The user-editable text with variables and sections (`{{date}}`, `{{#projects}}…{{/projects}}`) by which "Copy" writes the Report's visible Days as Markdown; Days without tracked time are left out. Its default gives each Day its tracked time and Target Hours, its Projects with rounded duration and Project Summary and, except in the Month, a table of its Activities. Dates, fixed words and the default are in the summary language; one the user has changed stays as it is.
+_Avoid_: Format, layout, Copy template
+
 ## Working hours
 
 **Target Hours**:
@@ -105,3 +109,4 @@ The UI's German translation (String Catalog `App/Localizable.xcstrings`) uses th
 | Day Off | Freier Tag |
 | Target Hours | Sollstunden |
 | Summary Prompt | Prompt für Zusammenfassungen |
+| Export Template | Exportvorlage |

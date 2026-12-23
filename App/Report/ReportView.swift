@@ -48,7 +48,7 @@ struct ReportView: View {
                 }
                 .frame(minWidth: 420, maxWidth: .infinity, maxHeight: .infinity)
 
-                ReportSidePanel(model: model, days: days.map(model.dayGroup(for:)),
+                ReportSidePanel(model: model, period: period, days: days.map(model.dayGroup(for:)),
                                 periodDays: periodDays.map(model.dayGroup(for:)))
                     .frame(minWidth: 340, idealWidth: 400, maxWidth: 560, maxHeight: .infinity)
             }

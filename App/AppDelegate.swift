@@ -59,6 +59,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var heartbeatTimer: Timer?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // Otherwise typing the `---` of a Markdown table into the Export Template turns it into a dash.
+        UserDefaults.standard.register(defaults: ["NSAutomaticDashSubstitutionEnabled": false])
         menuBar = MenuBarController(actions: .init(
             status: { [unowned self] in status },
             display: { [unowned self] in store.settings.menuBarDisplay },

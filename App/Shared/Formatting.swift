@@ -1,4 +1,5 @@
 import SwiftUI
+import TimetrackCore
 import TimetrackMockData
 
 extension Color {
@@ -27,9 +28,7 @@ extension Color {
 enum Format {
     /// "7:45"; with `signed`, "+0:15" / "−1:30".
     static func duration(minutes: Int, signed: Bool = false) -> String {
-        let sign = minutes < 0 ? "−" : (signed ? "+" : "")
-        let value = abs(minutes)
-        return "\(sign)\(value / 60):" + String(format: "%02d", value % 60)
+        DurationFormat.text(minutes: minutes, signed: signed)
     }
 
     /// "Acme · Acme Portal" (name plus description, when it has one), or "No Project" for Activities without one.
