@@ -5,11 +5,14 @@ import TimetrackMockData
 /// Summary of the visible period: per Day, per Project: rounded duration, Project Summary, Activities.
 struct ReportSidePanel: View {
     let model: ReportPrototypeModel
+    let period: ReportPeriod
     /// The Days shown (weekend possibly hidden).
     let days: [DayGroup]
     /// All Days of the period: totals count every Time Entry, whether or not its Day is shown.
     let periodDays: [DayGroup]
     @Environment(ReportEditing.self) private var editing
+    /// Why the last "Copy" copied nothing.
+    @State private var exportError: ExportTemplateError?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -44,14 +47,31 @@ struct ReportSidePanel: View {
             HStack {
                 Button("Summarize", systemImage: "sparkles") { editing.store.summarize(days: days.map(\.day)) }
                     .disabled(editing.store.summarizer.phase != .idle)
-                // No function in the prototype (#26).
-                Button("Copy", systemImage: "doc.on.doc") {}
+                Button("Copy", systemImage: "doc.on.doc", action: copy)
+                    .disabled(days.allSatisfy(\.projects.isEmpty))
+                    .help("Copy the Report as Markdown")
                 Spacer()
             }
             .controlSize(.small)
             SummarizerStatus(summarizer: editing.store.summarizer)
+            if let exportError {
+                NoticeLabel(text: String(localized: "Nothing was copied. Export Template, \(exportError.message)",
+                                         comment: "Notice after Copy; the error starts with its line, as in “line 3: …”"))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .padding(12)
+        .onChange(of: editing.store.exportTemplate) { exportError = nil }
+    }
+
+    /// Puts the Days shown on the clipboard as Markdown.
+    private func copy() {
+        do throws(ExportTemplateError) {
+            Clipboard.copy(try model.markdown(days: days.map(\.day), period: period))
+            exportError = nil
+        } catch {
+            exportError = error
+        }
     }
 }
 
@@ -194,6 +214,7 @@ private struct ProjectCard: View {
                     editing.regenerateSummary(summary, at: .init(day: day, project: group.project))
                 }
                 .disabled(editing.store.summarizer.phase != .idle)
+                IconButton(symbol: "doc.on.doc", help: "Copy Project Summary") { Clipboard.copy(summary.markdown) }
             }
             IconButton(symbol: "pencil", help: "Edit Project Summary", action: beginEditing)
         }

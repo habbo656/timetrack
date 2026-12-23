@@ -25,6 +25,8 @@ final class StoredSettings {
     /// Project Summaries (ProjectSummaries.swift): `SummaryLanguage`'s raw value and the Summary Prompt.
     var summaryLanguage: String?
     var summaryPrompt: String?
+    /// The Markdown export (MarkdownExport.swift).
+    var exportTemplate: String?
 
     init() {}
 }

@@ -1,4 +1,5 @@
 import Foundation
+import TimetrackCore
 import TimetrackMockData
 
 /// Command-line options, used by the agent's UI feedback loop (see AGENTS.md, "See the UI").
@@ -37,7 +38,7 @@ enum LaunchOptions {
     /// `--project new|<name>` pre-selects that Project, for the `projects` snapshot.
     static var project: String? { value(after: "--project") }
 
-    /// `--settings-tab general|tracking|report|hours` opens Settings on that tab.
+    /// `--settings-tab general|tracking|report|export|hours` opens Settings on that tab.
     static var settingsTab: SettingsView.Tab? {
         value(after: "--settings-tab").flatMap(SettingsView.Tab.init(rawValue:))
     }
@@ -60,6 +61,9 @@ enum LaunchOptions {
     static var summarize: SimulatedGenerator.State? {
         usesIsolatedStore ? value(after: "--summarize").flatMap(SimulatedGenerator.State.init(rawValue:)) : nil
     }
+
+    /// `--export-template "<text>"` replaces the Export Template, for the `settings` snapshot. Only in isolated runs.
+    static var exportTemplate: String? { usesIsolatedStore ? value(after: "--export-template") : nil }
 
     /// `--input-text "Fix @ac"` pre-fills the input line (`input-line` snapshot), the new Activity
     /// field of the Away Time dialog (`away-time`) or the Report's editor (`report-editor`).

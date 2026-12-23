@@ -5,11 +5,7 @@ import TimetrackMockData
 // The Report's presentation: Days, Projects, Activities, Time Entries (#21), working hours (#22) and
 // Project Summaries (#25) come from TimetrackCore's Report query.
 
-/// The kind of period a Report shows.
-enum ReportPeriod: String, CaseIterable, Identifiable {
-    case day, week, month
-    var id: Self { self }
-
+extension ReportPeriod {
     /// Shown in the Report's period picker.
     var title: LocalizedStringResource {
         switch self {
@@ -163,6 +159,14 @@ struct ReportPrototypeModel {
     /// Up to the Day of `openedAt`, whichever period is shown.
     var overtimeBalanceMinutes: Int {
         book.overtimeBalanceMinutes(calendar: calendar, roundingGridMinutes: roundingGridMinutes, asOf: openedAt)
+    }
+
+    // MARK: Export
+
+    /// These Days as Markdown, with the running Time Entry as long as the Report shows it.
+    func markdown(days: [Date], period: ReportPeriod) throws(ExportTemplateError) -> String {
+        try book.markdownExport(days: days, period: period, calendar: calendar, roundingGridMinutes: roundingGridMinutes,
+                                runningUntil: openedAt)
     }
 
     private func reportDay(for day: Date) -> ReportDay {

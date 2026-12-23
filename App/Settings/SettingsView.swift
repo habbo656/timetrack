@@ -6,13 +6,14 @@ import TimetrackMockData
 /// All settings of spec #5, stored in TimetrackCore through PrototypeStore.
 struct SettingsView: View {
     enum Tab: String, CaseIterable {
-        case general, tracking, report, hours
+        case general, tracking, report, export, hours
 
         var title: LocalizedStringKey {
             switch self {
             case .general: "General"
             case .tracking: "Time Tracking"
             case .report: "Report"
+            case .export: "Export"
             case .hours: "Working Hours"
             }
         }
@@ -37,6 +38,7 @@ struct SettingsView: View {
                 case .general: general
                 case .tracking: tracking
                 case .report: report
+                case .export: ExportSettings(store: store)
                 case .hours: WorkingHoursSettings(store: store)
                 }
             }
@@ -105,21 +107,7 @@ struct SettingsView: View {
                         }
                     }
                 }
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack {
-                        Text("Summary Prompt")
-                        Spacer()
-                        Button("Reset to Default") { store.summaryPrompt = ProjectBook.defaultSummaryPrompt }
-                            .disabled(store.summaryPrompt == ProjectBook.defaultSummaryPrompt)
-                    }
-                    TextEditor(text: $store.summaryPrompt)
-                        .font(.body)
-                        .scrollContentBackground(.hidden)
-                        .padding(4)
-                        .frame(height: 230)
-                        .background(.background, in: RoundedRectangle(cornerRadius: 5))
-                        .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(.separator))
-                }
+                LongTextRow("Summary Prompt", text: $store.summaryPrompt, default: ProjectBook.defaultSummaryPrompt)
             }
         }
     }
@@ -258,6 +246,39 @@ private struct DaysOffPicker: View {
                 // A single Day stays one when it is moved; otherwise choosing a past Day would span until today.
                 if Calendar.current.isDate(last, inSameDayAs: old) || last < new { last = new }
             }
+    }
+}
+
+/// A text of several lines that can be reset to its default.
+struct LongTextRow: View {
+    let title: LocalizedStringKey
+    @Binding var text: String
+    let defaultText: String
+    let font: Font
+
+    init(_ title: LocalizedStringKey, text: Binding<String>, default defaultText: String, font: Font = .body) {
+        self.title = title
+        _text = text
+        self.defaultText = defaultText
+        self.font = font
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text(title)
+                Spacer()
+                Button("Reset to Default") { text = defaultText }
+                    .disabled(text == defaultText)
+            }
+            TextEditor(text: $text)
+                .font(font)
+                .scrollContentBackground(.hidden)
+                .padding(4)
+                .frame(height: 230)
+                .background(.background, in: RoundedRectangle(cornerRadius: 5))
+                .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(.separator))
+        }
     }
 }
 

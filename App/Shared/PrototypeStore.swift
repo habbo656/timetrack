@@ -77,6 +77,8 @@ final class PrototypeStore {
             } catch {
                 NSLog("Timetrack: cannot store the summary language: \(error)")
             }
+            // The default Export Template follows the language.
+            exportTemplate = projectBook.exportTemplate
         }
     }
     var summaryPrompt: String {
@@ -85,6 +87,16 @@ final class PrototypeStore {
                 try projectBook.setSummaryPrompt(summaryPrompt)
             } catch {
                 NSLog("Timetrack: cannot store the Summary Prompt: \(error)")
+            }
+        }
+    }
+    /// How "Copy" writes the Report.
+    var exportTemplate: String {
+        didSet {
+            do {
+                try projectBook.setExportTemplate(exportTemplate)
+            } catch {
+                NSLog("Timetrack: cannot store the Export Template: \(error)")
             }
         }
     }
@@ -111,6 +123,7 @@ final class PrototypeStore {
         summarizer = Summarizer(book: projectBook, generator: summaryGenerator)
         summaryLanguage = projectBook.summaryLanguage
         summaryPrompt = projectBook.summaryPrompt
+        exportTemplate = LaunchOptions.exportTemplate ?? projectBook.exportTemplate
         var data = data
         data.projects = Self.projects(in: projectBook)
         data.activities = []
