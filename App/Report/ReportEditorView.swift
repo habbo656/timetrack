@@ -29,9 +29,8 @@ struct ReportEditorView: View {
                         label("Start")
                         HStack {
                             timePicker($model.start)
-                            Button("previous") { model.setStartToPrevious() }
-                                .disabled(model.previousEnd == nil)
-                                .help(previousHelp)
+                            neighbourButton("Take the start from the previous Time Entry", systemImage: "backward.fill",
+                                            isEnabled: model.canSetStartToPrevious, help: previousHelp) { model.setStartToPrevious() }
                         }
                     }
                     GridRow {
@@ -41,9 +40,8 @@ struct ReportEditorView: View {
                         } else {
                             HStack {
                                 timePicker($model.end)
-                                Button("next") { model.setEndToNext() }
-                                    .disabled(model.nextStart == nil)
-                                    .help(nextHelp)
+                                neighbourButton("Take the end from the next Time Entry", systemImage: "forward.fill",
+                                                isEnabled: model.canSetEndToNext, help: nextHelp) { model.setEndToNext() }
                             }
                         }
                     }
@@ -108,9 +106,9 @@ struct ReportEditorView: View {
     /// a focused date field takes the key and changes its date.
     private var neighbourShortcuts: some View {
         Group {
-            Button("previous") { model.setStartToPrevious() }
+            Button { model.setStartToPrevious() } label: { EmptyView() }
                 .keyboardShortcut(.upArrow, modifiers: [.option, .command])
-            Button("next") { model.setEndToNext() }
+            Button { model.setEndToNext() } label: { EmptyView() }
                 .keyboardShortcut(.downArrow, modifiers: [.option, .command])
         }
         .focusable(false)
@@ -121,12 +119,24 @@ struct ReportEditorView: View {
 
     private var previousHelp: LocalizedStringKey {
         guard let previous = model.previousEnd else { return "No previous Time Entry on this Day" }
+        guard model.canSetStartToPrevious else { return "Already starts at the end of “\(previous.activity)”" }
         return "Start at \(Format.time(previous.time)), the end of “\(previous.activity)” (⌥⌘↑)"
     }
 
     private var nextHelp: LocalizedStringKey {
         guard let next = model.nextStart else { return "No next Time Entry on this Day" }
+        guard model.canSetEndToNext else { return "Already ends at the start of “\(next.activity)”" }
         return "End at \(Format.time(next.time)), the start of “\(next.activity)” (⌥⌘↓)"
+    }
+
+    /// The symbol's frame has a fixed width, so that both buttons line up. `title` is for VoiceOver.
+    private func neighbourButton(_ title: LocalizedStringKey, systemImage: String, isEnabled: Bool, help: LocalizedStringKey,
+                                 action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: systemImage).labelStyle(.iconOnly).frame(width: 18)
+        }
+        .disabled(!isEnabled)
+        .help(help)
     }
 
     private func label(_ text: LocalizedStringKey) -> some View {

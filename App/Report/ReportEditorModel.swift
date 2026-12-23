@@ -203,6 +203,10 @@ final class ReportEditorModel: Identifiable {
         }
     }
 
+    /// `false` also when the start is there already: the button would do nothing.
+    var canSetStartToPrevious: Bool { previousEnd.map { $0.time != start } ?? false }
+    var canSetEndToNext: Bool { nextStart.map { $0.time != end } ?? false }
+
     func setStartToPrevious() {
         if let previousEnd { start = previousEnd.time }
     }
