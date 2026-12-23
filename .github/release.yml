@@ -1,0 +1,19 @@
+# Groups of the release notes GitHub generates ("Generate release notes", `--generate-notes`).
+# GitHub groups by label only; .github/release/label-pr.sh derives the label from the PR title.
+# A PR goes into the first group that matches; empty groups are left out.
+changelog:
+  categories:
+    - title: ⚠️ Breaking Changes
+      labels: ["notes: breaking"]
+    - title: 🔒 Security
+      labels: ["notes: security"]
+    - title: 🚀 Features
+      labels: ["notes: features"]
+    - title: 🐛 Bug Fixes
+      labels: ["notes: fixes"]
+    - title: ⚡ Performance
+      labels: ["notes: performance"]
+    - title: 📖 Documentation
+      labels: ["notes: docs"]
+    - title: 🧰 Other Changes
+      labels: ["*"]
