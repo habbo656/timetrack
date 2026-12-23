@@ -143,6 +143,11 @@ struct TimeEntryEditingTests {
         #expect(book.suggestions(for: "sprint").map(\.descriptionText) == ["Plan sprint"])
     }
 
+    @Test func aNewTimeEntryMayStartOffTheQuarterHourAndLastLessThanHalfAnHour() throws {
+        try book.createTimeEntry("Call", project: nil, start: at(8, 7), end: at(8, 11))
+        #expect(history.first == "8:07–8:11 Call")
+    }
+
     @Test func aNewTimeEntryObeysTheSameRules() throws {
         let mail = try entry(at: at(10))
         #expect(throws: TimeEntryEditError.overlaps(ConflictingTimeEntry(
@@ -159,17 +164,26 @@ struct TimeEntryEditingTests {
         #expect(!book.activities.contains { $0.descriptionText == "Call" })
     }
 
-    @Test func aNewTimeEntryDefaultsToThirtyMinutesFromTheFiveMinuteStep() {
-        #expect(book.defaultInterval(at: at(8, 13, second: 20)) == DateInterval(start: at(8, 10), end: at(8, 40)))
+    @Test func aNewTimeEntryDefaultsToHalfAnHourFromTheQuarterHour() {
+        #expect(book.defaultInterval(at: at(8, 10)) == DateInterval(start: at(8), end: at(8, 30)))
+        #expect(book.defaultInterval(at: at(8, 20)) == DateInterval(start: at(8, 15), end: at(8, 45)))
+        #expect(book.defaultInterval(at: at(8, 15)) == DateInterval(start: at(8, 15), end: at(8, 45)))
+        #expect(book.defaultInterval(at: at(8, 14, second: 59)) == DateInterval(start: at(8), end: at(8, 30)))
     }
 
-    @Test func theDefaultIntervalFitsBetweenItsNeighboursAndNow() throws {
-        #expect(book.defaultInterval(at: at(10, 47)) == DateInterval(start: at(10, 45), end: at(11)))
-        try book.update(try entry(at: at(10)), start: at(10), end: at(10, 33), description: "Read mail", project: nil)
-        #expect(book.defaultInterval(at: at(10, 34)) == DateInterval(start: at(10, 33), end: at(11)))
+    @Test func theDefaultIntervalStartsWhereThePreviousTimeEntryEndsWhenTheQuarterHourIsTracked() throws {
+        try book.update(try entry(at: at(10)), start: at(10), end: at(10, 20), description: "Read mail", project: nil)
+        #expect(book.defaultInterval(at: at(10, 25)) == DateInterval(start: at(10, 20), end: at(10, 50)))
+    }
+
+    @Test func theDefaultIntervalEndsWhereAnEarlierNextTimeEntryStarts() {
+        #expect(book.defaultInterval(at: at(10, 50)) == DateInterval(start: at(10, 45), end: at(11)))
+    }
+
+    @Test func theDefaultIntervalEndsNowAtTheLatest() throws {
         try book.stopTracking()
-        clock.now = at(12, 10)
-        #expect(book.defaultInterval(at: at(12, 2)) == DateInterval(start: at(12), end: at(12, 10)))
+        clock.now = at(15, 20)
+        #expect(book.defaultInterval(at: at(15, 10)) == DateInterval(start: at(15), end: at(15, 20)))
     }
 
     @Test func thereIsNoDefaultIntervalWhereTimeIsTrackedOrInTheFuture() {
@@ -205,6 +219,8 @@ struct TimeEntryEditingTests {
     @Test func theDefaultSplitIsNearTheMiddle() throws {
         #expect(book.defaultSplit(of: try entry(at: at(10))) == at(10, 15))
         #expect(book.defaultSplit(of: try entry(at: at(11))) == at(11, 30))
+        let onFiveMinutes = try book.createTimeEntry("Call", project: nil, start: at(7), end: at(7, 44))
+        #expect(book.defaultSplit(of: onFiveMinutes) == at(7, 20))
         let short = try book.createTimeEntry("Call", project: nil, start: at(8, 1), end: at(8, 4))
         #expect(book.defaultSplit(of: short) == at(8, 2))
     }
