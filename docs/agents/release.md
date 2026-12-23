@@ -24,6 +24,8 @@ GitHub generates them from the pull requests merged since the last release and g
 
 The first matching row wins. To move a pull request to another group before a release, change its title, even after the merge.
 
+Pull requests from forks are not labelled, since GitHub gives their runs no write access. Label them by hand: `GH_REPO=habbo656/timetrack .github/release/label-pr.sh <number> "<title>"`.
+
 ## Version numbers
 
 - **Version** (`CFBundleShortVersionString`): from the tag. It is stored nowhere in the repository.
