@@ -243,6 +243,23 @@ final class PrototypeStore {
         return [previous, next].compactMap { $0.flatMap(MockTimeEntry.init) }
     }
 
+    /// The nearest Time Entries on the same Day before and after a stored one.
+    func nearestTimeEntries(to id: MockTimeEntry.ID) -> (previous: MockTimeEntry?, next: MockTimeEntry?) {
+        _ = historyRevision
+        guard let entry = projectBook.timeEntry(id) else { return (nil, nil) }
+        return Self.values(projectBook.nearestTimeEntries(to: entry, calendar: data.calendar))
+    }
+
+    /// The same for a new Time Entry offered at `interval`.
+    func nearestTimeEntries(to interval: DateInterval) -> (previous: MockTimeEntry?, next: MockTimeEntry?) {
+        _ = historyRevision
+        return Self.values(projectBook.nearestTimeEntries(to: interval, calendar: data.calendar))
+    }
+
+    private static func values(_ neighbours: (previous: TimeEntry?, next: TimeEntry?)) -> (previous: MockTimeEntry?, next: MockTimeEntry?) {
+        (neighbours.previous.flatMap(MockTimeEntry.init), neighbours.next.flatMap(MockTimeEntry.init))
+    }
+
     /// The Activity's description for menus and questions; empty when it is gone.
     func activityDescription(_ id: MockActivity.ID) -> String {
         _ = historyRevision

@@ -112,6 +112,17 @@ extension ProjectBook {
         return (previous, first(#Predicate { $0.start == end && $0.id != id }))
     }
 
+    /// The nearest Time Entries before and after this one on the same Day, whatever the gap. One spanning midnight has
+    /// its previous one on the Day it starts, its next one on the Day it ends; a running one has no next one.
+    public func nearestTimeEntries(to entry: TimeEntry, calendar: Calendar) -> (previous: TimeEntry?, next: TimeEntry?) {
+        nearestTimeEntries(from: entry.start, to: entry.end, among: timeEntries.filter { $0.id != entry.id }, calendar: calendar)
+    }
+
+    /// The same for a new Time Entry offered at `interval`.
+    public func nearestTimeEntries(to interval: DateInterval, calendar: Calendar) -> (previous: TimeEntry?, next: TimeEntry?) {
+        nearestTimeEntries(from: interval.start, to: interval.end, among: timeEntries, calendar: calendar)
+    }
+
     /// The interval offered for a new Time Entry at `moment`: 30 minutes from the 5-minute step before it, shortened
     /// to fit between the neighbouring Time Entries and now. `nil` where time is already tracked and in the future.
     public func defaultInterval(at moment: Date) -> DateInterval? {
@@ -132,6 +143,17 @@ extension ProjectBook {
     }
 
     // MARK: Internals
+
+    /// `entries` by start. A Time Entry ending at midnight belongs to the Day before.
+    private func nearestTimeEntries(from start: Date, to end: Date?, among entries: [TimeEntry],
+                                    calendar: Calendar) -> (previous: TimeEntry?, next: TimeEntry?) {
+        let firstDay = calendar.startOfDay(for: start)
+        let previous = entries.last { entry in entry.end.map { firstDay < $0 && $0 <= start } ?? false }
+        guard let end else { return (previous, nil) }
+        let lastDay = calendar.startOfDay(for: max(start, end.addingTimeInterval(-1)))
+        let dayEnd = calendar.nextDay(after: lastDay)
+        return (previous, entries.first { end <= $0.start && $0.start < dayEnd })
+    }
 
     /// Every time zone in use is offset by whole quarters of an hour, so these are steps of the local clock too.
     private static func fiveMinuteStep(before moment: Date) -> Date {

@@ -81,6 +81,28 @@
         }
       }
     },
+    "Already ends at the start of “%@”": {
+      "comment": "Tooltip of the disabled fast-forward button beside End",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Endet schon am Beginn von „%@“"
+          }
+        }
+      }
+    },
+    "Already starts at the end of “%@”": {
+      "comment": "Tooltip of the disabled rewind button beside Start",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beginnt schon am Ende von „%@“"
+          }
+        }
+      }
+    },
     "Another Project already has this name.": {
       "localizations": {
         "de": {
@@ -457,6 +479,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ende"
+          }
+        }
+      }
+    },
+    "End at %@, the start of “%@” (⌥⌘↓)": {
+      "comment": "Tooltip of the fast-forward button beside End: time and Activity of the next Time Entry",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ende auf %1$@ setzen, den Beginn von „%2$@“ (⌥⌘↓)"
           }
         }
       }
@@ -913,6 +946,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Weiter"
+          }
+        }
+      }
+    },
+    "No next Time Entry on this Day": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein nächster Zeiteintrag an diesem Tag"
+          }
+        }
+      }
+    },
+    "No previous Time Entry on this Day": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein voriger Zeiteintrag an diesem Tag"
           }
         }
       }
@@ -1509,6 +1562,17 @@
         }
       }
     },
+    "Start at %@, the end of “%@” (⌥⌘↑)": {
+      "comment": "Tooltip of the rewind button beside Start: time and Activity of the previous Time Entry",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beginn auf %1$@ setzen, das Ende von „%2$@“ (⌥⌘↑)"
+          }
+        }
+      }
+    },
     "Start and end, only in {{#timeEntries}}": {
       "localizations": {
         "de": {
@@ -2075,6 +2139,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Beenden"
+          }
+        }
+      }
+    },
+    "Take the end from the next Time Entry": {
+      "comment": "VoiceOver title of the fast-forward button beside End",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ende vom nächsten Zeiteintrag übernehmen"
+          }
+        }
+      }
+    },
+    "Take the start from the previous Time Entry": {
+      "comment": "VoiceOver title of the rewind button beside Start",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beginn vom vorigen Zeiteintrag übernehmen"
           }
         }
       }

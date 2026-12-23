@@ -245,6 +245,62 @@ struct TimeEntryEditingTests {
         #expect(book.runningTimeEntry == running)
     }
 
+    // MARK: Nearest neighbours
+
+    static let calendar = TrackingTests.utc
+
+    @Test func theNearestTimeEntriesAreFoundAcrossAGapIncludingARunningNextOne() throws {
+        try book.createTimeEntry("Plan sprint", project: nil, start: at(7), end: at(8))
+        let login = try entry(at: at(9)), mail = try entry(at: at(10)), running = try entry(at: at(11))
+        #expect(book.nearestTimeEntries(to: login, calendar: Self.calendar).previous?.end == at(8))
+        #expect(book.nearestTimeEntries(to: login, calendar: Self.calendar).next == mail)
+        #expect(book.nearestTimeEntries(to: mail, calendar: Self.calendar).previous == login)
+        #expect(book.nearestTimeEntries(to: mail, calendar: Self.calendar).next == running)
+        #expect(book.nearestTimeEntries(to: running, calendar: Self.calendar).previous == mail)
+        #expect(book.nearestTimeEntries(to: running, calendar: Self.calendar).next == nil)
+    }
+
+    /// Deletes the running Time Entry, which would last until then, to make room around midnight.
+    func skipToTuesdayNoon() throws {
+        try book.delete(try #require(book.runningTimeEntry))
+        clock.now = at(24 + 12)
+    }
+
+    @Test func onlyTimeEntriesOnTheSameDayCountAsNearest() throws {
+        try skipToTuesdayNoon()
+        // Yesterday's ends at midnight, tomorrow's starts at midnight: neither lies on the Day.
+        try book.createTimeEntry("Night shift", project: nil, start: at(-2), end: at(0))
+        try book.createTimeEntry("Night shift", project: nil, start: at(24), end: at(25))
+        #expect(book.nearestTimeEntries(to: try entry(at: at(9)), calendar: Self.calendar).previous == nil)
+        #expect(book.nearestTimeEntries(to: try entry(at: at(10)), calendar: Self.calendar).next == nil)
+    }
+
+    @Test func aTimeEntrySpanningMidnightIsNearestOnBothDays() throws {
+        try skipToTuesdayNoon()
+        let night = try book.createTimeEntry("Night shift", project: nil, start: at(23), end: at(25))
+        let breakfast = try book.createTimeEntry("Breakfast talk", project: nil, start: at(32), end: at(33))
+        #expect(book.nearestTimeEntries(to: try entry(at: at(10)), calendar: Self.calendar).next == night)
+        #expect(book.nearestTimeEntries(to: breakfast, calendar: Self.calendar).previous == night)
+        #expect(book.nearestTimeEntries(to: night, calendar: Self.calendar).previous == (try entry(at: at(10))))
+        #expect(book.nearestTimeEntries(to: night, calendar: Self.calendar).next == breakfast)
+    }
+
+    @Test func aTimeEntryEndingAtMidnightHasNoNextOne() throws {
+        try skipToTuesdayNoon()
+        let evening = try book.createTimeEntry("Deploy", project: nil, start: at(23), end: at(24))
+        try book.createTimeEntry("Night shift", project: nil, start: at(24), end: at(25))
+        #expect(book.nearestTimeEntries(to: evening, calendar: Self.calendar).next == nil)
+    }
+
+    @Test func aNewTimeEntryHasTheNeighboursOfItsOfferedInterval() throws {
+        let offered = try #require(book.defaultInterval(at: at(10, 47)))
+        #expect(book.nearestTimeEntries(to: offered, calendar: Self.calendar).previous == (try entry(at: at(10))))
+        #expect(book.nearestTimeEntries(to: offered, calendar: Self.calendar).next == book.runningTimeEntry)
+        let early = try #require(book.defaultInterval(at: at(7)))
+        #expect(book.nearestTimeEntries(to: early, calendar: Self.calendar).previous == nil)
+        #expect(book.nearestTimeEntries(to: early, calendar: Self.calendar).next == (try entry(at: at(9))))
+    }
+
     // MARK: Delete
 
     @Test func anActivityDisappearsWithItsLastTimeEntry() throws {
