@@ -51,27 +51,6 @@
         }
       }
     },
-    "Add": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hinzufügen"
-          }
-        }
-      }
-    },
-    "Add Days Off": {
-      "comment": "Undo menu item's action",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Freie Tage hinzufügen"
-          }
-        }
-      }
-    },
     "Afterwards": {
       "localizations": {
         "de": {
@@ -244,23 +223,53 @@
         }
       }
     },
-    "Change Days Off": {
-      "comment": "Undo menu item's action",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Freie Tage ändern"
-          }
-        }
-      }
-    },
     "Changes this Time Entry only.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Ändert nur diesen Zeiteintrag."
+          }
+        }
+      }
+    },
+    "Delete Days Off": {
+      "comment": "Undo menu item's action",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freie Tage löschen"
+          }
+        }
+      }
+    },
+    "Double-click to enter a Day Off": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doppelklick, um einen freien Tag einzutragen"
+          }
+        }
+      }
+    },
+    "Edit Days Off": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freie Tage bearbeiten"
+          }
+        }
+      }
+    },
+    "Enter Days Off, such as vacation, holidays and sick leave, in the Report.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freie Tage wie Urlaub, Feiertage und Krankheit trägst du im Bericht ein."
           }
         }
       }
@@ -432,16 +441,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Verwerfen"
-          }
-        }
-      }
-    },
-    "Edit": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bearbeiten"
           }
         }
       }
@@ -975,6 +974,26 @@
         }
       }
     },
+    "New Day Off": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neuer freier Tag"
+          }
+        }
+      }
+    },
+    "New Day Off…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neuer freier Tag …"
+          }
+        }
+      }
+    },
     "New Project": {
       "localizations": {
         "de": {
@@ -1307,27 +1326,6 @@
         }
       }
     },
-    "Remove": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Entfernen"
-          }
-        }
-      }
-    },
-    "Remove Days Off": {
-      "comment": "Undo menu item's action",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Freie Tage entfernen"
-          }
-        }
-      }
-    },
     "Repeat every": {
       "localizations": {
         "de": {
@@ -1524,6 +1522,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kurze Abwesenheit nach Bildschirmsperre oder Ruhezustand geht an die letzte Aktivität."
+          }
+        }
+      }
+    },
+    "Show Day": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tag anzeigen"
           }
         }
       }
@@ -1839,6 +1847,16 @@
         }
       }
     },
+    "The Target Hours of these Days are zero.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Sollstunden dieser Tage sind null."
+          }
+        }
+      }
+    },
     "There is already an identical Activity “%@”. Merging moves all Time Entries to it.": {
       "localizations": {
         "de": {
@@ -2035,16 +2053,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nur ein @Projekt angeben."
-          }
-        }
-      }
-    },
-    "Vacation, holidays and sick leave: the Target Hours of these Days are zero.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Urlaub, Feiertage und Krankheit: Die Sollstunden dieser Tage sind null."
           }
         }
       }

@@ -18,6 +18,21 @@ final class ReportEditing {
     var fillingGaps: GapFillRequest?
     /// The edited Project Summary waiting for the user to confirm that it is replaced.
     var regenerating: SummaryPlace?
+    /// The Days Off dialog, shown as a sheet.
+    var daysOffEdit: DaysOffEdit?
+    /// What a click in the calendar selected.
+    private(set) var selection: Selection?
+    /// Counts the clicks that select: each moves the keyboard focus to the calendar, for the Delete key.
+    private(set) var selectionClicks = 0
+
+    /// Where the selected Days were first clicked; Shift-click and dragging extend from there.
+    @ObservationIgnored private var firstSelectedDay: Date?
+
+    enum Selection: Equatable {
+        /// Consecutive Days, by their starts.
+        case days(ClosedRange<Date>)
+        case daysOff(DaysOffPeriod.ID)
+    }
 
     /// Where a Project Summary belongs.
     struct SummaryPlace {
@@ -55,6 +70,82 @@ final class ReportEditing {
         edit(entry, undoName: String(localized: "Delete Time Entry", comment: "Undo menu item's action")) { book, entry in
             try book.delete(entry)
         }
+    }
+
+    // MARK: Days Off
+
+    func select(_ selection: Selection) {
+        self.selection = selection
+        selectionClicks += 1
+    }
+
+    func deselect() { selection = nil }
+
+    func isSelected(_ day: Date) -> Bool { selectedDays?.contains(day) ?? false }
+
+    private var selectedDays: ClosedRange<Date>? {
+        if case let .days(days) = selection { days } else { nil }
+    }
+
+    /// Selects this Day; with the Shift key also the Days between it and the one selected before.
+    func clickDay(_ day: Date) {
+        let extends = selectedDays != nil && NSApp.currentEvent?.modifierFlags.contains(.shift) == true
+        selectDays(from: extends ? firstSelectedDay ?? day : day, to: day)
+    }
+
+    func selectDays(from first: Date, to last: Date) {
+        firstSelectedDay = first
+        let days = Selection.days(min(first, last)...max(first, last))
+        if selection != days { select(days) }
+    }
+
+    /// For all selected Days when `day` is one of them.
+    func newDayOff(on day: Date) {
+        guard store.requestEdit() else { return }
+        let days = selectedDays.flatMap { $0.contains(day) ? $0 : nil } ?? day...day
+        daysOffEdit = DaysOffEdit(periodID: nil, first: days.lowerBound, last: days.upperBound)
+    }
+
+    /// What the Return key does; `false` without selected Days.
+    func newDayOffOnSelection() -> Bool {
+        guard let selectedDays else { return false }
+        newDayOff(on: selectedDays.lowerBound)
+        return true
+    }
+
+    func editDaysOff(_ period: DaysOffPeriod) {
+        guard store.requestEdit() else { return }
+        daysOffEdit = DaysOffEdit(periodID: period.id, first: period.first, last: period.last)
+    }
+
+    func save(_ edit: DaysOffEdit, first: Date, last: Date) {
+        guard store.requestEdit() else { return }
+        let calendar = store.data.calendar
+        if let id = edit.periodID {
+            store.editWorkingHours(undoName: String(localized: "Edit Days Off")) {
+                try $0.changeDaysOff(id, from: first, to: last, calendar: calendar)
+            }
+        } else {
+            store.editWorkingHours(undoName: String(localized: "New Day Off")) {
+                try $0.addDaysOff(from: first, to: last, calendar: calendar)
+            }
+        }
+        daysOffEdit = nil
+    }
+
+    /// Without confirmation: ⌘Z takes it back.
+    func deleteDaysOff(_ id: DaysOffPeriod.ID) {
+        guard store.requestEdit() else { return }
+        store.editWorkingHours(undoName: String(localized: "Delete Days Off", comment: "Undo menu item's action")) {
+            try $0.removeDaysOff(id)
+        }
+        if selection == .daysOff(id) { deselect() }
+    }
+
+    /// What the Delete key does; `nil` without a selected period.
+    var deleteSelection: (() -> Void)? {
+        guard case let .daysOff(id) = selection else { return nil }
+        return { self.deleteDaysOff(id) }
     }
 
     func previewGaps(days: [Date]) {
