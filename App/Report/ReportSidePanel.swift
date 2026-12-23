@@ -12,7 +12,7 @@ struct ReportSidePanel: View {
     let periodDays: [DayGroup]
     @Environment(ReportEditing.self) private var editing
     /// Why the last "Copy" copied nothing.
-    @State private var exportError: ExportTemplateError?
+    @State private var exportNotice: String?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -54,23 +54,29 @@ struct ReportSidePanel: View {
             }
             .controlSize(.small)
             SummarizerStatus(summarizer: editing.store.summarizer)
-            if let exportError {
-                NoticeLabel(text: String(localized: "Nothing was copied. Export Template, \(exportError.message)",
-                                         comment: "Notice after Copy; the error starts with its line, as in “line 3: …”"))
-                    .fixedSize(horizontal: false, vertical: true)
+            if let exportNotice {
+                NoticeLabel(text: exportNotice).fixedSize(horizontal: false, vertical: true)
             }
         }
         .padding(12)
-        .onChange(of: editing.store.exportTemplate) { exportError = nil }
+        .onChange(of: editing.store.exportTemplate) { exportNotice = nil }
+        .onChange(of: days.map(\.day)) { exportNotice = nil }
     }
 
-    /// Puts the Days shown on the clipboard as Markdown.
+    /// Puts the Days shown on the clipboard as Markdown; without any text, the clipboard keeps its content.
     private func copy() {
         do throws(ExportTemplateError) {
-            Clipboard.copy(try model.markdown(days: days.map(\.day), period: period))
-            exportError = nil
+            let text = try model.markdown(days: days.map(\.day), period: period)
+            guard !text.isEmpty else {
+                exportNotice = String(localized: "Nothing was copied: the Export Template produces no text for this period.",
+                                      comment: "Notice after Copy")
+                return
+            }
+            Clipboard.copy(text)
+            exportNotice = nil
         } catch {
-            exportError = error
+            exportNotice = String(localized: "Nothing was copied. Export Template, \(error.message)",
+                                  comment: "Notice after Copy; the error starts with its line, as in “line 3: …”")
         }
     }
 }

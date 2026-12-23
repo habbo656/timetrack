@@ -1,11 +1,5 @@
 import Foundation
 
-/// The kind of period a Report shows.
-public enum ReportPeriod: String, CaseIterable, Identifiable, Sendable {
-    case day, week, month
-    public var id: Self { self }
-}
-
 /// Durations as hours and minutes.
 public enum DurationFormat {
     /// "7:45"; with `signed`, "+0:15" / "−1:30".

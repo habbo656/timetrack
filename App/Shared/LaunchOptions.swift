@@ -62,7 +62,7 @@ enum LaunchOptions {
         usesIsolatedStore ? value(after: "--summarize").flatMap(SimulatedGenerator.State.init(rawValue:)) : nil
     }
 
-    /// `--export-template "<text>"` replaces the Export Template, for the `settings` snapshot. Only in isolated runs.
+    /// `--export-template "<text>"` replaces the Export Template. Only in isolated runs.
     static var exportTemplate: String? { usesIsolatedStore ? value(after: "--export-template") : nil }
 
     /// `--input-text "Fix @ac"` pre-fills the input line (`input-line` snapshot), the new Activity

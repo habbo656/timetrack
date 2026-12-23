@@ -908,6 +908,17 @@
         }
       }
     },
+    "Nothing was copied: the Export Template produces no text for this period.": {
+      "comment": "Notice after Copy",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es wurde nichts kopiert: Die Exportvorlage ergibt für diesen Zeitraum keinen Text."
+          }
+        }
+      }
+    },
     "One bullet point per line": {
       "localizations": {
         "de": {

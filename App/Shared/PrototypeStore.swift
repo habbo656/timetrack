@@ -123,7 +123,8 @@ final class PrototypeStore {
         summarizer = Summarizer(book: projectBook, generator: summaryGenerator)
         summaryLanguage = projectBook.summaryLanguage
         summaryPrompt = projectBook.summaryPrompt
-        exportTemplate = LaunchOptions.exportTemplate ?? projectBook.exportTemplate
+        if let template = LaunchOptions.exportTemplate { try? projectBook.setExportTemplate(template) }
+        exportTemplate = projectBook.exportTemplate
         var data = data
         data.projects = Self.projects(in: projectBook)
         data.activities = []

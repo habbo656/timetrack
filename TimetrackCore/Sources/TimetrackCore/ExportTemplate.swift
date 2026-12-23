@@ -77,7 +77,7 @@ struct ExportTemplate {
         /// The sections open at this point, the template itself first.
         var open = [Section(variables: variables)]
 
-        let lines = template.components(separatedBy: .newlines)
+        let lines = template.replacing("\r\n", with: "\n").components(separatedBy: .newlines)
         for (index, text) in lines.enumerated() {
             let line = index + 1
             func variable(_ name: String) throws(ExportTemplateError) -> Variable {

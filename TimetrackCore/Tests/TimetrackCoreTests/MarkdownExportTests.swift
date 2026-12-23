@@ -190,6 +190,40 @@ struct MarkdownExportTests {
         #expect(try render("{{#days}}\n{{#activities}}| {{activity}} |{{/activities}}\n{{/days}}") == "| Fix a\\|b |")
     }
 
+    @Test func windowsLineEndsAreSingleLineBreaks() throws {
+        try track("Read mail", from: at(9), to: at(10))
+        #expect(try render("{{#days}}\r\na\r\nb\r\n{{/days}}") == "a\nb")
+        #expect(ProjectBook.exportTemplateError("a\r\nb\r\n{{dat}}")?.line == 3)
+    }
+
+    @Test func everyVariableHasAValue() throws {
+        try track("Fix login @Acme", from: at(9), to: at(10))
+        try write("Shipped it", acme)
+        #expect(try render("""
+            {{#days}}
+            {{date}} {{tracked}} {{target}} {{difference}}{{^isDayOff}}{{^isDay}}{{^isMonth}}{{#isWeek}} week{{/isWeek}}{{/isMonth}}{{/isDay}}{{/isDayOff}}
+            {{#projects}}
+            {{project}} {{projectDescription}} {{duration}}{{#summary}} {{bullet}}{{/summary}}
+            {{#activities}}
+            {{project}} {{projectDescription}} {{activity}} {{duration}}
+            {{/activities}}
+            {{/projects}}
+            {{#activities}}
+            {{project}} {{projectDescription}} {{activity}} {{duration}}
+            {{/activities}}
+            {{#timeEntries}}
+            {{start}} {{end}} {{project}} {{projectDescription}} {{activity}} {{duration}}
+            {{/timeEntries}}
+            {{/days}}
+            """) == """
+            Monday, 14 December 2026 1:00 8:00 −7:00 week
+            Acme Acme Portal 1:00 Shipped it
+            Acme Acme Portal Fix login 1:00
+            Acme Acme Portal Fix login 1:00
+            09:00 10:00 Acme Acme Portal Fix login 1:00
+            """)
+    }
+
     @Test func textThatLooksLikeATagIsInsertedAsItIs() throws {
         try track("Fix {{date}}", from: at(9), to: at(10))
         #expect(try render("{{#days}}{{#activities}}{{activity}}{{/activities}}{{/days}}") == "Fix {{date}}")
