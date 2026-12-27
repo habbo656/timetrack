@@ -12,7 +12,8 @@ final class AwayTimeModel {
     }
 
     @ObservationIgnored private let store: PrototypeStore
-    let awayTime: AwayTime
+    /// Grows when the user leaves again before answering.
+    var awayTime: AwayTime
     private let resolve: (AwayTimeAssignment, _ thenTracking: Bool) -> Void
 
     var choice: Choice
