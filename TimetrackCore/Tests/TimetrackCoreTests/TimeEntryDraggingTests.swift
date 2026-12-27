@@ -177,6 +177,47 @@ struct TimeEntryDraggingTests {
         #expect(newInterval(from: at(15), to: at(12)) == nil)
     }
 
+    // MARK: Plausible dates (ticket #101)
+
+    @Test func anEdgeStopsAt24Hours() throws {
+        let night = try book.createTimeEntry("Night shift", project: nil, start: at(-30), end: at(-20))
+        #expect(book.draggedTime(of: .start, of: night, to: at(-50)) == at(-44))
+        #expect(book.draggedTime(of: .end, of: night, to: at(5)) == at(-6))
+        // One that is longer already gets only shorter.
+        clock.now = at(-120)
+        try book.submitInputLine("Forgotten")
+        clock.now = at(-80)
+        try book.stopTracking()
+        clock.now = at(14, 10)
+        let long = try entry("Forgotten")
+        #expect(book.draggedTime(of: .start, of: long, to: at(-125)) == at(-120))
+        #expect(book.draggedTime(of: .end, of: long, to: at(-75)) == at(-80))
+        #expect(book.draggedTime(of: .end, of: long, to: at(-90)) == at(-90))
+    }
+
+    @Test func nothingIsDraggedBeforeTheEarliestSelectableDay() throws {
+        let earliest = calendar.earliestSelectableDay, hour: TimeInterval = 3600
+        let first = try book.createTimeEntry("First", project: nil, start: earliest.addingTimeInterval(hour),
+                                             end: earliest.addingTimeInterval(2 * hour), calendar: calendar)
+        #expect(book.draggedTime(of: .start, of: first, to: earliest.addingTimeInterval(-hour), calendar: calendar) == earliest)
+        let place = DateInterval(start: first.start, duration: hour), dayBefore = earliest.addingTimeInterval(-12 * hour)
+        #expect(book.movedInterval(of: first, toStart: dayBefore, on: dayBefore, last: place, calendar: calendar) == place)
+        #expect(newInterval(from: dayBefore, to: dayBefore.addingTimeInterval(hour)) == nil)
+    }
+
+    /// In Berlin, 25 October 2026 has 25 hours.
+    @Test func aNewTimeEntryLastsAtMost24HoursOnTheDayTheClocksGoBack() throws {
+        var berlin = Calendar(identifier: .gregorian)
+        berlin.timeZone = try #require(TimeZone(identifier: "Europe/Berlin"))
+        let day = try #require(berlin.date(from: DateComponents(year: 2026, month: 10, day: 25))), end = berlin.nextDay(after: day)
+        #expect(end.timeIntervalSince(day) == 25 * 3600)
+        let down = try #require(book.newInterval(from: day, to: end, calendar: berlin))
+        #expect(down == DateInterval(start: day, duration: 24 * 3600))
+        let up = try #require(book.newInterval(from: end.addingTimeInterval(-60), to: day, calendar: berlin))
+        #expect(up == DateInterval(start: end.addingTimeInterval(-24 * 3600), end: end))
+        try book.createTimeEntry("Long day", project: nil, start: down.start, end: down.end, calendar: berlin)
+    }
+
     // MARK: Storing
 
     @Test func droppingChangesOnlyTheTimes() throws {

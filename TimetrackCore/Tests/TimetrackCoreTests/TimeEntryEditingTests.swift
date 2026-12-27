@@ -88,6 +88,90 @@ struct TimeEntryEditingTests {
         #expect(history == Self.unchanged)
     }
 
+    // MARK: Plausible dates (ticket #101)
+
+    let calendar = TrackingTests.utc
+
+    /// Stores a Time Entry that no edit by hand could create, by tracking it.
+    func track(_ text: String, from start: Date, to end: Date) throws -> TimeEntry {
+        let now = clock.now
+        defer { clock.now = now }
+        clock.now = start
+        try book.submitInputLine(text)
+        clock.now = end
+        try book.stopTracking()
+        return try entry(at: start)
+    }
+
+    @Test func aStartBeforeTheEarliestSelectableDayIsRefused() throws {
+        let earliest = calendar.earliestSelectableDay, login = try entry(at: at(9))
+        let refusal = TimeEntryEditError.tooEarly(earliest: earliest)
+        let year26 = try #require(calendar.date(from: DateComponents(year: 26, month: 12, day: 14, hour: 9)))
+        for start in [earliest.addingTimeInterval(-60), year26] {
+            #expect(throws: refusal) {
+                try book.createTimeEntry("Call", project: nil, start: start, end: earliest.addingTimeInterval(3600), calendar: calendar)
+            }
+            #expect(throws: refusal) { try book.changeTimes(of: login, start: start, end: at(10), calendar: calendar) }
+            #expect(throws: refusal) {
+                try book.update(login, start: start, end: at(10), description: "Call", project: nil, calendar: calendar)
+            }
+        }
+        #expect(history == Self.unchanged)
+        let first = try book.createTimeEntry("Call", project: nil, start: earliest, end: earliest.addingTimeInterval(3600), calendar: calendar)
+        #expect(first.start == earliest)
+    }
+
+    @Test func aTimeEntryLastsAtMost24Hours() throws {
+        #expect(throws: TimeEntryEditError.tooLong) {
+            try book.createTimeEntry("Call", project: nil, start: at(-24, -1), end: at(0))
+        }
+        let day = try book.createTimeEntry("Call", project: nil, start: at(-24), end: at(0))
+        #expect(throws: TimeEntryEditError.tooLong) { try book.changeTimes(of: day, start: at(-24), end: at(0, 1)) }
+        #expect(throws: TimeEntryEditError.tooLong) { try book.changeTimes(of: day, start: at(-24, -1), end: at(0)) }
+        #expect(day.start == at(-24) && day.end == at(0))
+    }
+
+    @Test func theRunningTimeEntryStartsAtMost24HoursAgo() throws {
+        for start in [at(9), at(10)] { try book.delete(try entry(at: start)) }
+        let running = try #require(book.runningTimeEntry)
+        #expect(throws: TimeEntryEditError.tooLong) { try book.changeTimes(of: running, start: at(-12, -1), end: nil) }
+        try book.changeTimes(of: running, start: at(-12), end: nil)
+        // Left running, it gets longer; its start can only come closer.
+        clock.now = at(20)
+        #expect(throws: TimeEntryEditError.tooLong) { try book.changeTimes(of: running, start: at(-12, -1), end: nil) }
+        try book.changeTimes(of: running, start: at(-10), end: nil)
+        try book.stopTracking()
+        #expect(running.start == at(-10) && running.end == at(20))
+    }
+
+    @Test func aTimeEntryThatIsTooLongAlreadyCanBeCorrected() throws {
+        try book.delete(try #require(book.runningTimeEntry))
+        let long = try track("Forgotten", from: at(-80), to: at(-30))
+        try book.update(long, start: at(-80), end: at(-30), description: "Call", project: nil)
+        #expect(long.activity?.descriptionText == "Call")
+        try book.changeTimes(of: long, start: at(-80), end: at(-40))
+        #expect(throws: TimeEntryEditError.tooLong) { try book.changeTimes(of: long, start: at(-80), end: at(-39)) }
+        #expect(throws: TimeEntryEditError.tooLong) { try book.changeTimes(of: long, start: at(-81), end: at(-40)) }
+        #expect(long.start == at(-80) && long.end == at(-40))
+        // Splitting and merging again joins only what was there.
+        let second = try book.split(long, at: at(-60))
+        try book.merge(long, with: second)
+        #expect(long.end == at(-40))
+        try book.delete(long)
+        #expect(history == ["9:00–10:00 Fix login", "10:00–10:30 Read mail"])
+    }
+
+    @Test func aTimeEntryStoredTooEarlyCanBeCorrected() throws {
+        try book.delete(try #require(book.runningTimeEntry))
+        let start = calendar.earliestSelectableDay.addingTimeInterval(-7200), end = start.addingTimeInterval(3600)
+        let early = try track("Clock was wrong", from: start, to: end)
+        try book.update(early, start: start, end: end, description: "Call", project: nil, calendar: calendar)
+        try book.changeTimes(of: early, start: start.addingTimeInterval(600), end: end, calendar: calendar)
+        #expect(throws: TimeEntryEditError.self) { try book.changeTimes(of: early, start: start, end: end, calendar: calendar) }
+        try book.changeTimes(of: early, start: at(7), end: at(8), calendar: calendar)
+        #expect(history.first == "7:00–8:00 Call")
+    }
+
     // MARK: The running Time Entry
 
     @Test func theStartOfTheRunningTimeEntryCanBeChanged() throws {

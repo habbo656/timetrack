@@ -6,25 +6,28 @@ public enum TimeEntryEdge: Sendable {
 }
 
 /// Where drag & drop in the Timeline puts Time Entries (ticket #2). Dragged times snap to the quarter hour, to the
-/// neighbouring Time Entries and to the current time; the results never overlap another Time Entry nor reach into the
-/// future. Nothing is changed here.
+/// neighbouring Time Entries and to the current time; the results never overlap another Time Entry, reach into the
+/// future, start too early or get too long (`maximumDuration`). Nothing is changed here.
 extension ProjectBook {
     /// A Time Entry does not get shorter by dragging, nor is a new one created shorter where there is room.
     private static let shortestDrag: TimeInterval = 15 * 60
 
-    /// The time an edge gets when it is dragged to `moment`, at most up to the neighbour or the current time.
+    /// The time an edge gets when it is dragged to `moment`, at most up to the neighbour, the current time or the longest duration.
     /// The running Time Entry has only a start to drag.
-    public func draggedTime(of edge: TimeEntryEdge, of entry: TimeEntry, to moment: Date) -> Date {
+    public func draggedTime(of edge: TimeEntryEdge, of entry: TimeEntry, to moment: Date,
+                            calendar: Calendar = Calendar(identifier: .gregorian)) -> Date {
         let now = currentMinute, end = entry.end ?? max(now, entry.start)
+        let longest = longestDuration(for: entry)
         let shortest = min(Self.shortestDrag, end.timeIntervalSince(entry.start))
         switch edge {
         case .start:
             let previousEnd = lastEnd(upTo: entry.start, without: entry) ?? .distantPast
-            return Self.snap(moment, within: previousEnd...end.addingTimeInterval(-shortest), to: [previousEnd, entry.start])
+            let earliest = max(previousEnd, earliestStart(for: entry, calendar: calendar), end.addingTimeInterval(-longest))
+            return Self.snap(moment, within: earliest...end.addingTimeInterval(-shortest), to: [earliest, entry.start])
         case .end:
             let nextStart = firstStart(from: end, without: entry) ?? .distantFuture
             // The end may lie after the current time when the clock went back.
-            let latest = max(min(nextStart, now), end)
+            let latest = max(min(nextStart, now, entry.start.addingTimeInterval(longest)), end)
             return Self.snap(moment, within: entry.start.addingTimeInterval(shortest)...latest, to: [latest, end])
         }
     }
@@ -53,8 +56,12 @@ extension ProjectBook {
     /// around `anchor` on its Day. `nil` where time is already tracked and in the future.
     public func newInterval(from anchor: Date, to moment: Date, calendar: Calendar) -> DateInterval? {
         guard let space = freeSpace(at: anchor, calendar: calendar) else { return nil }
-        let times = [anchor, moment].map { Self.snap($0, within: space.start...space.end, to: [space.start, space.end]) }
-        var start = times.min()!, end = times.max()!
+        let first = Self.snap(anchor, within: space.start...space.end, to: [space.start, space.end])
+        // The Day on which the clocks go back is longer than a Time Entry may be.
+        let earliest = max(space.start, first.addingTimeInterval(-Self.maximumDuration))
+        let latest = min(space.end, first.addingTimeInterval(Self.maximumDuration))
+        let second = Self.snap(moment, within: earliest...latest, to: [earliest, latest])
+        var start = min(first, second), end = max(first, second)
         if end.timeIntervalSince(start) < Self.shortestDrag {
             // Grows in the direction of the drag, and the other way where there is no room.
             if moment >= anchor {
@@ -70,10 +77,13 @@ extension ProjectBook {
 
     // MARK: Internals
 
-    /// The untracked time around `moment` on its Day, up to the neighbouring Time Entries and the current time.
+    /// The untracked time around `moment` on its Day, up to the neighbouring Time Entries and the current time;
+    /// `nil` also on a Day that is too early.
     private func freeSpace(at moment: Date, without entry: TimeEntry? = nil, calendar: Calendar) -> DateInterval? {
-        let day = calendar.startOfDay(for: moment)
-        return freeSpace(at: moment, without: entry)?.intersection(with: DateInterval(start: day, end: calendar.nextDay(after: day)))
+        let day = calendar.startOfDay(for: moment), dayEnd = calendar.nextDay(after: day)
+        let start = max(day, earliestStart(for: entry, calendar: calendar))
+        guard start < dayEnd else { return nil }
+        return freeSpace(at: moment, without: entry)?.intersection(with: DateInterval(start: start, end: dayEnd))
     }
 
     /// The nearest quarter hour or one of `moments` within `range`, which contains at least one of them.

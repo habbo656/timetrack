@@ -140,7 +140,7 @@ struct ReportEditorView: View {
     }
 
     private func timePicker(_ selection: Binding<Date>) -> some View {
-        DatePicker(selection: selection, displayedComponents: [.date, .hourAndMinute]) { EmptyView() }
+        DatePicker(selection: selection, in: model.earliestDate..., displayedComponents: [.date, .hourAndMinute]) { EmptyView() }
             .labelsHidden()
     }
 }

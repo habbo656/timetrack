@@ -74,8 +74,9 @@ final class ReportEditing {
     /// Stores the times a drag in the Timeline ended with. The running Time Entry gets only a new start.
     func changeTimes(of entry: MockTimeEntry, to interval: DateInterval) {
         guard interval.start != entry.start || (!entry.isRunning && interval.end != entry.end) else { return }
+        let calendar = store.data.calendar
         edit(entry.id, undoName: String(localized: "Edit Time Entry")) { book, stored in
-            try book.changeTimes(of: stored, start: interval.start, end: entry.isRunning ? nil : interval.end)
+            try book.changeTimes(of: stored, start: interval.start, end: entry.isRunning ? nil : interval.end, calendar: calendar)
         }
     }
 
@@ -162,19 +163,25 @@ final class ReportEditing {
         daysOffEdit = DaysOffEdit(periodID: period.id, first: period.first, last: period.last)
     }
 
-    func save(_ edit: DaysOffEdit, first: Date, last: Date) {
-        guard store.requestEdit() else { return }
+    /// Closes the dialog when it was saved; returns the notice why the Days Off were refused.
+    func save(_ edit: DaysOffEdit, first: Date, last: Date) -> String? {
+        guard store.requestEdit() else { return nil }
         let calendar = store.data.calendar
-        let isSaved = if let id = edit.periodID {
-            store.editWorkingHours(undoName: String(localized: "Edit Days Off")) {
-                try $0.changeDaysOff(id, from: first, to: last, calendar: calendar)
-            }
-        } else {
-            store.editWorkingHours(undoName: String(localized: "New Day Off")) {
-                try $0.addDaysOff(from: first, to: last, calendar: calendar)
+        var refusal: String?
+        let undoName = edit.periodID == nil ? String(localized: "New Day Off") : String(localized: "Edit Days Off")
+        let isSaved = store.editWorkingHours(undoName: undoName) { book in
+            do {
+                if let id = edit.periodID {
+                    try book.changeDaysOff(id, from: first, to: last, calendar: calendar)
+                } else {
+                    try book.addDaysOff(from: first, to: last, calendar: calendar)
+                }
+            } catch let DaysOffError.tooEarly(earliest) {
+                refusal = Format.tooEarlyNotice(earliest: earliest)
             }
         }
-        if isSaved { daysOffEdit = nil }
+        if isSaved, refusal == nil { daysOffEdit = nil }
+        return refusal
     }
 
     /// Without confirmation: ⌘Z takes it back.
@@ -317,6 +324,16 @@ final class ReportEditorModel: Identifiable {
         }
     }
 
+    /// Where the date pickers begin: earlier only when the editor was opened there, so that they show the actual date.
+    var earliestDate: Date {
+        let earliest = store.data.calendar.earliestSelectableDay
+        return switch kind {
+        case let .edit(entry), let .split(entry): min(earliest, entry.start)
+        case let .create(interval): min(earliest, interval.start)
+        case .changeActivity: earliest
+        }
+    }
+
     var isSplit: Bool {
         if case .split = kind { true } else { false }
     }
@@ -411,6 +428,7 @@ final class ReportEditorModel: Identifiable {
             try book.split(entry, at: splitTime)
             return
         }
+        let calendar = store.data.calendar
         // Fails when the typed Project was renamed or archived since the editor allowed applying.
         let input = try input.get()
         switch kind {
@@ -418,9 +436,10 @@ final class ReportEditorModel: Identifiable {
         case let .edit(entry):
             guard let entry = book.timeEntry(entry.id) else { throw MissingError.timeEntry }
             // Opened on a running Time Entry, the editor never sets its end, even if tracking stopped meanwhile.
-            try book.update(entry, start: start, end: isRunning ? nil : end, description: input.description, project: input.project)
+            try book.update(entry, start: start, end: isRunning ? nil : end, description: input.description, project: input.project,
+                            calendar: calendar)
         case .create:
-            try book.createTimeEntry(input.description, project: input.project, start: start, end: end)
+            try book.createTimeEntry(input.description, project: input.project, start: start, end: end, calendar: calendar)
         case let .changeActivity(activity):
             guard let activity = book.activity(activity.id) else { throw MissingError.activity }
             try book.update(activity, description: input.description, project: input.project, merging: merging)
@@ -454,6 +473,10 @@ private extension TimeEntryEditError {
             return String(localized: "The end must be after the start.", comment: "Notice for a Time Entry")
         case .inFuture:
             return String(localized: "Time Entries cannot be in the future.", comment: "Notice for a Time Entry")
+        case let .tooEarly(earliest):
+            return Format.tooEarlyNotice(earliest: earliest)
+        case .tooLong:
+            return String(localized: "A Time Entry cannot be longer than 24 hours.", comment: "Notice for a Time Entry")
         case .endOfRunning:
             return String(localized: "The end of a running Time Entry cannot be changed.", comment: "Notice for a Time Entry")
         case .splitOutside:
