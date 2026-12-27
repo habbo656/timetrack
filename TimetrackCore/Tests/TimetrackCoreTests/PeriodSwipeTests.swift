@@ -59,6 +59,7 @@ struct PeriodSwipeTests {
     @Test func aVerticalWheelDoesNothing() {
         var swipe = PeriodSwipe()
         #expect(wheelSteps([(10, 0, -3), (11, 0, 3)], in: &swipe) == [])
+        #expect(wheelSteps([(20, 0, -3), (20.1, -1, 0), (20.2, 0, -3)], in: &swipe) == [], "The wheel tilts while scrolling")
     }
 
     @Test func anIgnoredSwipeHasNoEffectToItsEnd() {
