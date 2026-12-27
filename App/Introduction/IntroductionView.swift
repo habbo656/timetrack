@@ -180,7 +180,7 @@ private struct ProjectsStep: View {
 
 private struct StartStep: View {
     let model: IntroductionModel
-    @State private var shortcut = KeyboardShortcuts.getShortcut(for: .openInputLine)
+    private let shortcuts = GlobalShortcuts.shared
 
     var body: some View {
         VStack(spacing: 20) {
@@ -198,7 +198,7 @@ private struct StartStep: View {
         VStack(spacing: 18) {
             VStack(alignment: .leading, spacing: 16) {
                 step(1) {
-                    if let shortcut {
+                    if let shortcut = shortcuts.shortcut(for: .openInputLine) {
                         Text("Press")
                         KeyCaps(text: shortcut.description)
                         Text("or").foregroundStyle(.secondary)
@@ -221,9 +221,14 @@ private struct StartStep: View {
             Text("To stop, type “stop” in the Input Line. To switch, start the next Activity.")
                 .foregroundStyle(.secondary)
             Divider().frame(width: 360)
-            HStack {
-                Text("Prefer another shortcut?").foregroundStyle(.secondary)
-                KeyboardShortcuts.Recorder(for: .openInputLine) { shortcut = $0 }
+            VStack(spacing: 10) {
+                if let notice = shortcuts.notice(for: .openInputLine) {
+                    NoticeLabel(text: notice).fixedSize(horizontal: false, vertical: true)
+                }
+                HStack {
+                    Text("Prefer another shortcut?").foregroundStyle(.secondary)
+                    ShortcutRecorder(name: .openInputLine)
+                }
             }
         }
     }

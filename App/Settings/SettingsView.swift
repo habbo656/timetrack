@@ -51,8 +51,8 @@ struct SettingsView: View {
     private var general: some View {
         Form {
             Section("Keyboard Shortcuts") {
-                LabeledContent("Open Input Line") { KeyboardShortcuts.Recorder(for: .openInputLine) }
-                LabeledContent("Stop Tracking") { KeyboardShortcuts.Recorder(for: .stopTracking) }
+                shortcut("Open Input Line", .openInputLine)
+                shortcut("Stop Tracking", .stopTracking)
             }
             Section {
                 Picker("Menu Bar Shows", selection: $store.settings.menuBarDisplay) {
@@ -71,6 +71,14 @@ struct SettingsView: View {
                 LabeledContent("Introduction") { Button("Show Again", action: showIntroduction) }
                 LabeledContent("Version") { Text(verbatim: Self.version).textSelection(.enabled) }
             }
+        }
+    }
+
+    @ViewBuilder
+    private func shortcut(_ title: LocalizedStringKey, _ name: KeyboardShortcuts.Name) -> some View {
+        LabeledContent(title) { ShortcutRecorder(name: name) }
+        if let notice = GlobalShortcuts.shared.notice(for: name) {
+            NoticeLabel(text: notice)
         }
     }
 

@@ -1252,6 +1252,28 @@
         }
       }
     },
+    "macOS also uses %@ itself, so it may not reach Timetrack. Record another shortcut, or turn off the one of macOS in System Settings under Keyboard › Keyboard Shortcuts.": {
+      "comment": "Notice below a shortcut recorder",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS verwendet %@ auch selbst, deshalb kommt der Kurzbefehl womöglich nicht bei Timetrack an. Nimm einen anderen auf oder schalte den von macOS in den Systemeinstellungen unter „Tastatur“ › „Tastaturkurzbefehle“ aus."
+          }
+        }
+      }
+    },
+    "macOS also uses %@ to switch the input source, so it may not reach Timetrack. Record another shortcut, or turn off the one of macOS in System Settings under Keyboard › Keyboard Shortcuts › Input Sources.": {
+      "comment": "Notice below a shortcut recorder",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS wechselt mit %@ auch die Eingabequelle, deshalb kommt der Kurzbefehl womöglich nicht bei Timetrack an. Nimm einen anderen auf oder schalte den von macOS in den Systemeinstellungen unter „Tastatur“ › „Tastaturkurzbefehle“ › „Eingabequellen“ aus."
+          }
+        }
+      }
+    },
     "Manage Projects…": {
       "localizations": {
         "de": {
