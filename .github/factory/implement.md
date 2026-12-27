@@ -16,7 +16,7 @@ To stop, return `status: needs-info` and put your questions in `questions`, usin
 ## 2. Build it
 
 - Call the Skill tool with `tdd` for domain behaviour, `diagnosing-bugs` for a bug ticket, `codebase-design` when an interface is unclear and `domain-modeling` when a glossary term or ADR changes.
-- Build, test and snapshot commands are in `AGENTS.md`. Keep its knowledge base current in the same change.
+- Build, test and snapshot commands are in `AGENTS.md`, details in the files of `docs/agents/` it names. Keep the knowledge base current in the same change; what would have to change in `docs/agents/` goes into the pull request body instead.
 - Commit each finished slice and push it with `git push origin <branch>`, so a timeout loses nothing.
 - Leave `.github/` and `docs/agents/` alone; the review rejects changes there.
 - Skip the skill's `code-review` step. A separate job reviews with fresh context.

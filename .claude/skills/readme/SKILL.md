@@ -3,7 +3,7 @@ name: readme
 description: Recreate or update README.md and its screenshots from the current code. Use when the user asks for it, or when a change alters a core feature, a permission, a system requirement, the installation, or the look of the Report's Week or the Input Line.
 ---
 
-The README is for a **potential user** deciding whether to install Timetrack: what it does, for whom, how to get it running, what it asks macOS for. Developer material stays in `AGENTS.md`.
+The README is for a **potential user** deciding whether to install Timetrack: what it does, for whom, how to get it running, what it asks macOS for. Developer material stays in `AGENTS.md` and `docs/agents/`.
 
 ## Steps
 

@@ -1,7 +1,7 @@
 import AppKit
 
-/// Shows the app's titled windows (Report, Projects, Settings) in front of all apps. While one of them is open or
-/// minimized, Timetrack is a regular app, so that Stage Manager, the Dock and ⌘-Tab list it; with the last one
+/// Shows the app's titled windows (Report, Projects, Settings, introduction) in front of all apps. While one of them is
+/// open or minimized, Timetrack is a regular app, so that Stage Manager, the Dock and ⌘-Tab list it; with the last one
 /// closed it is a menu-bar-only app again (docs/adr/0003).
 @MainActor
 final class WindowPresenter {

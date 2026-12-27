@@ -2,7 +2,8 @@ import CoreData
 import Foundation
 import SwiftData
 
-// The versions of the store and the way from one to the next (docs/adr/0011). When a model changes: `AGENTS.md`.
+// The versions of the store and the way from one to the next (docs/adr/0011). When a model changes:
+// docs/agents/architecture.md, "Changing the schema".
 
 /// The store as v1 ships it, the same as v0.3.0 wrote. Its models are the ones the app uses.
 enum StoreSchemaV1: VersionedSchema {

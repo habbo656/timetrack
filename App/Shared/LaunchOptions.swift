@@ -2,7 +2,7 @@ import Foundation
 import TimetrackCore
 import TimetrackMockData
 
-/// Command-line options, used by the agent's UI feedback loop (see AGENTS.md, "See the UI").
+/// Command-line options, used by the agent's UI feedback loop (see docs/agents/snapshots.md).
 enum LaunchOptions {
     /// `--now 2026-12-16T15:00:00` pins the app clock for mock data and views; otherwise the real time.
     /// Cut to the minute, like every stored Time Entry (spec #5).

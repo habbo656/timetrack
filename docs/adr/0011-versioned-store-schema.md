@@ -12,4 +12,4 @@ Stores written by the released versions' own code are test fixtures (`TimetrackC
 
 ## Consequences
 
-Changing a model takes more steps than before (`AGENTS.md`). An older app version cannot open a migrated store; going back means putting the copy back.
+Changing a model takes more steps than before (`docs/agents/architecture.md`). An older app version cannot open a migrated store; going back means putting the copy back.
