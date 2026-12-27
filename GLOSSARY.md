@@ -96,8 +96,12 @@ A Day marked as vacation, holiday or sick leave; its Target Hours are zero. Days
 _Avoid_: Absence, leave
 
 **Overtime Balance**:
-The running sum of tracked time (rounded as in the Report) minus Target Hours over all Days from a start date up to and including today, which counts with its full Target Hours. Until the user chooses the start date, it is the Day of the first Time Entry.
+The Opening Balance plus the running sum of tracked time (rounded as in the Report) minus Target Hours over all Days from a start date up to and including today, which counts with its full Target Hours. Until the user sets the start date, it is the Day of the first Time Entry.
 _Avoid_: Flextime, Gleitzeit, Überstundenkonto
+
+**Opening Balance**:
+The value of the Overtime Balance at the start of its start date, on top of which that Day already counts; positive, negative or zero (the default), exact to the minute and never rounded. The user sets it together with the start date, replacing the earlier ones, e.g. to carry the balance over from another system.
+_Avoid_: Initial balance, carry-over, starting value
 
 ## German UI terms
 
@@ -117,6 +121,7 @@ The UI's German translation (String Catalog `App/Localizable.xcstrings`) uses th
 | Day / Week / Month | Tag / Woche / Monat (Week title: "KW 51 · …") |
 | Tracked / Target / Difference | Erfasst / Soll / Differenz |
 | Overtime Balance | Überstundensaldo |
+| Opening Balance | Anfangssaldo (in Settings: "Saldo zu Beginn des Tages") |
 | Day Off | Freier Tag |
 | Target Hours | Sollstunden ("valid from": gültig ab) |
 | Summary Prompt | Prompt für Zusammenfassungen |

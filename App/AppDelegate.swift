@@ -206,7 +206,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if name == "away-time" {
                 await DebugSnapshot.typeText(in: view?.window)
             }
-            // Settings' dialog for Target Hours is a sheet.
+            // Settings' dialogs for Target Hours and the Overtime Balance are sheets.
             let sheet = name == "settings" ? view?.window?.attachedSheet?.contentView?.superview : nil
             DebugSnapshot.capture(sheet ?? view, to: path)
         }

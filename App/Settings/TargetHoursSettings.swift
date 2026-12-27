@@ -129,7 +129,7 @@ private struct TargetHoursEditorView: View {
                 }
                 GridRow {
                     label("Valid from")
-                    DatePicker("Valid from", selection: $validFrom, in: store.data.calendar.selectableDays,
+                    DatePicker("Valid from", selection: $validFrom, in: store.data.calendar.earliestSelectableDay...,
                                displayedComponents: .date).labelsHidden()
                 }
             }
@@ -201,8 +201,6 @@ private struct TargetHoursEditorView: View {
 }
 
 private extension Format {
-    static func day(_ date: Date) -> String { period(first: date, last: date) }
-
     /// "30:00 · Mon, Tue, Thu".
     static func targetHours(_ period: TargetHoursPeriod) -> String {
         "\(duration(minutes: period.weekMinutes)) · \(weekdays(period.workingDays))"
@@ -224,22 +222,5 @@ private extension Format {
             return "\(weekday(first))–\(weekday(last))"
         }
         return sorted.map(weekday).joined(separator: ", ")
-    }
-
-    /// Far more than a week has, which the core refuses with its reason; more would overflow.
-    private static let maximalHours = 9999
-
-    /// "38:30", "38.5", "38,5" or "38" as minutes.
-    static func minutes(_ text: String) -> Int? {
-        let text = text.trimmingCharacters(in: .whitespaces)
-        let parts = text.split(separator: ":", omittingEmptySubsequences: false)
-        if parts.count == 2 {
-            guard parts.allSatisfy({ !$0.isEmpty && $0.allSatisfy(\.isNumber) }), parts[1].count == 2,
-                  let hours = Int(parts[0]), let minutes = Int(parts[1]), hours <= maximalHours, minutes < 60 else { return nil }
-            return hours * 60 + minutes
-        }
-        guard text.allSatisfy({ $0.isNumber || $0 == "." || $0 == "," }),
-              let hours = Double(text.replacingOccurrences(of: ",", with: ".")), hours <= Double(maximalHours) else { return nil }
-        return Int((hours * 60).rounded())
     }
 }

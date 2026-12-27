@@ -125,7 +125,7 @@ struct TargetHoursTests {
     }
 
     @Test func theBalanceUsesTheTargetHoursOfEachDay() throws {
-        try book.setOvertimeStartDate(at(day: 0), calendar: calendar)
+        try book.setOvertimeStart(at(day: 0), openingBalanceMinutes: 0, calendar: calendar)
         try set(hours: 20, from: 2)
         clock.now = at(day: 3, 9)
         // Monday and Tuesday 8:00, Wednesday and Thursday 4:00.

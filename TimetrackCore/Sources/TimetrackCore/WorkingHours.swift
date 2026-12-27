@@ -66,6 +66,25 @@ public enum TargetHoursError: Error, Equatable, Sendable {
     case moreThanADay
 }
 
+/// Where the Overtime Balance starts.
+public struct OvertimeStart: Equatable, Sendable {
+    /// The start of the first Day that counts.
+    public let date: Date
+    /// The balance at the start of that Day; exact to the minute, never rounded.
+    public let openingBalanceMinutes: Int
+
+    public init(date: Date, openingBalanceMinutes: Int) {
+        self.date = date
+        self.openingBalanceMinutes = openingBalanceMinutes
+    }
+}
+
+/// Why an `OvertimeStart` is refused.
+public enum OvertimeStartError: Error, Equatable, Sendable {
+    /// Not among `ProjectBook.selectableOvertimeStartDates`.
+    case outOfRange
+}
+
 /// Target Hours as stored, in force from their first Day until the next ones. A Day is kept as in `StoredDaysOff`.
 /// For all Days before the first of them, `StoredSettings.targetMinutes` is valid.
 @Model
@@ -104,6 +123,10 @@ struct TargetHours {
 }
 
 extension Calendar {
+    /// The first Day that can be chosen as a date from which something counts: it keeps a mistyped year from making the
+    /// Overtime Balance count centuries of Days.
+    public var earliestSelectableDay: Date { date(from: DateComponents(year: 2000))! }
+
     /// The start of the Day after the one starting at `day`; not always midnight, where the clocks skip it.
     public func nextDay(after day: Date) -> Date {
         startOfDay(for: date(byAdding: .day, value: 1, to: day)!)
@@ -256,23 +279,37 @@ extension ProjectBook {
 
     // MARK: Overtime Balance
 
-    /// The start of the first Day the Overtime Balance counts; until the user chooses one, the Day of the first
-    /// Time Entry (today without any).
-    public func overtimeStartDate(calendar: Calendar) -> Date {
-        if let day = storedSettings?.overtimeStartDay { return calendar.day(number: day) }
-        return calendar.startOfDay(for: timeEntries.first?.start ?? clock())
+    /// The start date with its Opening Balance; until the user sets them, the Day of the first Time Entry (today without
+    /// any) and 0.
+    public func overtimeStart(calendar: Calendar) -> OvertimeStart {
+        let settings = storedSettings
+        let date = settings?.overtimeStartDay.map(calendar.day(number:))
+            ?? calendar.startOfDay(for: timeEntries.first?.start ?? clock())
+        return OvertimeStart(date: date, openingBalanceMinutes: settings?.openingBalanceMinutes ?? 0)
     }
 
-    public func setOvertimeStartDate(_ moment: Date, calendar: Calendar) throws {
-        settingsForChange.overtimeStartDay = calendar.dayNumber(moment)
+    /// The Days that can be set as start date: up to today.
+    public func selectableOvertimeStartDates(calendar: Calendar) -> ClosedRange<Date> {
+        calendar.earliestSelectableDay...calendar.startOfDay(for: clock())
+    }
+
+    /// Replaces the start date and its Opening Balance.
+    public func setOvertimeStart(_ moment: Date, openingBalanceMinutes: Int, calendar: Calendar) throws {
+        guard selectableOvertimeStartDates(calendar: calendar).contains(calendar.startOfDay(for: moment)) else {
+            throw OvertimeStartError.outOfRange
+        }
+        let settings = settingsForChange
+        settings.overtimeStartDay = calendar.dayNumber(moment)
+        settings.openingBalanceMinutes = openingBalanceMinutes
         try save()
     }
 
-    /// The sum of tracked time (rounded per Project and Day, as in the Report) minus Target Hours over all Days from the
-    /// start date to the Day containing `moment`, which counts with its full Target Hours. The running Time Entry
-    /// counts up to `moment`.
+    /// The Opening Balance plus the sum of tracked time (rounded per Project and Day, as in the Report) minus Target Hours
+    /// over all Days from the start date to the Day containing `moment`, which counts with its full Target Hours. The
+    /// running Time Entry counts up to `moment`. 0 until a start date in the future.
     public func overtimeBalanceMinutes(calendar: Calendar, roundingGridMinutes: Int, asOf moment: Date) -> Int {
-        let start = overtimeStartDate(calendar: calendar)
+        let overtimeStart = overtimeStart(calendar: calendar)
+        let start = overtimeStart.date
         guard start <= moment else { return 0 }
         let end = calendar.nextDay(after: calendar.startOfDay(for: moment))
 
@@ -299,6 +336,6 @@ extension ProjectBook {
                 segmentStart = segment.end
             }
         }
-        return tracked.values.reduce(0) { $0 + Self.rounded($1, toGrid: roundingGridMinutes) } - target
+        return tracked.values.reduce(overtimeStart.openingBalanceMinutes) { $0 + Self.rounded($1, toGrid: roundingGridMinutes) } - target
     }
 }

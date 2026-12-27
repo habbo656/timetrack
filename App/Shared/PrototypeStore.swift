@@ -309,12 +309,16 @@ final class PrototypeStore {
         return projectBook.targetHoursReplaced(from: validFrom, calendar: data.calendar)
     }
 
-    var overtimeStartDate: Date {
+    var overtimeStart: OvertimeStart {
         _ = historyRevision
-        return projectBook.overtimeStartDate(calendar: data.calendar)
+        return projectBook.overtimeStart(calendar: data.calendar)
     }
 
-    /// Changes Target Hours, Days Off or the Overtime Balance's start date on the core. `undoName` as in `editHistory`:
+    var selectableOvertimeStartDates: ClosedRange<Date> {
+        projectBook.selectableOvertimeStartDates(calendar: data.calendar)
+    }
+
+    /// Changes Target Hours, Days Off or the Overtime Balance's start on the core. `undoName` as in `editHistory`:
     /// only edits of Days Off can be undone.
     func editWorkingHours(undoName: String? = nil, _ edit: (ProjectBook) throws -> Void) {
         do {

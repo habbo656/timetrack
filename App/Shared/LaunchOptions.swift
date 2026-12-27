@@ -53,6 +53,14 @@ enum LaunchOptions {
         usesIsolatedStore ? value(after: "--target-hours").flatMap(TargetHoursSnapshot.init(rawValue:)) : nil
     }
 
+    enum OvertimeBalanceSnapshot: String { case set, change }
+
+    /// `--overtime-balance set|change` sets the Overtime Balance to −3:15 a month ago when Settings opens; `change` also
+    /// opens the dialog, with `--input-text` as its balance. Only in isolated runs.
+    static var overtimeBalance: OvertimeBalanceSnapshot? {
+        usesIsolatedStore ? value(after: "--overtime-balance").flatMap(OvertimeBalanceSnapshot.init(rawValue:)) : nil
+    }
+
     /// `--away-choice last|new|existing|discard` pre-selects the Away Time option, for the `away-time` snapshot.
     static var awayChoice: AwayTimeModel.Choice? {
         value(after: "--away-choice").flatMap(AwayTimeModel.Choice.init(rawValue:))
@@ -77,7 +85,8 @@ enum LaunchOptions {
     static var exportTemplate: String? { usesIsolatedStore ? value(after: "--export-template") : nil }
 
     /// `--input-text "Fix @ac"` pre-fills the input line (`input-line` snapshot), the new Activity
-    /// field of the Away Time dialog (`away-time`) or the Report's editor (`report-editor`).
+    /// field of the Away Time dialog (`away-time`), the Report's editor (`report-editor`) or the balance in Settings
+    /// (`--overtime-balance change`).
     static var inputText: String {
         value(after: "--input-text") ?? ""
     }

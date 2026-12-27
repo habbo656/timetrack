@@ -49,6 +49,28 @@ enum Format {
         return first == last ? first.formatted(format) : "\(first.formatted(format)) – \(last.formatted(format))"
     }
 
+    static func day(_ date: Date) -> String { period(first: date, last: date) }
+
+    /// The most hours `minutes(_:signed:)` accepts: far more than anyone enters; much more would overflow.
+    static let maximalHours = 9999
+
+    /// "38:30", "38.5", "38,5" or "38" as minutes; with `signed`, also after a minus, typed ("-") or as in `duration` ("−").
+    static func minutes(_ text: String, signed: Bool = false) -> Int? {
+        let text = text.trimmingCharacters(in: .whitespaces)
+        if signed, let sign = text.first, "-−".contains(sign) {
+            return minutes(String(text.dropFirst())).map { -$0 }
+        }
+        let parts = text.split(separator: ":", omittingEmptySubsequences: false)
+        if parts.count == 2 {
+            guard parts.allSatisfy({ !$0.isEmpty && $0.allSatisfy(\.isNumber) }), parts[1].count == 2,
+                  let hours = Int(parts[0]), let minutes = Int(parts[1]), hours <= maximalHours, minutes < 60 else { return nil }
+            return hours * 60 + minutes
+        }
+        guard text.allSatisfy({ $0.isNumber || $0 == "." || $0 == "," }),
+              let hours = Double(text.replacingOccurrences(of: ",", with: ".")), hours <= Double(maximalHours) else { return nil }
+        return Int((hours * 60).rounded())
+    }
+
     static func time(_ date: Date) -> String {
         date.formatted(date: .omitted, time: .shortened)
     }

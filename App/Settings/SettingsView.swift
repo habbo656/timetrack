@@ -133,28 +133,16 @@ struct SettingsView: View {
     }
 }
 
-/// Target Hours and the Overtime Balance's start date.
+/// Target Hours and the Overtime Balance's start.
 private struct WorkingHoursSettings: View {
     let store: PrototypeStore
-
-    private var calendar: Calendar { store.data.calendar }
 
     var body: some View {
         Form {
             TargetHoursSection(store: store)
-            Section("Overtime Balance") {
-                let startDate = Binding(
-                    get: { store.overtimeStartDate },
-                    set: { date in store.editWorkingHours { try $0.setOvertimeStartDate(date, calendar: calendar) } })
-                DatePicker("Start date", selection: startDate, in: calendar.selectableDays, displayedComponents: .date)
-            }
+            OvertimeBalanceSection(store: store)
         }
     }
-}
-
-extension Calendar {
-    /// The Days offered in Settings: the lower bound keeps a mistyped year from making the balance count centuries of Days.
-    var selectableDays: PartialRangeFrom<Date> { date(from: DateComponents(year: 2000))!... }
 }
 
 /// A text of several lines that can be reset to its default.
