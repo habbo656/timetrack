@@ -57,6 +57,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private lazy var reminder = ReminderNotifier { [unowned self] in inputLine.show() }
     /// Records the heartbeat that the next launch ends a crashed run's Time Entry at. Not in isolated runs.
     private var heartbeatTimer: Timer?
+    /// Tells the widgets what to show. Not in isolated runs.
+    private lazy var widgets = WidgetUpdater { [unowned self] in
+        store.projectBook.widgetSnapshot(calendar: MockData.calendar, roundingGridMinutes: store.settings.roundingGridMinutes)
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Otherwise typing the `---` of a Markdown table into the Export Template turns it into a dash.
@@ -69,7 +73,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             openReport: { [unowned self] in reportWindow.show() },
             openProjects: { [unowned self] in projectsWindow.show() },
             openSettings: { [unowned self] in settingsWindow.show() }))
-        store.onChange = { [unowned self] in menuBar?.refresh() }
+        store.onChange = { [unowned self] in
+            menuBar?.refresh()
+            if heartbeatTimer != nil { widgets.update() }
+        }
         store.projectBook.onDiscard = { [unowned self] discarded in discardHint.show(discarded.hint) }
         store.requestEdit = { [unowned self] in
             awayMonitor.pollIdleTime()
@@ -84,8 +91,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // A Time Entry left running by a crash or shutdown ends at the last heartbeat; the dialog asks about the gap.
             handleSystemEvent { $0.appLaunched() }
             heartbeatTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
-                MainActor.assumeIsolated { self?.store.projectBook.recordHeartbeat() }
+                MainActor.assumeIsolated {
+                    self?.store.projectBook.recordHeartbeat()
+                    self?.widgets.update()
+                }
             }
+            widgets.update()
             awayMonitor.start()
             reminder.start()
             if store.projectBook.isReminderOn { reminder.requestAuthorization() }
@@ -109,7 +120,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         // A quit or shutdown while tracking is asked about at the next launch, from this moment on.
-        if heartbeatTimer != nil { store.projectBook.recordHeartbeat() }
+        if heartbeatTimer != nil {
+            store.projectBook.recordHeartbeat()
+            widgets.updateForQuitting()
+        }
+    }
+
+    /// A click on a widget.
+    func application(_ application: NSApplication, open urls: [URL]) {
+        switch urls.last.flatMap(WidgetLink.init(url:)) {
+        case .inputLine: inputLine.show()
+        case .today: reportWindow.showToday()
+        case nil: break
+        }
     }
 
     /// For the main menu, shown while a window is open.
@@ -195,6 +218,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case "menubar": menuBar?.statusItem.button
         case "menu-header": DebugSnapshot.host(MenuBarHeader(status: status))
         case "discard-hint": showDiscardHint()
+        case "widgets": DebugSnapshot.host(WidgetGallery())
         case "input-line": inputLine.show(text: LaunchOptions.inputText).contentView?.superview
         case "away-time":
             simulateAwayTime(choice: LaunchOptions.awayChoice ?? .lastActivity, newActivityText: LaunchOptions.inputText)?

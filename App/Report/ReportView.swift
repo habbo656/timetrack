@@ -11,12 +11,15 @@ struct ReportView: View {
     @State private var anchor: Date
     /// Counts the presses of "Today", which centre the Timeline even when today is already shown.
     @State private var centringRequests = 0
+    /// The last request for today (`PrototypeStore.todayRequests`) this view has followed.
+    @State private var handledTodayRequests: Int
     @FocusState private var isCalendarFocused: Bool
 
     init(store: PrototypeStore, openedAt: Date) {
         self.store = store
         self.openedAt = openedAt
         _editing = State(initialValue: ReportEditing(store: store))
+        _handledTodayRequests = State(initialValue: store.todayRequests)
         _anchor = State(initialValue: LaunchOptions.reportDate ?? openedAt)
         _period = State(initialValue: LaunchOptions.reportPeriod ?? .week)
     }
@@ -90,6 +93,16 @@ struct ReportView: View {
             Button("Cancel", role: .cancel) {}
         } message: { _ in
             Text("Your own text will be lost.")
+        }
+        // Also initially: a request may arrive before a new window's view is there to see the change.
+        .onChange(of: store.todayRequests, initial: true) { _, requests in
+            guard requests != handledTodayRequests else { return }
+            handledTodayRequests = requests
+            // An open editor belongs to the period shown.
+            guard editing.sheet == nil, editing.creating == nil, editing.fillingGaps == nil, editing.daysOffEdit == nil else { return }
+            anchor = LaunchOptions.now
+            period = .day
+            centringRequests += 1
         }
         .task {
             openLaunchEditor()
