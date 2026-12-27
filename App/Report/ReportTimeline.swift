@@ -149,7 +149,7 @@ struct ReportTimeline: View {
                 // Below the blocks, so it only receives clicks on empty space.
                 Color.clear.contentShape(Rectangle())
                     .gesture(SpatialTapGesture(count: 2).onEnded { tap in
-                        let moment = dayStart.addingTimeInterval(Double(tap.location.y / hourHeight) * 3600)
+                        let moment = dayStart.addingTimeInterval(grid.duration(of: tap.location.y))
                         if !editing.create(at: moment) { NSSound.beep() }
                     })
                     // At once, not only when no second click follows.

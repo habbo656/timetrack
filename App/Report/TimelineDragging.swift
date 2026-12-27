@@ -10,7 +10,7 @@ struct TimelineGrid {
     let hourHeight: CGFloat
     let gutterWidth: CGFloat
     /// Including the hour gutter.
-    var width: CGFloat = 0
+    let width: CGFloat
 
     /// `nil` left of the Days, in the hour gutter.
     func day(at point: CGPoint) -> Date? { point.x < gutterWidth ? nil : nearestDay(to: point) }
@@ -97,6 +97,8 @@ final class TimelineDragging {
 
     // MARK: Internals
 
+    private static let escapeKeyCode: UInt16 = 53
+
     private func begin(at point: CGPoint, grid: TimelineGrid, model: ReportPrototypeModel, editing: ReportEditing) {
         guard let day = grid.day(at: point) else { return }
         // The last one is drawn on top.
@@ -121,7 +123,7 @@ final class TimelineDragging {
         }
         suppressesClicks = true
         escapeMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            guard event.keyCode == 53 else { return event }
+            guard event.keyCode == Self.escapeKeyCode else { return event }
             MainActor.assumeIsolated { self?.cancel() }
             return nil
         }
@@ -129,14 +131,15 @@ final class TimelineDragging {
 
     private func beginResizing(_ segment: EntrySegment, _ edge: TimeEntryEdge, at point: CGPoint, grid: TimelineGrid,
                                model: ReportPrototypeModel, editing: ReportEditing) {
-        let id = segment.entry.id, book = model.book, runningEnd = model.openedAt
+        let id = segment.entry.id, book = model.book
         let dayEnd = grid.calendar.nextDay(after: segment.day), edgeTime = edge == .start ? segment.start : segment.end
         intervalAt = { location in
             guard let entry = book.timeEntry(id) else { return nil }
             let moment = edgeTime.addingTimeInterval(grid.duration(of: location.y - point.y))
             let time = book.draggedTime(of: edge, of: entry, to: min(max(moment, segment.day), dayEnd))
             return switch edge {
-            case .start: DateInterval(start: time, end: max(entry.end ?? runningEnd, time))
+            // Not up to `model.openedAt`: the Report may have been open for hours, and the start may lie after that.
+            case .start: DateInterval(start: time, end: entry.end ?? max(LaunchOptions.now, time))
             case .end: DateInterval(start: entry.start, end: time)
             }
         }
