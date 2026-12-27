@@ -82,6 +82,10 @@ enum LaunchOptions {
         value(after: "--input-text") ?? ""
     }
 
+    /// `--type-text "@be"` types that at the end of the text field of the `report-editor` or `away-time` snapshot, which opens
+    /// the list of Projects.
+    static var typeText: String? { value(after: "--type-text") }
+
     /// `--submit "Fix login @Acme"` submits that text to the Input Line at launch, as if typed and
     /// confirmed with Enter (e.g. `--submit stop`); before a snapshot or `--describe-menubar`.
     static var submit: String? { value(after: "--submit") }

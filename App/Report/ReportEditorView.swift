@@ -5,7 +5,6 @@ import TimetrackMockData
 /// The form behind every Report editor: edit, create and split a Time Entry, change an Activity.
 struct ReportEditorView: View {
     @Bindable var model: ReportEditorModel
-    @FocusState private var isTextFocused: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -19,9 +18,7 @@ struct ReportEditorView: View {
                 } else {
                     GridRow {
                         label("Activity")
-                        TextField("Description @Project", text: $model.text)
-                            .textFieldStyle(.roundedBorder)
-                            .focused($isTextFocused)
+                        ProjectTextField(text: $model.text, data: model.data, completion: model.completion, focusesOnAppear: true)
                     }
                 }
                 if model.showsTimes {
@@ -66,7 +63,6 @@ struct ReportEditorView: View {
         .frame(width: 400)
         .fixedSize(horizontal: false, vertical: true)
         .background { if model.showsTimes { neighbourShortcuts } }
-        .onAppear { isTextFocused = true }
         .alert("Merge Activities?", isPresented: Binding(
             get: { model.collision != nil }, set: { if !$0 { model.collision = nil } }
         ), presenting: model.collision) { _ in

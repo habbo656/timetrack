@@ -251,6 +251,7 @@ final class ReportEditorModel: Identifiable {
     var start: Date { didSet { refusal = nil } }
     var end: Date { didSet { refusal = nil } }
     var splitTime: Date { didSet { refusal = nil } }
+    let completion = ProjectCompletion()
     /// Why the last attempt to apply the edit failed.
     private var refusal: String?
     /// Set while the user is asked whether to merge with an existing Activity.
@@ -282,6 +283,9 @@ final class ReportEditorModel: Identifiable {
         currentProjectID = activity?.project?.id
         text = activity.map(book.inputText) ?? ""
     }
+
+    /// The Projects to complete; read live, like everything about the history.
+    var data: MockDataSet { store.data }
 
     var isRunning: Bool {
         if case let .edit(entry) = kind { entry.isRunning } else { false }
@@ -346,7 +350,7 @@ final class ReportEditorModel: Identifiable {
     /// Why the edit was refused, or what is wrong with the typed Activity.
     var notice: String? {
         if let refusal { return refusal }
-        if !isSplit, case let .failure(error) = input { return error.notice }
+        if !isSplit, case let .failure(error) = input { return completion.notice(for: error) }
         return nil
     }
 

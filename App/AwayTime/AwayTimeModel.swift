@@ -18,6 +18,7 @@ final class AwayTimeModel {
     var choice: Choice
     /// Input line syntax: description with optional `@Name`.
     var newActivityText: String
+    let completion = ProjectCompletion()
     var existingActivityID: UUID?
     var keepsTracking = true
 
@@ -60,7 +61,7 @@ final class AwayTimeModel {
     /// Notice under the new Activity field.
     var newActivityNotice: String? {
         guard choice == .newActivity, case let .failure(error) = store.parseInputLine(newActivityText) else { return nil }
-        return error.notice
+        return completion.notice(for: error)
     }
 
     /// What "keep tracking" would track: the assigned Activity, or the last one on discard.
