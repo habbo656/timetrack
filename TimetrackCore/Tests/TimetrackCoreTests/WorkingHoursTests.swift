@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-import TimetrackCore
+@testable import TimetrackCore // only to store a start date as versions before #78 did
 
 /// Target Hours, Days Off and the Overtime Balance (spec #5, stories 77 to 82; ticket #22).
 @MainActor
@@ -149,7 +149,8 @@ struct WorkingHoursTests {
     }
 
     @Test func aDayOffAndTheWeekendAddTheirTrackedTimeOnly() throws {
-        try book.setOvertimeStartDate(at(day: 3), calendar: calendar)
+        clock.now = at(day: 3)
+        try book.setOvertimeStart(at(day: 3), openingBalanceMinutes: 0, calendar: calendar)
         try book.addDaysOff(from: at(day: 3), to: at(day: 4), calendar: calendar)
         try track("Fix login @Acme", from: at(day: 4, 9), to: at(day: 4, 10))
         try track("Fix login @Acme", from: at(day: 5, 9), to: at(day: 5, 11))
@@ -160,31 +161,92 @@ struct WorkingHoursTests {
         try track("Fix login @Acme", from: at(day: 0, 8), to: at(day: 0, 20))
         try track("Deploy @Acme", from: at(day: 1, 22), to: at(day: 2, 1))
         clock.now = at(day: 2, 12)
-        try book.setOvertimeStartDate(at(day: 2, 15), calendar: calendar)
+        try book.setOvertimeStart(at(day: 2, 15), openingBalanceMinutes: 0, calendar: calendar)
         #expect(balance() == -420) // Wednesday: 1:00 of 8:00
-        try book.setOvertimeStartDate(at(day: 1), calendar: calendar)
+        try book.setOvertimeStart(at(day: 1), openingBalanceMinutes: 0, calendar: calendar)
         #expect(balance() == -780) // and Tuesday: 2:00 of 8:00
     }
 
-    @Test func aStartDateInTheFutureGivesNoBalance() throws {
+    /// The start date's own Day counts on top: 9:00 of 8:00.
+    @Test(arguments: [(750, 810), (-195, -135), (0, 60)])
+    func theOpeningBalanceAppliesAtTheStartOfTheStartDate(opening: Int, expected: Int) throws {
+        try track("Fix login @Acme", from: at(day: 0, 8), to: at(day: 0, 17))
+        try book.setOvertimeStart(at(day: 0, 12), openingBalanceMinutes: opening, calendar: calendar)
+        #expect(book.overtimeStart(calendar: calendar) == OvertimeStart(date: at(day: 0), openingBalanceMinutes: opening))
+        #expect(balance() == expected)
+    }
+
+    @Test func timeBeforeTheStartDateDoesNotCountOnTopOfTheOpeningBalance() throws {
         try track("Fix login @Acme", from: at(day: 0, 8), to: at(day: 0, 20))
-        try book.setOvertimeStartDate(at(day: 1), calendar: calendar)
+        try track("Deploy @Acme", from: at(day: 1, 22), to: at(day: 2, 1))
+        try book.setOvertimeStart(at(day: 2), openingBalanceMinutes: 600, calendar: calendar)
+        #expect(balance() == 180) // 10:00, and Wednesday 1:00 of 8:00
+    }
+
+    @Test func theOpeningBalanceIsNotRounded() throws {
+        try track("Fix login @Acme", from: at(day: 0, 8), to: at(day: 0, 16, 7)) // 8:07, rounded to 8:00
+        try book.setOvertimeStart(at(day: 0), openingBalanceMinutes: 67, calendar: calendar)
+        #expect(balance(grid: 15) == 67)
+    }
+
+    @Test func aNewStartDateAndOpeningBalanceReplaceTheEarlierOnes() throws {
+        try track("Fix login @Acme", from: at(day: 0, 8), to: at(day: 0, 17))
+        try track("Fix login @Acme", from: at(day: 1, 8), to: at(day: 1, 18))
+        try book.setOvertimeStart(at(day: 0), openingBalanceMinutes: 600, calendar: calendar)
+        #expect(balance() == 780)
+        try book.setOvertimeStart(at(day: 1), openingBalanceMinutes: -30, calendar: calendar)
+        #expect(balance() == 90)
+        try book.setOvertimeStart(at(day: 0), openingBalanceMinutes: 0, calendar: calendar)
+        #expect(balance() == 180)
+    }
+
+    @Test func theStartDateLiesBetweenTheYear2000AndToday() throws {
+        let earliest = calendar.date(from: DateComponents(year: 2000))!
+        #expect(book.selectableOvertimeStartDates(calendar: calendar) == earliest...at(day: 0))
+        for allowed in [earliest, at(day: 0, 23, 59)] {
+            try book.setOvertimeStart(allowed, openingBalanceMinutes: 5, calendar: calendar)
+        }
+        for refused in [earliest.addingTimeInterval(-60), at(day: 1)] {
+            #expect(throws: OvertimeStartError.outOfRange) {
+                try book.setOvertimeStart(refused, openingBalanceMinutes: 10, calendar: calendar)
+            }
+        }
+        #expect(book.overtimeStart(calendar: calendar) == OvertimeStart(date: at(day: 0), openingBalanceMinutes: 5))
+    }
+
+    /// Before #78, a start date had no Opening Balance and could lie in the future.
+    @Test func aStartDateStoredWithoutAnOpeningBalanceStartsAtZero() throws {
+        try track("Fix login @Acme", from: at(day: 0, 8), to: at(day: 0, 17))
+        book.settingsForChange.overtimeStartDay = 2026_12_14
+        try book.save()
+        #expect(book.overtimeStart(calendar: calendar) == OvertimeStart(date: at(day: 0), openingBalanceMinutes: 0))
+        #expect(balance() == 60)
+    }
+
+    @Test func aStoredStartDateInTheFutureGivesNoBalanceUntilThen() throws {
+        try track("Fix login @Acme", from: at(day: 0, 8), to: at(day: 0, 20))
+        book.settingsForChange.overtimeStartDay = 2026_12_15
+        try book.save()
+        #expect(book.overtimeStart(calendar: calendar).date == at(day: 1))
         #expect(balance() == 0)
+        clock.now = at(day: 1, 9)
+        #expect(balance() == -480)
     }
 
     @Test func theStartDateDefaultsToTheFirstTimeEntrysDay() throws {
         clock.now = at(day: 2, 9)
-        #expect(book.overtimeStartDate(calendar: calendar) == at(day: 2))
+        #expect(book.overtimeStart(calendar: calendar).date == at(day: 2))
         try track("Fix login @Acme", from: at(day: 1, 9), to: at(day: 1, 10))
         clock.now = at(day: 2, 9)
-        #expect(book.overtimeStartDate(calendar: calendar) == at(day: 1))
+        #expect(book.overtimeStart(calendar: calendar).date == at(day: 1))
     }
 
-    @Test func theStartDatePersists() throws {
+    @Test func theStartDateAndOpeningBalancePersist() throws {
         try Self.reopening {
-            try $0.setOvertimeStartDate(at(day: -30, 12), calendar: calendar)
+            $0.clock = { clock.now }
+            try $0.setOvertimeStart(at(day: -30, 12), openingBalanceMinutes: -195, calendar: calendar)
         } _: { book in
-            #expect(book.overtimeStartDate(calendar: calendar) == at(day: -30))
+            #expect(book.overtimeStart(calendar: calendar) == OvertimeStart(date: at(day: -30), openingBalanceMinutes: -195))
         }
     }
 

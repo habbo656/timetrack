@@ -168,6 +168,10 @@ struct ReportPrototypeModel {
         book.overtimeBalanceMinutes(calendar: calendar, roundingGridMinutes: roundingGridMinutes, asOf: openedAt)
     }
 
+    var overtimeStart: OvertimeStart {
+        book.overtimeStart(calendar: calendar)
+    }
+
     // MARK: Export
 
     /// These Days as Markdown, with the running Time Entry as long as the Report shows it.

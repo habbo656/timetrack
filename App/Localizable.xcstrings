@@ -213,6 +213,16 @@
         }
       }
     },
+    "Balance at the start of the day": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saldo zu Beginn des Tages"
+          }
+        }
+      }
+    },
     "Becomes one Time Entry": {
       "localizations": {
         "de": {
@@ -229,6 +239,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abbrechen"
+          }
+        }
+      }
+    },
+    "Change Overtime Balance": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Überstundensaldo ändern"
           }
         }
       }
@@ -320,6 +340,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Freie Tage wie Urlaub, Feiertage und Krankheit trägst du im Bericht ein."
+          }
+        }
+      }
+    },
+    "Enter the balance as 12:30, 12.5 or -3:15.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gib den Saldo als 12:30, 12,5 oder -3:15 ein."
           }
         }
       }
@@ -1687,6 +1717,16 @@
         }
       }
     },
+    "Since %@, starting with %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seit %1$@, Anfangssaldo %2$@"
+          }
+        }
+      }
+    },
     "Single word, typed as @Name": {
       "localizations": {
         "de": {
@@ -1773,7 +1813,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Startdatum"
+            "value": "Stichtag"
           }
         }
       }
