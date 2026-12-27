@@ -57,6 +57,17 @@ enum LaunchOptions {
         value(after: "--settings-tab").flatMap(SettingsView.Tab.init(rawValue:))
     }
 
+    /// `--shortcut-conflict input-source|other` pretends that macOS uses the shortcut of the Input Line itself, to switch the
+    /// input source or for something else. Only in isolated runs.
+    static var shortcutConflict: SystemShortcuts.Conflict? {
+        guard usesIsolatedStore else { return nil }
+        return switch value(after: "--shortcut-conflict") {
+        case "input-source": .inputSource
+        case "other": .other
+        default: nil
+        }
+    }
+
     enum TargetHoursSnapshot: String { case planned, change, edit }
 
     /// `--target-hours planned|change|edit` plans a change of the Target Hours in Settings; `change` also opens the dialog
