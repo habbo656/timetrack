@@ -46,7 +46,9 @@ extension ProjectBook {
     }
 
     private func plannedFills(days: [Date], calendar: Calendar) -> [(fill: GapFill, earlier: TimeEntry, later: TimeEntry)] {
-        let days = Set(days.map(calendar.startOfDay)), limit = gapLimitMinutes, entries = timeEntries
+        let days = Set(days.map(calendar.startOfDay)), limit = gapLimitMinutes
+        guard let first = days.min(), let last = days.max() else { return [] }
+        let entries = timeEntries(from: first, to: calendar.nextDay(after: last))
         return zip(entries, entries.dropFirst()).compactMap { earlier, later in
             guard let start = earlier.end, start <= later.start, let earlierActivity = earlier.activity, let laterActivity = later.activity
             else { return nil }

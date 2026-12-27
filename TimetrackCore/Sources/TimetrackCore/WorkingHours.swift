@@ -284,7 +284,7 @@ extension ProjectBook {
     public func overtimeStart(calendar: Calendar) -> OvertimeStart {
         let settings = storedSettings
         let date = settings?.overtimeStartDay.map(calendar.day(number:))
-            ?? calendar.startOfDay(for: timeEntries.first?.start ?? clock())
+            ?? calendar.startOfDay(for: firstTimeEntry?.start ?? clock())
         return OvertimeStart(date: date, openingBalanceMinutes: settings?.openingBalanceMinutes ?? 0)
     }
 
@@ -324,16 +324,22 @@ extension ProjectBook {
             let project: UUID?
         }
         var tracked: [ProjectDay: Int] = [:]
-        for entry in timeEntries {
-            guard let activity = entry.activity else { continue }
+        let index = historyIndex
+        // Sorted, so that the Day is looked up in the calendar only when it changes.
+        var day = DateInterval(start: start, end: calendar.nextDay(after: start))
+        for entry in index.entries.values.sorted(by: { $0.start < $1.start }) {
+            guard let activityID = entry.activityID, let project = index.projects[activityID] else { continue }
             let entryEnd = min(entry.end ?? moment, end)
             var segmentStart = max(entry.start, start)
             while segmentStart < entryEnd {
-                let day = calendar.startOfDay(for: segmentStart)
-                let segment = ReportSegment(timeEntry: entry, start: segmentStart,
-                                            end: min(entryEnd, calendar.nextDay(after: day)))
-                tracked[ProjectDay(day: day, project: activity.project?.id), default: 0] += segment.minutes
-                segmentStart = segment.end
+                if segmentStart < day.start || segmentStart >= day.end {
+                    let dayStart = calendar.startOfDay(for: segmentStart)
+                    day = DateInterval(start: dayStart, end: calendar.nextDay(after: dayStart))
+                }
+                let segmentEnd = min(entryEnd, day.end)
+                tracked[ProjectDay(day: day.start, project: project), default: 0]
+                    += ReportSegment.minutes(from: segmentStart, to: segmentEnd)
+                segmentStart = segmentEnd
             }
         }
         return tracked.values.reduce(overtimeStart.openingBalanceMinutes) { $0 + Self.rounded($1, toGrid: roundingGridMinutes) } - target

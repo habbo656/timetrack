@@ -35,6 +35,11 @@ public final class ProjectBook {
     /// The no-timer reminder's state (Reminder.swift).
     var reminder = ReminderState()
 
+    /// Counts the saves that changed Time Entries or Activities, so that the app notices changes without comparing them.
+    public private(set) var historyRevision = 0
+    /// `nil` until `historyIndex` is first read.
+    var loadedHistoryIndex: HistoryIndex?
+
     /// Opens the store at `url`, or an in-memory store when `inMemory` (tests, snapshots).
     public init(inMemory: Bool = false, url: URL? = nil, clock: @escaping () -> Date = { .now }) throws {
         self.clock = clock
@@ -136,12 +141,16 @@ public final class ProjectBook {
 
     /// Saves the pending changes; when that fails, discards them so the store and the context agree.
     func save() throws {
+        let changes = HistoryChanges(context)
         do {
             try context.save()
         } catch {
             context.rollback()
             throw error
         }
+        guard !changes.isEmpty else { return }
+        historyRevision += 1
+        loadedHistoryIndex?.apply(changes)
     }
 
     /// Without surrounding spaces and the `@` of the Input Line.

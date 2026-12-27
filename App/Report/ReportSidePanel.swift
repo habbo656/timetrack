@@ -9,7 +9,8 @@ struct ReportSidePanel: View {
     /// The Days shown (weekend possibly hidden).
     let days: [DayGroup]
     /// All Days of the period: totals count every Time Entry, whether or not its Day is shown.
-    let periodDays: [DayGroup]
+    let periodReport: PeriodReport
+    private var periodDays: [DayGroup] { periodReport.days }
     @Environment(ReportEditing.self) private var editing
     /// Why the last "Copy" copied nothing.
     @State private var exportNotice: String?
@@ -20,7 +21,7 @@ struct ReportSidePanel: View {
             Divider()
             // The Day view shows its Day in any case, and no totals, which would repeat its cards.
             ReportList(days: period == .day ? days : days.filter { !$0.projects.isEmpty },
-                       projectTotals: period == .day ? [] : model.projectTotals(days: periodDays.map(\.day)))
+                       projectTotals: period == .day ? [] : periodReport.projectTotals)
                 // Another period starts at the top, with the initial cards expanded.
                 .id(PeriodID(period: period, start: periodDays.first?.day))
         }

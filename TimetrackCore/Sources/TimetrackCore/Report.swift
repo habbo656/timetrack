@@ -16,7 +16,8 @@ public struct ReportSegment: Identifiable {
     /// Reaches the end of its Day: a running Time Entry's part on this Day does not grow any more.
     var reachesEndOfDay = false
     public var isRunning: Bool { timeEntry.end == nil }
-    public var minutes: Int { Int((end.timeIntervalSince(start) / 60).rounded()) }
+    public var minutes: Int { Self.minutes(from: start, to: end) }
+    static func minutes(from start: Date, to end: Date) -> Int { Int((end.timeIntervalSince(start) / 60).rounded()) }
     /// The Time Entry's id and the segment's start: unique within a Report.
     public var id: String { "\(timeEntry.id.uuidString)-\(start.timeIntervalSinceReferenceDate)" }
 }
@@ -102,7 +103,8 @@ extension ProjectBook {
     /// counts up to `runningUntil` (the moment the Report was opened or refreshed), per-Project-per-Day durations are
     /// rounded to the nearest step of `roundingGridMinutes`.
     public func report(days: [Date], calendar: Calendar, roundingGridMinutes: Int, runningUntil: Date) -> [ReportDay] {
-        let entries = timeEntries
+        guard let first = days.min(), let last = days.max() else { return [] }
+        let entries = timeEntries(from: calendar.startOfDay(for: first), to: calendar.nextDay(after: calendar.startOfDay(for: last)))
         let targetHours = targetHours(calendar: calendar)
         let summaries = storedSummaries(days: days.map(calendar.dayNumber))
         return days.map { moment in

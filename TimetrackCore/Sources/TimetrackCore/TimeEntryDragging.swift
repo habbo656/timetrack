@@ -16,14 +16,13 @@ extension ProjectBook {
     /// The running Time Entry has only a start to drag.
     public func draggedTime(of edge: TimeEntryEdge, of entry: TimeEntry, to moment: Date) -> Date {
         let now = currentMinute, end = entry.end ?? max(now, entry.start)
-        let others = timeEntries.filter { $0.id != entry.id }
         let shortest = min(Self.shortestDrag, end.timeIntervalSince(entry.start))
         switch edge {
         case .start:
-            let previousEnd = others.compactMap(\.end).filter { $0 <= entry.start }.max() ?? .distantPast
+            let previousEnd = lastEnd(upTo: entry.start, without: entry) ?? .distantPast
             return Self.snap(moment, within: previousEnd...end.addingTimeInterval(-shortest), to: [previousEnd, entry.start])
         case .end:
-            let nextStart = others.map(\.start).first { $0 >= end } ?? .distantFuture
+            let nextStart = firstStart(from: end, without: entry) ?? .distantFuture
             // The end may lie after the current time when the clock went back.
             let latest = max(min(nextStart, now), end)
             return Self.snap(moment, within: entry.start.addingTimeInterval(shortest)...latest, to: [latest, end])

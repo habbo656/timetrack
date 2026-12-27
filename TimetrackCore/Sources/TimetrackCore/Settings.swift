@@ -63,7 +63,7 @@ extension ProjectBook {
 
     /// Whether the introduction should open by itself: once, and only for a new user, who has neither Projects nor Time Entries.
     public var isIntroductionDue: Bool {
-        storedSettings?.wasIntroductionShown != true && projects.isEmpty && timeEntries.isEmpty
+        storedSettings?.wasIntroductionShown != true && projects.isEmpty && firstTimeEntry == nil
     }
 
     /// The introduction opened; it does not open by itself again, even if the user skips it.

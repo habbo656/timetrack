@@ -126,12 +126,12 @@ extension ProjectBook {
     /// The nearest Time Entries before and after this one on the same Day, whatever the gap. One spanning midnight has
     /// its previous one on the Day it starts, its next one on the Day it ends; a running one has no next one.
     public func nearestTimeEntries(to entry: TimeEntry, calendar: Calendar) -> (previous: TimeEntry?, next: TimeEntry?) {
-        nearestTimeEntries(from: entry.start, to: entry.end, among: timeEntries.filter { $0.id != entry.id }, calendar: calendar)
+        nearestTimeEntries(from: entry.start, to: entry.end, without: entry, calendar: calendar)
     }
 
     /// The same for a new Time Entry offered at `interval`.
     public func nearestTimeEntries(to interval: DateInterval, calendar: Calendar) -> (previous: TimeEntry?, next: TimeEntry?) {
-        nearestTimeEntries(from: interval.start, to: interval.end, among: timeEntries, calendar: calendar)
+        nearestTimeEntries(from: interval.start, to: interval.end, without: nil, calendar: calendar)
     }
 
     /// The interval offered for a new Time Entry at `moment`: 30 minutes from the quarter hour before it, shortened
@@ -154,23 +154,40 @@ extension ProjectBook {
     /// The untracked time around `moment`, up to the neighbouring Time Entries and the current time; `entry` counts as
     /// untracked. `nil` where time is already tracked and in the future.
     func freeSpace(at moment: Date, without entry: TimeEntry? = nil) -> DateInterval? {
-        let now = currentMinute, entries = timeEntries.filter { $0.id != entry?.id }
-        let isTracked = entries.contains { $0.start <= moment && moment < $0.end ?? now }
-        guard moment < now, !isTracked else { return nil }
-        let previousEnd = entries.map { $0.end ?? now }.filter { $0 <= moment }.max() ?? .distantPast
-        let nextStart = entries.map(\.start).first { $0 > moment } ?? .distantFuture
-        return DateInterval(start: previousEnd, end: min(nextStart, now))
+        let now = currentMinute, id = entry?.id ?? UUID()
+        guard moment < now else { return nil }
+        let tracked = #Predicate<TimeEntry> { $0.start <= moment && ($0.end ?? now) > moment && $0.id != id }
+        guard fetchTimeEntries(tracked, by: SortDescriptor(\.start), limit: 1).isEmpty else { return nil }
+        let next = fetchTimeEntries(#Predicate { $0.start > moment && $0.id != id }, by: SortDescriptor(\.start), limit: 1).first
+        let nextStart = next?.start ?? .distantFuture
+        return DateInterval(start: lastEnd(upTo: moment, without: entry) ?? .distantPast, end: min(nextStart, now))
     }
 
-    /// `entries` by start. A Time Entry ending at midnight belongs to the Day before.
-    private func nearestTimeEntries(from start: Date, to end: Date?, among entries: [TimeEntry],
+    /// The latest end of a finished Time Entry at `moment` or before.
+    func lastEnd(upTo moment: Date, without entry: TimeEntry?) -> Date? {
+        let id = entry?.id ?? UUID(), endless = Date.distantFuture
+        return fetchTimeEntries(#Predicate { ($0.end ?? endless) <= moment && $0.id != id },
+                                by: SortDescriptor(\.end, order: .reverse), limit: 1).first?.end
+    }
+
+    /// The earliest start of a Time Entry at `moment` or after.
+    func firstStart(from moment: Date, without entry: TimeEntry?) -> Date? {
+        let id = entry?.id ?? UUID()
+        return fetchTimeEntries(#Predicate { $0.start >= moment && $0.id != id }, by: SortDescriptor(\.start), limit: 1).first?.start
+    }
+
+    /// A Time Entry ending at midnight belongs to the Day before.
+    private func nearestTimeEntries(from start: Date, to end: Date?, without entry: TimeEntry?,
                                     calendar: Calendar) -> (previous: TimeEntry?, next: TimeEntry?) {
-        let firstDay = calendar.startOfDay(for: start)
-        let previous = entries.last { entry in entry.end.map { firstDay < $0 && $0 <= start } ?? false }
+        let firstDay = calendar.startOfDay(for: start), id = entry?.id ?? UUID(), endless = Date.distantFuture
+        let previous = fetchTimeEntries(
+            #Predicate { ($0.end ?? endless) > firstDay && ($0.end ?? endless) <= start && $0.id != id },
+            by: SortDescriptor(\.start, order: .reverse), limit: 1).first
         guard let end else { return (previous, nil) }
         let lastDay = calendar.startOfDay(for: max(start, end.addingTimeInterval(-1)))
         let dayEnd = calendar.nextDay(after: lastDay)
-        return (previous, entries.first { end <= $0.start && $0.start < dayEnd })
+        return (previous, fetchTimeEntries(#Predicate { $0.start >= end && $0.start < dayEnd && $0.id != id },
+                                           by: SortDescriptor(\.start), limit: 1).first)
     }
 
     /// Every time zone in use is offset by whole quarters of an hour, so steps of 5 and 15 minutes are
@@ -244,7 +261,9 @@ extension ProjectBook {
         let now = currentMinute, lastMoment = end ?? now
         guard start <= now, lastMoment <= now else { throw TimeEntryEditError.inFuture }
         guard start < lastMoment || end == nil else { throw TimeEntryEditError.endNotAfterStart }
-        if let conflict = timeEntries.first(where: { $0.id != entry?.id && $0.start < lastMoment && ($0.end ?? now) > start }) {
+        let id = entry?.id ?? UUID()
+        let overlapping = #Predicate<TimeEntry> { $0.start < lastMoment && ($0.end ?? now) > start && $0.id != id }
+        if let conflict = fetchTimeEntries(overlapping, by: SortDescriptor(\.start), limit: 1).first {
             throw TimeEntryEditError.overlaps(ConflictingTimeEntry(
                 id: conflict.id, activityDescription: conflict.activity?.descriptionText ?? "", start: conflict.start, end: conflict.end))
         }
