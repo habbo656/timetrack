@@ -40,6 +40,15 @@ enum LaunchOptions {
         value(after: "--menu-bar-display").flatMap(MockSettings.MenuBarDisplay.init(rawValue:))
     }
 
+    /// `--introduction welcome|projects|start|tips` opens the introduction at that step, in an isolated run. Its store is empty,
+    /// as for a new user, unless `--tracking on|off` asks for the mock Projects and history.
+    static var introduction: IntroductionModel.Step? {
+        value(after: "--introduction").flatMap(IntroductionModel.Step.init(rawValue:))
+    }
+
+    /// An isolated run without the mock Projects and history.
+    static var startsEmpty: Bool { introduction != nil && tracking == nil }
+
     /// `--project new|<name>` pre-selects that Project, for the `projects` snapshot.
     static var project: String? { value(after: "--project") }
 
@@ -112,10 +121,10 @@ enum LaunchOptions {
     /// confirmed with Enter (e.g. `--submit stop`); before a snapshot or `--describe-menubar`.
     static var submit: String? { value(after: "--submit") }
 
-    /// Snapshot, `--describe-menubar` and `--now` runs use an in-memory store seeded with the demo
+    /// Snapshot, `--describe-menubar`, `--introduction` and `--now` runs use an in-memory store seeded with the demo
     /// Projects: reproducible, and the user's store is never read or written (docs/adr/0006).
     static var usesIsolatedStore: Bool {
-        snapshot != nil || describeMenuBar || value(after: "--now") != nil
+        snapshot != nil || describeMenuBar || value(after: "--now") != nil || introduction != nil
     }
 
     /// `--describe-menubar` prints icon, title, tooltip and menu as text and quits.

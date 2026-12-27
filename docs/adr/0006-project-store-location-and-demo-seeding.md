@@ -10,4 +10,4 @@ Snapshot, `--describe-menubar` and `--now` runs open an in-memory store seeded w
 
 ## Consequences
 
-A new user has no Projects until they create one in the Projects window.
+A new user has no Projects until they create one, in the introduction that opens at the first start (#81) or in the Projects window.

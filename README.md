@@ -33,7 +33,7 @@ The app is available in English and German.
 1. Download `Timetrack-X.Y.Z.dmg` from the newest entry on the [Releases page](https://github.com/habbo656/timetrack/releases).
 2. Open the file and drag **Timetrack** onto the **Applications** folder.
 3. Open Timetrack from Applications. macOS blocks it the first time; allow it as described below.
-4. Timetrack has no Dock icon at first: look for its icon in the menu bar at the top right.
+4. A short introduction opens and helps you create your first projects and start your first activity. You can skip it and show it again under *Settings › General*. After that, you find Timetrack in the menu bar at the top right; it has no Dock icon while its windows are closed.
 
 ### Allowing the app in macOS
 
@@ -57,7 +57,7 @@ Timetrack needs very little access. Both items are optional, and you can change 
 
 | Permission | What it is for | Without it |
 |---|---|---|
-| **Notifications** (macOS asks at the first start) | Reminds you when you have been working for a while and nothing is being tracked. Timetrack sends no other notifications. | No reminders; everything else works. |
+| **Notifications** (macOS asks when you allow them in the introduction, or when the first reminder is due) | Reminds you when you have been working for a while and nothing is being tracked. Timetrack sends no other notifications. | No reminders; everything else works. |
 | **Login item** (on by default; macOS may tell you about it) | Starts Timetrack when you log in, so that it is ready and no working time is missed. Turn it off in Timetrack under *Settings › General*, or in *System Settings › General › Login Items*. | You start Timetrack yourself. |
 
 **What it does not ask for:** Accessibility, Input Monitoring, screen recording, calendar, contacts, camera, microphone or location. To notice that you are away, Timetrack only asks macOS *how long ago* the last keyboard or mouse input was, and whether the screen is locked or the Mac asleep. It does not see what you type or which apps you use.

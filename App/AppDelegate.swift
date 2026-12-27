@@ -17,7 +17,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if LaunchOptions.tracking == false {
                 data = data.stoppingTracking(at: now)
             }
-            book.seedHistory(data)
+            if !LaunchOptions.startsEmpty { book.seedHistory(data) }
         }
         let generator: any SummaryGenerator = switch LaunchOptions.summarize {
         case nil, .model: FoundationModelGenerator()
@@ -37,8 +37,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private lazy var reportWindow = ReportWindowController(store: store)
     private lazy var projectsWindow = HostedWindowController(
         title: String(localized: "Projects"), name: "ProjectsWindow") { [store] in ProjectsView(store: store) }
-    private lazy var settingsWindow = HostedWindowController(
-        title: String(localized: "Settings"), name: "SettingsWindow") { [store] in SettingsView(store: store) }
+    private lazy var settingsWindow: HostedWindowController = HostedWindowController(
+        title: String(localized: "Settings"), name: "SettingsWindow") { [unowned self] in
+            SettingsView(store: store) { [unowned self] in showIntroduction() }
+        }
+    private lazy var introduction: IntroductionModel = IntroductionModel(
+        store: store,
+        openInputLine: { [unowned self] in inputLine.show() },
+        // Isolated runs pretend that the user allows them.
+        requestNotifications: { [unowned self] in LaunchOptions.usesIsolatedStore ? true : await reminder.askForAuthorization() },
+        close: { [unowned self] in introductionWindow.close() })
+    private lazy var introductionWindow: HostedWindowController = HostedWindowController(
+        title: String(localized: "Introduction"), name: "IntroductionWindow") { [unowned self] in IntroductionView(model: introduction) }
     private lazy var inputLine = InputLineController(
         data: { [unowned self] in data },
         parse: { [unowned self] text in store.parseInputLine(text) },
@@ -99,10 +109,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             widgets.update()
             awayMonitor.start()
             reminder.start()
-            if store.projectBook.isReminderOn { reminder.requestAuthorization() }
             store.onReminderSwitchedOn = { [unowned self] in reminder.requestAuthorization() }
         }
 
+        if let step = LaunchOptions.introduction {
+            showIntroduction(at: step)
+        } else if store.projectBook.isIntroductionDue {
+            showIntroduction()
+            do {
+                try store.projectBook.introductionShown()
+            } catch {
+                NSLog("Timetrack: cannot store that the introduction was shown: \(error)")
+            }
+        }
         if let text = LaunchOptions.submit {
             switch store.parseInputLine(text) {
             case let .success(command): perform(command)
@@ -140,6 +159,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         settingsWindow.show()
     }
 
+    @discardableResult
+    private func showIntroduction(at step: IntroductionModel.Step = .welcome) -> NSWindow {
+        introduction.restart(at: step)
+        if !LaunchOptions.usesIsolatedStore {
+            Task { introduction.notifications = await reminder.permission() }
+        }
+        return introductionWindow.show()
+    }
+
     private func perform(_ command: InputLineCommand) {
         awayMonitor.pollIdleTime()
         if let pendingAwayTime {
@@ -164,8 +192,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Shows the no-timer reminder when the core says it is due; checked after each polled input.
     private func remindIfDue() {
         guard heartbeatTimer != nil, store.projectBook.isNoTimerReminderDue else { return }
-        reminder.post()
         store.projectBook.noTimerReminderShown()
+        Task {
+            // The first reminder asks for permission, unless the introduction did; meanwhile the user may have started.
+            guard await reminder.askForAuthorization(), store.projectBook.isReminderOn,
+                  store.projectBook.runningTimeEntry == nil, pendingAwayTime == nil else { return }
+            reminder.post()
+        }
     }
 
     /// Shows the Away Time dialog once the user is back from Away Time that needs an answer.
@@ -215,6 +248,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case "report": reportWindow.show()?.contentView?.superview
         case "projects": projectsWindow.show().contentView?.superview
         case "settings": settingsWindow.show().contentView?.superview
+        case "introduction": showIntroduction(at: LaunchOptions.introduction ?? .welcome).contentView?.superview
         case "menubar": menuBar?.statusItem.button
         case "menu-header": DebugSnapshot.host(MenuBarHeader(status: status))
         case "discard-hint": showDiscardHint()

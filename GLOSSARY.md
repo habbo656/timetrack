@@ -28,6 +28,10 @@ _Avoid_: Idle time, break, pause
 A notification shown when the user has been active for a while (default 10 minutes) with nothing tracking, repeated at an interval (default 30 minutes) while that lasts; its "Start" action opens the Input Line. Inactivity, a screen lock or sleep end the stretch of activity, and a pending Away Time question suppresses it.
 _Avoid_: Nag, alert
 
+**Introduction**:
+The window that guides a new user through the first steps: creating Projects, starting the first Activity, and what the app does by itself. It opens by itself once, at the first start without Projects and Time Entries; it can be skipped, and shown again from Settings.
+_Avoid_: Onboarding, tour, wizard
+
 **Day**:
 A calendar day in local time. A Time Entry spanning midnight counts towards both Days, split at midnight; deleting it in the Report removes only the part on the chosen Day.
 
@@ -119,6 +123,7 @@ The UI's German translation (String Catalog `App/Localizable.xcstrings`) uses th
 | Time Entry | Zeiteintrag |
 | Input Line | Eingabezeile |
 | Away Time | Abwesenheit |
+| Introduction | Einführung |
 | No Project | Ohne Projekt |
 | No-timer Reminder | Erinnerung |
 | Project Summary | Projektzusammenfassung |

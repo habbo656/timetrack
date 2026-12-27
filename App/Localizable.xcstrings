@@ -113,6 +113,16 @@
         }
       }
     },
+    "Add": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hinzufügen"
+          }
+        }
+      }
+    },
     "Afterwards": {
       "localizations": {
         "de": {
@@ -123,12 +133,32 @@
         }
       }
     },
+    "Allow Notifications": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mitteilungen erlauben"
+          }
+        }
+      }
+    },
     "Allow Timetrack under Login Items in System Settings to launch it at login.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Erlaube Timetrack unter „Anmeldeobjekte“ in den Systemeinstellungen, damit es bei der Anmeldung startet."
+          }
+        }
+      }
+    },
+    "Allowed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erlaubt"
           }
         }
       }
@@ -255,6 +285,26 @@
         }
       }
     },
+    "Away? No problem": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kurz weg? Kein Problem"
+          }
+        }
+      }
+    },
+    "Back": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zurück"
+          }
+        }
+      }
+    },
     "Balance at the start of the day": {
       "localizations": {
         "de": {
@@ -335,12 +385,42 @@
         }
       }
     },
+    "Confirm with": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bestätige mit"
+          }
+        }
+      }
+    },
+    "Continue": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weiter"
+          }
+        }
+      }
+    },
     "Create Project Summary": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Projektzusammenfassung erzeugen"
+          }
+        }
+      }
+    },
+    "Create your first Projects, such as customers or products. You can add more at any time, or do without.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lege deine ersten Projekte an, z. B. Kunden oder Produkte. Du kannst jederzeit weitere ergänzen oder ganz darauf verzichten."
           }
         }
       }
@@ -352,6 +432,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Freie Tage löschen"
+          }
+        }
+      }
+    },
+    "Done": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fertig"
           }
         }
       }
@@ -780,6 +870,16 @@
         }
       }
     },
+    "Forgot to start?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starten vergessen?"
+          }
+        }
+      }
+    },
     "From": {
       "localizations": {
         "de": {
@@ -826,6 +926,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Deutsch"
+          }
+        }
+      }
+    },
+    "Good to know": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gut zu wissen"
           }
         }
       }
@@ -906,6 +1016,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fügt einen Text ein"
+          }
+        }
+      }
+    },
+    "Introduction": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einführung"
+          }
+        }
+      }
+    },
+    "It is running!": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Läuft!"
           }
         }
       }
@@ -1021,6 +1151,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zeile %lld: „{{“ hat kein „}}“ in derselben Zeile."
+          }
+        }
+      }
+    },
+    "Lives in the menu bar": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wohnt in der Menüleiste"
+          }
+        }
+      }
+    },
+    "Look for this icon at the top right: %@. While tracking, it turns into %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du findest es oben rechts an diesem Symbol: %1$@. Während der Zeiterfassung wird daraus %2$@."
           }
         }
       }
@@ -1197,6 +1347,16 @@
         }
       }
     },
+    "No account, no cloud. Everything you enter stays on this Mac.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Konto, keine Cloud. Alles, was du eingibst, bleibt auf diesem Mac."
+          }
+        }
+      }
+    },
     "No next Time Entry on this Day": {
       "localizations": {
         "de": {
@@ -1299,6 +1459,16 @@
         }
       }
     },
+    "Notifications are off. You can allow them in System Settings under Notifications.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mitteilungen sind aus. Du kannst sie in den Systemeinstellungen unter „Mitteilungen“ erlauben."
+          }
+        }
+      }
+    },
     "Now": {
       "comment": "Widget name",
       "localizations": {
@@ -1380,6 +1550,16 @@
         }
       }
     },
+    "or": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "oder"
+          }
+        }
+      }
+    },
     "Other colour": {
       "localizations": {
         "de": {
@@ -1436,6 +1616,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zeitraum"
+          }
+        }
+      }
+    },
+    "Prefer another shortcut?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lieber ein anderes Kürzel?"
+          }
+        }
+      }
+    },
+    "Prepare meeting": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meeting vorbereiten"
+          }
+        }
+      }
+    },
+    "Press": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drücke"
           }
         }
       }
@@ -1710,6 +1920,16 @@
         }
       }
     },
+    "See your Day, Week or Month and correct entries as in a calendar.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sieh dir Tag, Woche oder Monat an und korrigiere Einträge wie in einem Kalender."
+          }
+        }
+      }
+    },
     "Select a Project": {
       "localizations": {
         "de": {
@@ -1746,6 +1966,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kurze Abwesenheit nach Bildschirmsperre oder Ruhezustand geht an die letzte Aktivität."
+          }
+        }
+      }
+    },
+    "Show Again": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erneut anzeigen"
           }
         }
       }
@@ -1810,12 +2040,32 @@
         }
       }
     },
+    "Single word, e.g. Acme": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein einzelnes Wort, z. B. Acme"
+          }
+        }
+      }
+    },
     "Single word, typed as @Name": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Ein Wort, getippt als @Name"
+          }
+        }
+      }
+    },
+    "Skip Introduction": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einführung überspringen"
           }
         }
       }
@@ -1901,6 +2151,26 @@
         }
       }
     },
+    "Start your first Activity": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starte deine erste Aktivität"
+          }
+        }
+      }
+    },
+    "Stays on your Mac": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bleibt auf deinem Mac"
+          }
+        }
+      }
+    },
     "Stop Tracking": {
       "localizations": {
         "de": {
@@ -1927,6 +2197,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Erfassung stoppen bei Inaktivität von"
+          }
+        }
+      }
+    },
+    "Summaries": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zusammenfassungen"
           }
         }
       }
@@ -2057,6 +2337,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Das Ende eines laufenden Zeiteintrags kann nicht geändert werden."
+          }
+        }
+      }
+    },
+    "The Input Line opens in any app. Try it now with what you are really working on.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Eingabezeile öffnet sich in jeder App. Probiere sie gleich mit dem aus, woran du wirklich arbeitest."
           }
         }
       }
@@ -2201,12 +2491,42 @@
         }
       }
     },
+    "Timetrack can remind you when you work and nothing is tracked. It sends no other notifications.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Timetrack kann dich erinnern, wenn du arbeitest und nichts erfasst wird. Andere Mitteilungen gibt es nicht."
+          }
+        }
+      }
+    },
+    "Timetrack does the rest while you work.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um den Rest kümmert sich Timetrack, während du arbeitest."
+          }
+        }
+      }
+    },
     "To": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Bis"
+          }
+        }
+      }
+    },
+    "To stop, type “stop” in the Input Line. To switch, start the next Activity.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zum Stoppen tippst du „stop“ in die Eingabezeile, zum Wechseln die nächste Aktivität."
           }
         }
       }
@@ -2261,6 +2581,16 @@
         }
       }
     },
+    "Tracking stops when you leave your Mac. When you return, you decide what the time was.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Erfassung stoppt, wenn du deinen Mac verlässt. Bei der Rückkehr entscheidest du, was die Zeit war."
+          }
+        }
+      }
+    },
     "Type a description for the Activity.": {
       "localizations": {
         "de": {
@@ -2277,6 +2607,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gib einen Namen ein."
+          }
+        }
+      }
+    },
+    "Type what you are working on. Timetrack tells you at the end of the day how long each Project took.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippe ein, woran du arbeitest. Timetrack sagt dir am Ende des Tages, wie viel Zeit in jedes Projekt geflossen ist."
+          }
+        }
+      }
+    },
+    "Type, for example:": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippe zum Beispiel:"
           }
         }
       }
@@ -2351,12 +2701,32 @@
         }
       }
     },
+    "Welcome to Timetrack": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Willkommen bei Timetrack"
+          }
+        }
+      }
+    },
     "What are you working on?": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Woran arbeitest du?"
+          }
+        }
+      }
+    },
+    "What do you work for?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wofür arbeitest du?"
           }
         }
       }
@@ -2435,6 +2805,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Start"
+          }
+        }
+      }
+    },
+    "Your Activities become bullet points per Project, ready to copy into your timesheet.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus deinen Aktivitäten werden Stichpunkte je Projekt, fertig zum Kopieren in deinen Stundenzettel."
           }
         }
       }
@@ -2574,6 +2954,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "„Lücken füllen“ im Bericht lässt längere Lücken stehen, z. B. die Mittagspause."
+          }
+        }
+      }
+    },
+    "Your Report": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Bericht"
           }
         }
       }

@@ -20,6 +20,7 @@ struct SettingsView: View {
     }
 
     @Bindable var store: PrototypeStore
+    let showIntroduction: () -> Void
     @State private var tab = LaunchOptions.settingsTab ?? .general
 
     var body: some View {
@@ -67,6 +68,7 @@ struct SettingsView: View {
                 }
             }
             Section {
+                LabeledContent("Introduction") { Button("Show Again", action: showIntroduction) }
                 LabeledContent("Version") { Text(verbatim: Self.version).textSelection(.enabled) }
             }
         }
