@@ -3,8 +3,9 @@ import SwiftUI
 
 extension View {
     /// Click, double-click and context menu as in Outlook's calendar. The click acts at once, also when a second one follows.
-    /// A button rather than tap gestures, so that VoiceOver and the keyboard reach it.
-    func calendarClicks(click: @escaping () -> Void, doubleClick: @escaping () -> Void,
+    /// A button rather than tap gestures, so that VoiceOver and the keyboard reach it. VoiceOver's press does what a click
+    /// does or, with `pressOpens`, what a double-click does; then "Select" is one of its actions.
+    func calendarClicks(pressOpens: Bool = false, click: @escaping () -> Void, doubleClick: @escaping () -> Void,
                         @ViewBuilder menu: () -> some View) -> some View {
         Button {
             // Other events, such as the space bar, have no click count.
@@ -14,6 +15,21 @@ extension View {
         }
         .buttonStyle(CalendarItemStyle())
         .contextMenu(menuItems: menu)
+        // Not through the button, which would look at the latest mouse click.
+        .accessibilityAction { if pressOpens { doubleClick() } else { click() } }
+        .accessibilityActions { if pressOpens { Button("Select", action: click) } }
+    }
+
+    /// A list row opened by a double-click, the space bar or VoiceOver's press. A single click does nothing.
+    func opensOnDoubleClick(_ open: @escaping () -> Void) -> some View {
+        Button {
+            if let event = NSApp.currentEvent, event.type == .leftMouseUp, event.clickCount != 2 { return }
+            open()
+        } label: {
+            self
+        }
+        .buttonStyle(CalendarItemStyle())
+        .accessibilityAction(.default, open)
     }
 }
 

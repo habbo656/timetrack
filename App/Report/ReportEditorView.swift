@@ -13,19 +13,20 @@ struct ReportEditorView: View {
                 if model.isSplit {
                     GridRow {
                         label("Split at")
-                        timePicker($model.splitTime)
+                        timePicker($model.splitTime).accessibilityLabel("Split at")
                     }
                 } else {
                     GridRow {
                         label("Activity")
                         ProjectTextField(text: $model.text, data: model.data, completion: model.completion, focusesOnAppear: true)
+                            .accessibilityLabel("Activity")
                     }
                 }
                 if model.showsTimes {
                     GridRow {
                         label("Start")
                         HStack {
-                            timePicker($model.start)
+                            timePicker($model.start).accessibilityLabel("Start")
                             neighbourButton("Take the start from the previous Time Entry", systemImage: "backward.fill",
                                             isEnabled: model.canSetStartToPrevious, help: previousHelp) { model.setStartToPrevious() }
                         }
@@ -36,7 +37,7 @@ struct ReportEditorView: View {
                             Text("now").foregroundStyle(.secondary)
                         } else {
                             HStack {
-                                timePicker($model.end)
+                                timePicker($model.end).accessibilityLabel("End")
                                 neighbourButton("Take the end from the next Time Entry", systemImage: "forward.fill",
                                                 isEnabled: model.canSetEndToNext, help: nextHelp) { model.setEndToNext() }
                             }

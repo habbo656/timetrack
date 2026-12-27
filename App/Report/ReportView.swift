@@ -60,7 +60,7 @@ struct ReportView: View {
                 .focusEffectDisabled()
                 .focused($isCalendarFocused)
                 .onDeleteCommand(perform: editing.deleteSelection)
-                .onKeyPress(.return) { editing.newDayOffOnSelection() ? .handled : .ignored }
+                .onKeyPress(.return) { editing.openSelection() ? .handled : .ignored }
                 .onChange(of: editing.selection) { _, selection in
                     // Switching the period shows the selected Days.
                     if case let .days(days) = selection { anchor = days.lowerBound }

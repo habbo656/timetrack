@@ -42,13 +42,15 @@ private struct DaysOffBarView: View {
     let bar: DaysOffBar
     @Environment(ReportEditing.self) private var editing
 
+    private var title: String { bar.period.first == bar.period.last ? String(localized: "Day Off") : String(localized: "Days Off") }
+
     var body: some View {
         let isSelected = editing.selection == .daysOff(bar.period.id)
         let shape = UnevenRoundedRectangle(topLeadingRadius: bar.continuesBefore ? 0 : 4, bottomLeadingRadius: bar.continuesBefore ? 0 : 4,
                                            bottomTrailingRadius: bar.continuesAfter ? 0 : 4, topTrailingRadius: bar.continuesAfter ? 0 : 4)
         HStack(spacing: 4) {
             if bar.continuesBefore { Image(systemName: "chevron.left").imageScale(.small) }
-            Text(bar.period.first == bar.period.last ? "Day Off" : "Days Off").lineLimit(1).minimumScaleFactor(0.8)
+            Text(verbatim: title).lineLimit(1).minimumScaleFactor(0.8)
             Spacer(minLength: 0)
             if bar.continuesAfter { Image(systemName: "chevron.right").imageScale(.small) }
         }
@@ -61,7 +63,7 @@ private struct DaysOffBarView: View {
         .background(.background, in: shape)
         .clipShape(shape)
         .contentShape(Rectangle())
-        .calendarClicks {
+        .calendarClicks(pressOpens: true) {
             editing.select(.daysOff(bar.period.id))
         } doubleClick: {
             editing.editDaysOff(bar.period)
@@ -70,6 +72,7 @@ private struct DaysOffBarView: View {
             Button("Delete", role: .destructive) { editing.deleteDaysOff(bar.period.id) }
         }
         .help(Text(verbatim: Format.period(first: bar.period.first, last: bar.period.last)))
+        .accessibilityLabel(Text(verbatim: "\(title), \(Format.period(first: bar.period.first, last: bar.period.last))"))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
