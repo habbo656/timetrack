@@ -56,8 +56,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         running: { [unowned self] in status.running.map { InputLineModel.Running(activity: $0.activity, project: $0.project) } },
         submit: { [unowned self] command in perform(command) })
     private let awayTimeWindow = AwayTimeWindowController()
-    /// Names an Activity whose Time Entry was discarded for lasting under a minute.
-    private let discardHint = DiscardHintController()
+    /// Names an Activity whose Time Entry was discarded for lasting under a minute, and tells when saving failed.
+    private let hint = HintController()
     /// The open Away Time dialog. Until it is answered, starting and stopping only bring it back
     /// to the front, so tracking cannot change under it.
     private var pendingAwayTime: AwayTimeModel?
@@ -87,7 +87,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             menuBar?.refresh()
             if heartbeatTimer != nil { widgets.update() }
         }
-        store.projectBook.onDiscard = { [unowned self] discarded in discardHint.show(discarded.hint) }
+        store.projectBook.onDiscard = { [unowned self] discarded in hint.show(discarded.hint) }
+        store.onSaveFailure = { [unowned self] message in hint.show(message, for: .seconds(8)) }
         store.requestEdit = { [unowned self] in
             awayMonitor.pollIdleTime()
             guard let pendingAwayTime else { return true }
@@ -219,7 +220,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 NSSound.beep()
                 return
             }
-            store.resolveAwayTime(assignment, thenTracking: thenTracking)
+            guard store.resolveAwayTime(assignment, thenTracking: thenTracking) else { return }
             menuBar?.refresh()
             pendingAwayTime = nil
             awayTimeWindow.close()
@@ -294,6 +295,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
         perform(.stop)
-        return discardHint.visiblePanel?.contentView?.superview
+        return hint.visiblePanel?.contentView?.superview
     }
 }

@@ -15,108 +15,49 @@ final class PrototypeStore {
             onChange?()
         }
     }
+    /// After a failure to store one, they show the stored values again.
     var settings: MockSettings {
         didSet {
-            if settings.inactivityMinutes != oldValue.inactivityMinutes || settings.shortAwayMinutes != oldValue.shortAwayMinutes {
-                do {
-                    try projectBook.setInactivityMinutes(settings.inactivityMinutes)
-                    try projectBook.setShortAwayMinutes(settings.shortAwayMinutes)
-                } catch {
-                    NSLog("Timetrack: cannot store the Away Time thresholds: \(error)")
-                }
-            }
-            if settings.isReminderOn != oldValue.isReminderOn || settings.reminderDelayMinutes != oldValue.reminderDelayMinutes
-                || settings.reminderIntervalMinutes != oldValue.reminderIntervalMinutes {
-                do {
-                    try projectBook.setReminderOn(settings.isReminderOn)
-                    try projectBook.setReminderDelayMinutes(settings.reminderDelayMinutes)
-                    try projectBook.setReminderIntervalMinutes(settings.reminderIntervalMinutes)
-                } catch {
-                    NSLog("Timetrack: cannot store the reminder settings: \(error)")
-                }
-                if settings.isReminderOn, !oldValue.isReminderOn { onReminderSwitchedOn?() }
-            }
-            if settings.launchesAtLogin != oldValue.launchesAtLogin {
-                do {
-                    try projectBook.setLaunchesAtLogin(settings.launchesAtLogin)
-                } catch {
-                    NSLog("Timetrack: cannot store launch at login: \(error)")
-                }
-                // Isolated runs never touch the system's login items.
-                if !LaunchOptions.usesIsolatedStore { LoginItem.apply(settings.launchesAtLogin) }
-            }
-            if settings.showsWeekend != oldValue.showsWeekend {
-                do {
-                    try projectBook.setShowsWeekend(settings.showsWeekend)
-                } catch {
-                    NSLog("Timetrack: cannot store Show weekend: \(error)")
-                }
-            }
-            if settings.roundingGridMinutes != oldValue.roundingGridMinutes {
-                do {
-                    try projectBook.setRoundingGridMinutes(settings.roundingGridMinutes)
-                } catch {
-                    NSLog("Timetrack: cannot store the rounding grid: \(error)")
-                }
-            }
-            if settings.gapLimitMinutes != oldValue.gapLimitMinutes {
-                do {
-                    try projectBook.setGapLimitMinutes(settings.gapLimitMinutes)
-                } catch {
-                    NSLog("Timetrack: cannot store the gap limit: \(error)")
-                }
-            }
-            if settings.menuBarDisplay != oldValue.menuBarDisplay {
-                do {
-                    try projectBook.setMenuBarDisplay(settings.menuBarDisplay.rawValue)
-                } catch {
-                    NSLog("Timetrack: cannot store the menu bar display: \(error)")
-                }
-            }
+            guard !isRestoringSettings else { return }
+            attempt(saveSettingMessage) { try storeSettings(changedFrom: oldValue) } onFailure: { settings = Self.storedSettings(in: projectBook) }
             onChange?()
         }
     }
     /// Whether the language model writes the Project Summaries; changed through the Summarizer, since it may be waiting for it.
     var summarizesWithModel: Bool {
         didSet {
-            do {
-                try summarizer.setSummarizesWithModel(summarizesWithModel)
-            } catch {
-                NSLog("Timetrack: cannot store Summarize with AI: \(error)")
-            }
+            guard !isRestoringSettings else { return }
+            attempt(saveSettingMessage) { try summarizer.setSummarizesWithModel(summarizesWithModel) }
+                onFailure: { summarizesWithModel = projectBook.summarizesWithModel }
         }
     }
     /// The Project Summaries' language and Summary Prompt. Changing them leaves existing summaries as they are.
     var summaryLanguage: SummaryLanguage {
         didSet {
-            do {
-                try projectBook.setSummaryLanguage(summaryLanguage)
-            } catch {
-                NSLog("Timetrack: cannot store the summary language: \(error)")
-            }
+            guard !isRestoringSettings else { return }
+            attempt(saveSettingMessage) { try projectBook.setSummaryLanguage(summaryLanguage) }
+                onFailure: { summaryLanguage = projectBook.summaryLanguage }
             // The default Export Template follows the language.
             exportTemplate = projectBook.exportTemplate
         }
     }
     var summaryPrompt: String {
         didSet {
-            do {
-                try projectBook.setSummaryPrompt(summaryPrompt)
-            } catch {
-                NSLog("Timetrack: cannot store the Summary Prompt: \(error)")
-            }
+            guard !isRestoringSettings else { return }
+            attempt(saveSettingMessage) { try projectBook.setSummaryPrompt(summaryPrompt) }
+                onFailure: { summaryPrompt = projectBook.summaryPrompt }
         }
     }
     /// How "Copy" writes the Report.
     var exportTemplate: String {
         didSet {
-            do {
-                try projectBook.setExportTemplate(exportTemplate)
-            } catch {
-                NSLog("Timetrack: cannot store the Export Template: \(error)")
-            }
+            guard !isRestoringSettings else { return }
+            attempt(saveSettingMessage) { try projectBook.setExportTemplate(exportTemplate) }
+                onFailure: { exportTemplate = projectBook.exportTemplate }
         }
     }
+    /// A setting gets its stored value back, which must not be stored again.
+    @ObservationIgnored private var isRestoringSettings = false
     /// Counts the changes to the real Activities, Time Entries, working hours and Project Summaries: `ProjectBook` is not observable, so
     /// views that show them read this to be updated.
     private(set) var historyRevision = 0
@@ -129,6 +70,8 @@ final class PrototypeStore {
     func showTodayInReport() { todayRequests += 1 }
 
     @ObservationIgnored var onChange: (() -> Void)?
+    /// A change was not saved: the app shows this message.
+    @ObservationIgnored var onSaveFailure: ((_ message: String) -> Void)?
     /// The user switched the no-timer reminder on: the app asks for notification permission.
     @ObservationIgnored var onReminderSwitchedOn: (() -> Void)?
     /// Asked before the Report edits tracked time; `false` refuses (an Away Time dialog is waiting for its answer).
@@ -158,26 +101,75 @@ final class PrototypeStore {
         data.daysOff = []
         data.projectSummaries = []
         self.data = data
-        var settings = MockSettings()
-        // The menu bar display (#16), the Away Time thresholds (#18), launch at login (#19) and the reminder (#20)
-        // and the Report's (#21) are stored with the data (docs/adr/0001).
-        settings.showsWeekend = projectBook.showsWeekend
-        settings.roundingGridMinutes = projectBook.roundingGridMinutes
-        settings.gapLimitMinutes = projectBook.gapLimitMinutes
-        settings.launchesAtLogin = projectBook.launchesAtLogin
-        settings.isReminderOn = projectBook.isReminderOn
-        settings.reminderDelayMinutes = projectBook.reminderDelayMinutes
-        settings.reminderIntervalMinutes = projectBook.reminderIntervalMinutes
-        settings.inactivityMinutes = projectBook.inactivityMinutes
-        settings.shortAwayMinutes = projectBook.shortAwayMinutes
-        let saved = projectBook.menuBarDisplay.flatMap(MockSettings.MenuBarDisplay.init(rawValue:))
-        if let display = LaunchOptions.menuBarDisplay ?? saved {
-            settings.menuBarDisplay = display
-        }
+        var settings = Self.storedSettings(in: projectBook)
+        if let display = LaunchOptions.menuBarDisplay { settings.menuBarDisplay = display }
         // Assigned once, complete: each assignment after the first runs `didSet`, which would store the defaults
         // of the settings not loaded yet over the user's values.
         self.settings = settings
         summarizer.onChange = { [weak self] in self?.historyChanged() }
+    }
+
+    // MARK: Saving
+
+    /// Runs a change that saves. When it fails, the user reads `message` and `onFailure` runs; returns whether it succeeded.
+    @discardableResult
+    func attempt(_ message: String = String(localized: "The change could not be saved."), _ change: () throws -> Void,
+                 onFailure: () -> Void = {}) -> Bool {
+        do {
+            try change()
+            return true
+        } catch {
+            NSLog("Timetrack: \(message) \(error)")
+            isRestoringSettings = true
+            onFailure()
+            isRestoringSettings = false
+            onSaveFailure?(message)
+            return false
+        }
+    }
+
+    private var saveSettingMessage: String {
+        String(localized: "The setting could not be saved.", comment: "Hint after saving failed")
+    }
+
+    /// The settings stored with the data (docs/adr/0001).
+    private static func storedSettings(in book: ProjectBook) -> MockSettings {
+        var settings = MockSettings()
+        settings.showsWeekend = book.showsWeekend
+        settings.roundingGridMinutes = book.roundingGridMinutes
+        settings.gapLimitMinutes = book.gapLimitMinutes
+        settings.launchesAtLogin = book.launchesAtLogin
+        settings.isReminderOn = book.isReminderOn
+        settings.reminderDelayMinutes = book.reminderDelayMinutes
+        settings.reminderIntervalMinutes = book.reminderIntervalMinutes
+        settings.inactivityMinutes = book.inactivityMinutes
+        settings.shortAwayMinutes = book.shortAwayMinutes
+        if let display = book.menuBarDisplay.flatMap(MockSettings.MenuBarDisplay.init(rawValue:)) { settings.menuBarDisplay = display }
+        return settings
+    }
+
+    /// Stores what changed and applies it to the system.
+    private func storeSettings(changedFrom old: MockSettings) throws {
+        func store<Value: Equatable>(_ setting: KeyPath<MockSettings, Value>, _ set: (Value) throws -> Void) throws {
+            if settings[keyPath: setting] != old[keyPath: setting] { try set(settings[keyPath: setting]) }
+        }
+        try store(\.inactivityMinutes, projectBook.setInactivityMinutes)
+        try store(\.shortAwayMinutes, projectBook.setShortAwayMinutes)
+        try store(\.reminderDelayMinutes, projectBook.setReminderDelayMinutes)
+        try store(\.reminderIntervalMinutes, projectBook.setReminderIntervalMinutes)
+        try store(\.isReminderOn) { isOn in
+            try projectBook.setReminderOn(isOn)
+            if isOn { onReminderSwitchedOn?() }
+        }
+        try store(\.showsWeekend, projectBook.setShowsWeekend)
+        try store(\.roundingGridMinutes, projectBook.setRoundingGridMinutes)
+        try store(\.gapLimitMinutes, projectBook.setGapLimitMinutes)
+        try store(\.menuBarDisplay) { try projectBook.setMenuBarDisplay($0.rawValue) }
+        try store(\.launchesAtLogin) { launches in
+            try projectBook.setLaunchesAtLogin(launches)
+            // Isolated runs never touch the system's login items.
+            if !LaunchOptions.usesIsolatedStore { LoginItem.apply(launches) }
+        }
     }
 
     // MARK: Tracking
@@ -185,24 +177,17 @@ final class PrototypeStore {
     /// Starts the Activity with this description and Project now, ending the running Time Entry.
     func start(description: String, projectID: MockProject.ID?) {
         let running = projectBook.runningTimeEntry?.id
-        do {
-            // Starting the running Activity again keeps its Time Entry running.
-            guard try projectBook.start(description, project: projectID.flatMap(projectBook.project)).id != running else { return }
-        } catch {
-            NSLog("Timetrack: cannot start tracking: \(error)")
-            return
+        var started: UUID?
+        attempt(String(localized: "Tracking was not started: the change could not be saved.", comment: "Hint after saving failed")) {
+            started = try projectBook.start(description, project: projectID.flatMap(projectBook.project)).id
         }
-        historyChanged()
+        // Starting the running Activity again keeps its Time Entry running.
+        if let started, started != running { historyChanged() }
     }
 
     func stopTracking() {
-        do {
-            try projectBook.stopTracking()
-        } catch {
-            NSLog("Timetrack: cannot stop tracking: \(error)")
-            return
-        }
-        historyChanged()
+        let message = String(localized: "Tracking was not stopped: the change could not be saved.", comment: "Hint after saving failed")
+        if attempt(message, projectBook.stopTracking) { historyChanged() }
     }
 
     // MARK: Editing in the Report
@@ -234,12 +219,15 @@ final class PrototypeStore {
         }
         do {
             try projectBook.undo(undo)
-        } catch {
-            NSLog("Timetrack: cannot undo “\(name)”: \(error)")
+            historyChanged()
+        } catch is EditUndoError {
+            NSLog("Timetrack: cannot undo “\(name)”: changed since")
             NSSound.beep()
-            return
+        } catch {
+            attempt { throw error }
+            // Stays available, as above.
+            Task { registerUndo(undo, name: name) }
         }
-        historyChanged()
     }
 
     /// What filling the gaps of these Days would change.
@@ -335,13 +323,10 @@ final class PrototypeStore {
     }
 
     /// Changes Target Hours, Days Off or the Overtime Balance's start on the core. `undoName` as in `editHistory`:
-    /// only edits of Days Off can be undone.
-    func editWorkingHours(undoName: String? = nil, _ edit: (ProjectBook) throws -> Void) {
-        do {
-            try editHistory(undoName: undoName, edit)
-        } catch {
-            NSLog("Timetrack: cannot store the working hours: \(error)")
-        }
+    /// only edits of Days Off can be undone. Returns whether it was saved; a dialog stays open otherwise.
+    @discardableResult
+    func editWorkingHours(undoName: String? = nil, _ edit: (ProjectBook) throws -> Void) -> Bool {
+        attempt { try editHistory(undoName: undoName, edit) }
     }
 
     // MARK: Away Time
@@ -353,16 +338,13 @@ final class PrototypeStore {
         if projectBook.historyRevision != before { historyChanged() }
     }
 
-    /// Resolves the pending Away Time in the core.
-    func resolveAwayTime(_ assignment: AwayTimeAssignment, thenTracking: Bool) {
-        guard projectBook.pendingAwayTime != nil else { return }
-        do {
-            try projectBook.resolveAwayTime(assignment, thenTracking: thenTracking)
-        } catch {
-            NSLog("Timetrack: cannot resolve the Away Time: \(error)")
-            return
-        }
+    /// Resolves the pending Away Time in the core; `false` when saving failed and the question stays.
+    func resolveAwayTime(_ assignment: AwayTimeAssignment, thenTracking: Bool) -> Bool {
+        guard projectBook.pendingAwayTime != nil else { return true }
+        let message = String(localized: "Your answer could not be saved. Please try again.", comment: "Hint after saving the Away Time failed")
+        guard attempt(message, { try projectBook.resolveAwayTime(assignment, thenTracking: thenTracking) }) else { return false }
         historyChanged()
+        return true
     }
 
     /// Parses the Input Line against the real Projects, in the input line's terms.

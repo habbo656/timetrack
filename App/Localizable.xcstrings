@@ -2381,6 +2381,17 @@
         }
       }
     },
+    "The setting could not be saved.": {
+      "comment": "Hint after saving failed",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Einstellung konnte nicht gespeichert werden."
+          }
+        }
+      }
+    },
     "The split time must be between start and end.": {
       "localizations": {
         "de": {
@@ -2587,6 +2598,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Die Erfassung stoppt, wenn du deinen Mac verlässt. Bei der Rückkehr entscheidest du, was die Zeit war."
+          }
+        }
+      }
+    },
+    "Tracking was not started: the change could not be saved.": {
+      "comment": "Hint after saving failed",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Erfassung wurde nicht gestartet: Die Änderung konnte nicht gespeichert werden."
+          }
+        }
+      }
+    },
+    "Tracking was not stopped: the change could not be saved.": {
+      "comment": "Hint after saving failed",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Erfassung wurde nicht gestoppt: Die Änderung konnte nicht gespeichert werden."
           }
         }
       }
@@ -2815,6 +2848,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aus deinen Aktivitäten werden Stichpunkte je Projekt, fertig zum Kopieren in deinen Stundenzettel."
+          }
+        }
+      }
+    },
+    "Your answer could not be saved. Please try again.": {
+      "comment": "Hint after saving the Away Time failed",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Antwort konnte nicht gespeichert werden. Bitte versuche es noch einmal."
           }
         }
       }

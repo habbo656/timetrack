@@ -26,7 +26,7 @@ extension ProjectBook {
         } else {
             context.insert(Heartbeat(lastAliveAt: now))
         }
-        try? save()
+        _ = saveUnattended("the heartbeat")
     }
 
     /// The app launched now. A running Time Entry left by the previous run ends at its last heartbeat (never
@@ -44,10 +44,11 @@ extension ProjectBook {
         away = endRunningTimeEntryForAway(running, at: end, since: end, cause: .appNotRunning, returnedAt: now)
         // Its real length is unknown, so it is not one that ended within its first minute.
         if isHeartbeatUnknown { away?.endedWithinFirstMinute = false }
-        try? save()
+        // When this fails, the Time Entry still runs in the store; the user's answer ends it (`endLeftTimeEntry`).
+        _ = saveUnattended("the end of a Time Entry")
     }
 
     private var storedHeartbeat: Heartbeat? {
-        (try? context.fetch(FetchDescriptor<Heartbeat>()))?.first
+        fetch(FetchDescriptor<Heartbeat>()).first
     }
 }
