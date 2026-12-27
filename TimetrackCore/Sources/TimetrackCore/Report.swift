@@ -148,7 +148,7 @@ extension ProjectBook {
     }
 
     /// To the nearest step of the grid, halves rounded up.
-    static func rounded(_ minutes: Int, toGrid grid: Int) -> Int {
+    nonisolated static func rounded(_ minutes: Int, toGrid grid: Int) -> Int {
         let grid = max(grid, 1)
         return Int((Double(minutes) / Double(grid)).rounded(.toNearestOrAwayFromZero)) * grid
     }

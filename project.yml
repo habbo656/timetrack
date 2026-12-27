@@ -64,7 +64,7 @@ targets:
     sources:
       - Widgets
       - path: App/Widgets
-        excludes: [WidgetGallery.swift]
+        excludes: [WidgetGallery.swift, WidgetUpdater.swift]
       - App/Shared/Formatting.swift
       - App/Report/ProjectShareBar.swift
       - App/Localizable.xcstrings
@@ -91,6 +91,9 @@ targets:
       path: Widgets/TimetrackWidgets.entitlements
       properties:
         com.apple.security.app-sandbox: true
+        # Only the widgets' file, not the store (docs/adr/0010).
+        com.apple.security.temporary-exception.files.home-relative-path.read-only:
+          - /Library/Application Support/Timetrack/Widgets/
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: de.habbo656.timetrack.widgets

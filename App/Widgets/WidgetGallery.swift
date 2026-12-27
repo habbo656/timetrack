@@ -1,4 +1,5 @@
 import SwiftUI
+import TimetrackCore
 
 /// All widgets in all their states, for the `widgets` snapshot.
 struct WidgetGallery: View {
@@ -7,19 +8,19 @@ struct WidgetGallery: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 16) {
-                tile { NowWidgetView(content: .tracking(now: now), now: now) }
-                tile { NowWidgetView(content: .longText(now: now), now: now) }
-                tile { NowWidgetView(content: .idle, now: now) }
+                tile { NowWidgetView(state: .tracking(now: now), now: now) }
+                tile { NowWidgetView(state: .longText(now: now), now: now) }
+                tile { NowWidgetView(state: .idle, now: now) }
             }
             HStack(spacing: 16) {
-                ForEach([TodayWidgetContent.partial, .overtime, .empty, .dayOff].indexed, id: \.0) { _, content in
-                    tile { TodayWidgetView(content: content, isMedium: false) }
+                ForEach([WidgetState.idle, .overtime, .untracked, .dayOff].indexed, id: \.0) { _, state in
+                    tile { TodayWidgetView(state: state, isMedium: false) }
                 }
             }
-            ForEach([[TodayWidgetContent.partial, .overtime], [.empty, .dayOff]].indexed, id: \.0) { _, row in
+            ForEach([[WidgetState.idle, .overtime], [.untracked, .dayOff]].indexed, id: \.0) { _, row in
                 HStack(spacing: 16) {
-                    ForEach(row.indexed, id: \.0) { _, content in
-                        tile(width: 345) { TodayWidgetView(content: content, isMedium: true) }
+                    ForEach(row.indexed, id: \.0) { _, state in
+                        tile(width: 345) { TodayWidgetView(state: state, isMedium: true) }
                     }
                 }
             }
