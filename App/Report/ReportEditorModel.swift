@@ -59,6 +59,14 @@ final class ReportEditing {
         return true
     }
 
+    /// Stores the times a drag in the Timeline ended with. The running Time Entry gets only a new start.
+    func changeTimes(of entry: MockTimeEntry, to interval: DateInterval) {
+        guard interval.start != entry.start || (!entry.isRunning && interval.end != entry.end) else { return }
+        edit(entry.id, undoName: String(localized: "Edit Time Entry")) { book, stored in
+            try book.changeTimes(of: stored, start: interval.start, end: entry.isRunning ? nil : interval.end)
+        }
+    }
+
     func merge(_ entry: MockTimeEntry, with neighbourID: MockTimeEntry.ID) {
         edit(entry.id, undoName: String(localized: "Merge Time Entries", comment: "Undo menu item's action")) { book, entry in
             guard let neighbour = book.timeEntry(neighbourID) else { return }
@@ -180,7 +188,8 @@ final class ReportEditing {
         }
     }
 
-    /// The menu offers only edits the core accepts, so a failure means that saving failed.
+    /// The menu and drag & drop offer only edits the core accepts, so a failure means that saving failed or that tracking
+    /// changed during a drag.
     private func edit(_ id: MockTimeEntry.ID, undoName: String, _ change: (ProjectBook, TimeEntry) throws -> Void) {
         guard store.requestEdit(), let stored = store.projectBook.timeEntry(id) else { return }
         applyEdit(undoName: undoName) { book in try change(book, stored) }

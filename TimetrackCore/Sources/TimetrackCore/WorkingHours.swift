@@ -57,7 +57,7 @@ struct TargetHours {
 
 extension Calendar {
     /// The start of the Day after the one starting at `day`; not always midnight, where the clocks skip it.
-    func nextDay(after day: Date) -> Date {
+    public func nextDay(after day: Date) -> Date {
         startOfDay(for: date(byAdding: .day, value: 1, to: day)!)
     }
 

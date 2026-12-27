@@ -1,9 +1,11 @@
 import AppKit
 import SwiftUI
+import TimetrackCore
 import TimetrackMockData
 
 /// Time grid for a Day or Week, below a strip with the Days Off. Clicking a block selects its Time Entry for the Delete key,
-/// double-clicking edits it, double-clicking empty space creates one; drag & drop is deferred to #2.
+/// double-clicking edits it, double-clicking empty space creates one. Dragging a block's edge changes its start or end,
+/// dragging a block moves it, dragging over empty space creates one (`TimelineDragging`).
 struct ReportTimeline: View {
     let model: ReportPrototypeModel
     let days: [Date]
@@ -13,6 +15,14 @@ struct ReportTimeline: View {
     @Environment(ReportEditing.self) private var editing
     @State private var stripSize = CGSize.zero
     @State private var scrollPosition = ScrollPosition(y: 0)
+    @State private var dragging = TimelineDragging()
+    @State private var gridWidth: CGFloat = 0
+    /// Resets also when the gesture is cancelled, unlike its `onEnded`.
+    @GestureState private var isDragging = false
+
+    private var grid: TimelineGrid {
+        TimelineGrid(days: days, calendar: model.calendar, hourHeight: hourHeight, gutterWidth: gutterWidth, width: gridWidth)
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -29,6 +39,11 @@ struct ReportTimeline: View {
                     }
                 }
                 .frame(height: hourHeight * 24)
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { gridWidth = $0 }
+                .coordinateSpace(.named(timelineCoordinateSpace))
+                .simultaneousGesture(dragGesture)
+                .onChange(of: isDragging) { if !isDragging { dragging.end() } }
+                .onDisappear { dragging.end() }
             }
             .scrollPosition($scrollPosition)
             .task {
@@ -36,8 +51,20 @@ struct ReportTimeline: View {
                 try? await Task.sleep(for: .milliseconds(50))
                 scrollToCurrentTime()
             }
-            .onChange(of: days) { scrollToCurrentTime() }
+            .onChange(of: days) {
+                dragging.cancel()
+                scrollToCurrentTime()
+            }
         }
+        .environment(dragging)
+    }
+
+    /// On the whole grid, so that it survives changes of the blocks.
+    private var dragGesture: some Gesture {
+        DragGesture(minimumDistance: 4, coordinateSpace: .named(timelineCoordinateSpace))
+            .updating($isDragging) { _, isDragging, _ in isDragging = true }
+            .onChanged { dragging.drag(from: $0.startLocation, to: $0.location, grid: grid, model: model, editing: editing) }
+            .onEnded { _ in dragging.release() }
     }
 
     private var header: some View {
@@ -122,38 +149,33 @@ struct ReportTimeline: View {
                 // Below the blocks, so it only receives clicks on empty space.
                 Color.clear.contentShape(Rectangle())
                     .gesture(SpatialTapGesture(count: 2).onEnded { tap in
-                        let moment = dayStart.addingTimeInterval(Double(tap.location.y / hourHeight) * 3600)
+                        let moment = dayStart.addingTimeInterval(grid.duration(of: tap.location.y))
                         if !editing.create(at: moment) { NSSound.beep() }
                     })
                     // At once, not only when no second click follows.
                     .simultaneousGesture(TapGesture().onEnded { editing.deselect() })
                 ForEach(model.segments(on: dayStart)) { segment in
-                    TimelineBlock(segment: segment)
-                        .frame(width: geometry.size.width - 4, height: max(height(for: segment), 16))
-                        .offset(x: 2, y: offset(of: segment.start, from: dayStart))
+                    let height = grid.height(from: segment.start, to: segment.end)
+                    TimelineBlock(segment: segment, height: height)
+                        .frame(width: geometry.size.width - 4, height: height)
+                        .offset(x: 2, y: grid.offset(of: segment.start, from: dayStart))
                 }
                 if let creating = editing.creating, case let .create(interval) = creating.kind,
                    model.calendar.isDate(day, inSameDayAs: interval.start) {
                     NewTimeEntryPlaceholder(model: creating)
-                        .frame(width: geometry.size.width - 4, height: max(CGFloat(interval.duration / 3600) * hourHeight, 16))
-                        .offset(x: 2, y: offset(of: interval.start, from: dayStart))
+                        .frame(width: geometry.size.width - 4, height: grid.height(from: interval.start, to: interval.end))
+                        .offset(x: 2, y: grid.offset(of: interval.start, from: dayStart))
                 }
+                DragPreview(day: DateInterval(start: dayStart, end: model.calendar.nextDay(after: dayStart)), grid: grid,
+                            width: geometry.size.width - 4)
                 if model.calendar.isDate(day, inSameDayAs: model.openedAt) {
                     Rectangle().fill(.red).frame(height: 1.5)
                         .allowsHitTesting(false)
-                        .offset(y: offset(of: model.openedAt, from: dayStart))
+                        .offset(y: grid.offset(of: model.openedAt, from: dayStart))
                 }
             }
         }
         .frame(maxWidth: .infinity)
-    }
-
-    private func offset(of date: Date, from dayStart: Date) -> CGFloat {
-        CGFloat(date.timeIntervalSince(dayStart) / 3600) * hourHeight
-    }
-
-    private func height(for segment: EntrySegment) -> CGFloat {
-        CGFloat(segment.end.timeIntervalSince(segment.start) / 3600) * hourHeight
     }
 
     /// Opens with the current time in view, two hours of context above it.
@@ -163,14 +185,60 @@ struct ReportTimeline: View {
     }
 }
 
+private let timelineCoordinateSpace = "timeline"
+
+/// The part on one Day of what is being dragged, with its times on release.
+private struct DragPreview: View {
+    let day: DateInterval
+    let grid: TimelineGrid
+    let width: CGFloat
+    @Environment(TimelineDragging.self) private var dragging
+
+    var body: some View {
+        if let part = dragging.interval?.intersection(with: day), part.duration > 0 {
+            let height = grid.height(from: part.start, to: part.end)
+            Group {
+                if let segment = dragging.segment {
+                    TimelineBlock(segment: segment.with(part), height: height, isDragPreview: true)
+                } else {
+                    NewTimeEntryShape().overlay(alignment: .topLeading) {
+                        Text(verbatim: "\(Format.time(part.start))–\(Format.time(part.end))")
+                            .font(.caption)
+                            .padding(.horizontal, 5)
+                            .padding(.vertical, 1)
+                    }
+                }
+            }
+            .frame(width: width, height: height)
+            .offset(x: 2, y: grid.offset(of: part.start, from: day.start))
+            .allowsHitTesting(false)
+        }
+    }
+}
+
+private extension EntrySegment {
+    func with(_ interval: DateInterval) -> EntrySegment {
+        var segment = self
+        segment.start = interval.start
+        segment.end = interval.end
+        return segment
+    }
+}
+
+private struct NewTimeEntryShape: View {
+    var body: some View {
+        RoundedRectangle(cornerRadius: 5)
+            .fill(.tint.opacity(0.2))
+            .strokeBorder(.tint, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
+    }
+}
+
 /// Marks the place of a new Time Entry and anchors its popup.
 private struct NewTimeEntryPlaceholder: View {
     let model: ReportEditorModel
 
     var body: some View {
-        RoundedRectangle(cornerRadius: 5)
-            .fill(.tint.opacity(0.2))
-            .strokeBorder(.tint, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
+        NewTimeEntryShape()
             .popover(isPresented: Binding(get: { true }, set: { if !$0 { model.close() } }), arrowEdge: .trailing) {
                 ReportEditorView(model: model)
             }
@@ -179,27 +247,36 @@ private struct NewTimeEntryPlaceholder: View {
 
 private struct TimelineBlock: View {
     let segment: EntrySegment
+    let height: CGFloat
+    /// Drawn at the place the Time Entry is dragged to; the times come first, so that a short block shows them too.
+    var isDragPreview = false
     @Environment(ReportEditing.self) private var editing
+    @Environment(TimelineDragging.self) private var dragging
+    @State private var hoveredEdge: TimeEntryEdge?
 
     var body: some View {
         let color = Color.project(segment.project)
         let selection = ReportEditing.Selection.timeEntry(segment.entry.id, day: segment.day)
         let isSelected = editing.selection == selection
-        VStack(alignment: .leading, spacing: 1) {
+        // Two lines do not fit into a short block, which must not grow: its edges are where the times are.
+        let isShort = height < 29
+        let layout = isShort ? AnyLayout(HStackLayout(spacing: 4)) : AnyLayout(VStackLayout(alignment: .leading, spacing: 1))
+        layout {
+            if isDragPreview { Text(segment.timeRange).lineLimit(1).layoutPriority(1) }
             HStack(spacing: 4) {
                 if segment.isRunning {
                     Image(systemName: "record.circle")
                 }
-                Text(segment.activity.description).fontWeight(.medium).lineLimit(2)
+                Text(segment.activity.description).fontWeight(.medium).lineLimit(isShort ? 1 : 2)
             }
-            Text(segment.timeRange)
-                .opacity(0.85)
+            .layoutPriority(isDragPreview ? 0 : 1)
+            if !isDragPreview { Text(segment.timeRange).lineLimit(1).opacity(0.85) }
         }
         .font(.caption)
         .foregroundStyle(.white)
         .padding(.horizontal, 5)
-        .padding(.vertical, 3)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .padding(.vertical, height < 32 ? 1 : 3)
+        .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .topLeading)
         .background(color.opacity(segment.isRunning || isSelected ? 1 : 0.8), in: RoundedRectangle(cornerRadius: 5))
         .overlay {
             if segment.isRunning {
@@ -214,17 +291,22 @@ private struct TimelineBlock: View {
         .clipped()
         .contentShape(Rectangle())
         .calendarClicks {
-            editing.select(selection)
+            if !dragging.suppressesClicks { editing.select(selection) }
         } doubleClick: {
-            editing.open(.edit(segment.entry))
+            if !dragging.suppressesClicks { editing.open(.edit(segment.entry)) }
         } menu: {
             TimeEntryMenu(segment: segment)
         }
+        .onContinuousHover { phase in
+            hoveredEdge = if case let .active(point) = phase { segment.edge(at: point.y, height: height) } else { nil }
+        }
+        .pointerStyle(hoveredEdge.map { .frameResize(position: $0 == .start ? .top : .bottom) })
+        .opacity(!isDragPreview && dragging.segment?.entry.id == segment.entry.id ? 0.3 : 1)
         .help(tooltip)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     private var tooltip: String {
-        "\(segment.activity.description)\n\(Format.projectName(segment.project)) (\(Format.duration(minutes: segment.minutes)))"
+        "\(segment.activity.description)\n\(segment.timeRange)\n\(Format.projectName(segment.project)) (\(Format.duration(minutes: segment.minutes)))"
     }
 }

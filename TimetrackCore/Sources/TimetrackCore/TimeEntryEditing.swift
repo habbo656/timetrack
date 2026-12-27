@@ -37,14 +37,16 @@ extension ProjectBook {
     /// Changes start, end and Activity in one save, for this Time Entry only. `end: nil` keeps the end, so a running
     /// Time Entry keeps running. The Activity is reused when the combination exists.
     public func update(_ entry: TimeEntry, start: Date, end: Date?, description: String, project: Project?) throws {
-        if entry.end == nil, end != nil { throw TimeEntryEditError.endOfRunning }
-        let start = Self.minute(of: start), end = end.map(Self.minute) ?? entry.end
-        try checkInterval(from: start, to: end, of: entry)
-        entry.start = start
-        entry.end = end
+        try setTimes(of: entry, start: start, end: end)
         let previous = entry.activity
         entry.activity = findOrInsertActivity(description: description, project: project)
         if let previous { deleteIfUnused(previous) }
+        try saveEdit()
+    }
+
+    /// Changes start and end only; `end` as in `update`.
+    public func changeTimes(of entry: TimeEntry, start: Date, end: Date?) throws {
+        try setTimes(of: entry, start: start, end: end)
         try saveEdit()
     }
 
@@ -135,13 +137,9 @@ extension ProjectBook {
     /// The interval offered for a new Time Entry at `moment`: 30 minutes from the quarter hour before it, shortened
     /// to fit between the neighbouring Time Entries and now. `nil` where time is already tracked and in the future.
     public func defaultInterval(at moment: Date) -> DateInterval? {
-        let now = currentMinute, entries = timeEntries
-        let isTracked = entries.contains { $0.start <= moment && moment < $0.end ?? now }
-        guard moment < now, !isTracked else { return nil }
-        let previousEnd = entries.map { $0.end ?? now }.filter { $0 <= moment }.max() ?? .distantPast
-        let nextStart = entries.map(\.start).first { $0 > moment } ?? .distantFuture
-        let start = max(Self.step(ofMinutes: 15, before: moment), previousEnd)
-        return DateInterval(start: start, end: min(start.addingTimeInterval(30 * 60), nextStart, now))
+        guard let space = freeSpace(at: moment) else { return nil }
+        let start = max(Self.step(ofMinutes: 15, before: moment), space.start)
+        return DateInterval(start: start, end: min(start.addingTimeInterval(30 * 60), space.end))
     }
 
     /// The middle of a Time Entry, on a 5-minute step when one lies inside, otherwise on a full minute.
@@ -152,6 +150,17 @@ extension ProjectBook {
     }
 
     // MARK: Internals
+
+    /// The untracked time around `moment`, up to the neighbouring Time Entries and the current time; `entry` counts as
+    /// untracked. `nil` where time is already tracked and in the future.
+    func freeSpace(at moment: Date, without entry: TimeEntry? = nil) -> DateInterval? {
+        let now = currentMinute, entries = timeEntries.filter { $0.id != entry?.id }
+        let isTracked = entries.contains { $0.start <= moment && moment < $0.end ?? now }
+        guard moment < now, !isTracked else { return nil }
+        let previousEnd = entries.map { $0.end ?? now }.filter { $0 <= moment }.max() ?? .distantPast
+        let nextStart = entries.map(\.start).first { $0 > moment } ?? .distantFuture
+        return DateInterval(start: previousEnd, end: min(nextStart, now))
+    }
 
     /// `entries` by start. A Time Entry ending at midnight belongs to the Day before.
     private func nearestTimeEntries(from start: Date, to end: Date?, among entries: [TimeEntry],
@@ -166,7 +175,7 @@ extension ProjectBook {
 
     /// Every time zone in use is offset by whole quarters of an hour, so steps of 5 and 15 minutes are
     /// steps of the local clock too.
-    private static func step(ofMinutes minutes: Int, before moment: Date) -> Date {
+    static func step(ofMinutes minutes: Int, before moment: Date) -> Date {
         let seconds = Double(minutes * 60)
         return Date(timeIntervalSinceReferenceDate: (moment.timeIntervalSinceReferenceDate / seconds).rounded(.down) * seconds)
     }
@@ -213,6 +222,15 @@ extension ProjectBook {
         let activity = entry.activity
         context.delete(entry)
         if let activity { deleteIfUnused(activity) }
+    }
+
+    /// Refuses times that cannot be stored. Does not save.
+    private func setTimes(of entry: TimeEntry, start: Date, end: Date?) throws {
+        if entry.end == nil, end != nil { throw TimeEntryEditError.endOfRunning }
+        let start = Self.minute(of: start), end = end.map(Self.minute) ?? entry.end
+        try checkInterval(from: start, to: end, of: entry)
+        entry.start = start
+        entry.end = end
     }
 
     /// Throws when a Time Entry from `start` to `end` (`nil`: running, lasts until now) cannot be stored next to the
