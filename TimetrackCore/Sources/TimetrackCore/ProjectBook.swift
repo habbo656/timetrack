@@ -45,17 +45,15 @@ public final class ProjectBook {
     /// `nil` until `historyIndex` is first read.
     var loadedHistoryIndex: HistoryIndex?
 
-    /// Opens the store at `url`, or an in-memory store when `inMemory` (tests, snapshots).
+    /// Opens the store at `url`, migrating one of an earlier version after copying it (StoreSchema.swift), or an in-memory store when `inMemory` (tests, snapshots).
     public init(inMemory: Bool = false, url: URL? = nil, clock: @escaping () -> Date = { .now }) throws {
         self.clock = clock
-        let configuration = if let url, !inMemory {
-            ModelConfiguration(url: url)
+        let container = if let url, !inMemory {
+            try StoreFile.open(at: url, now: clock())
         } else {
-            ModelConfiguration(isStoredInMemoryOnly: true)
+            try ModelContainer(for: Schema(versionedSchema: StoreSchemaV1.self),
+                               configurations: ModelConfiguration(isStoredInMemoryOnly: true))
         }
-        let container = try ModelContainer(for: Project.self, Activity.self, TimeEntry.self, StoredSettings.self, Heartbeat.self, StoredDaysOff.self,
-                                           StoredProjectSummary.self, StoredTargetHours.self,
-                                           configurations: configuration)
         context = ModelContext(container)
     }
 

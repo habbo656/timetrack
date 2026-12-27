@@ -2,7 +2,7 @@
 
 The app keeps its SwiftData store at `~/Library/Application Support/Timetrack/Timetrack.store`, the standard location Time Machine backs up (spec #5, story 89). `TimetrackCore`'s `ProjectBook` takes either that file URL or an in-memory configuration, so core tests and the app share one public API.
 
-If the store cannot be opened (a failed migration, a damaged file), the app names the error in an alert and quits. Falling back to an in-memory store was rejected: the user would keep working on demo Projects and lose every change at quit without notice.
+If the store cannot be opened (a failed migration, a damaged file), the app names the error in an alert and quits; after a failed migration also the copy made before it (docs/adr/0011). Falling back to an in-memory store was rejected: the user would keep working on demo Projects and lose every change at quit without notice.
 
 The persistent store starts empty. Until #25 an empty one was seeded with four demo Projects (Acme, Internal, Website, Legacy) for the Phase 1 prototype's mock data; in stores from that time they are ordinary Projects, which the user can delete as long as no Time Entries use them.
 

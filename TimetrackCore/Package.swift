@@ -11,7 +11,7 @@ let package = Package(
     targets: [
         // Domain behaviour (Phase 2). Public API is the primary test seam.
         .target(name: "TimetrackCore"),
-        .testTarget(name: "TimetrackCoreTests", dependencies: ["TimetrackCore"]),
+        .testTarget(name: "TimetrackCoreTests", dependencies: ["TimetrackCore"], resources: [.copy("Stores")]),
 
         // Mock data rendered by the Phase 1 UI prototype.
         .target(name: "TimetrackMockData"),
