@@ -32,7 +32,8 @@ struct EntrySegment: Identifiable {
     var end: Date
 
     var minutes: Int { Int(end.timeIntervalSince(start) / 60) }
-    var isRunning: Bool { entry.isRunning }
+    /// As `ReportSegment.isRunning`: not the running Time Entry's part on an earlier Day.
+    var isRunning: Bool
     /// This part selected in the calendar.
     var selection: ReportEditing.Selection { .timeEntry(entry.id, day: day) }
 
@@ -223,6 +224,6 @@ struct ReportPrototypeModel {
         let activity = MockActivity(segment.timeEntry.activity!)
         let entry = MockTimeEntry(segment.timeEntry)!
         return EntrySegment(id: segment.id, entry: entry, activity: activity, project: data.project(activity.projectID),
-                            day: calendar.startOfDay(for: segment.start), start: segment.start, end: segment.end)
+                            day: calendar.startOfDay(for: segment.start), start: segment.start, end: segment.end, isRunning: segment.isRunning)
     }
 }

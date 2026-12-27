@@ -83,7 +83,7 @@ extension ProjectBook {
                 names(segment.timeEntry.activity?.project).merging([
                     "activity": .text(segment.timeEntry.activity?.descriptionText ?? ""),
                     "start": .text(words.time(segment.start, calendar)),
-                    "end": .text(segment.isRunning && !segment.reachesEndOfDay ? words.now : words.time(segment.end, calendar)),
+                    "end": .text(segment.isRunning ? words.now : words.time(segment.end, calendar)),
                     "duration": duration(segment.minutes),
                 ]) { $1 }
             }),

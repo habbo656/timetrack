@@ -13,9 +13,8 @@ public struct ReportSegment: Identifiable {
     public let start: Date
     /// The Time Entry's end, cut at midnight; for the running one the moment the Report counts up to.
     public let end: Date
-    /// Reaches the end of its Day: a running Time Entry's part on this Day does not grow any more.
-    var reachesEndOfDay = false
-    public var isRunning: Bool { timeEntry.end == nil }
+    /// Still grows. The running Time Entry's part on an earlier Day does not: it ended at midnight.
+    public let isRunning: Bool
     public var minutes: Int { Self.minutes(from: start, to: end) }
     static func minutes(from start: Date, to end: Date) -> Int { Int((end.timeIntervalSince(start) / 60).rounded()) }
     /// The Time Entry's id and the segment's start: unique within a Report.
@@ -115,7 +114,7 @@ extension ProjectBook {
                 let start = max(entry.start, dayStart)
                 let end = min(entry.end ?? max(runningUntil, entry.start), dayEnd)
                 guard end > start, entry.activity != nil else { return nil }
-                return ReportSegment(timeEntry: entry, start: start, end: end, reachesEndOfDay: end == dayEnd)
+                return ReportSegment(timeEntry: entry, start: start, end: end, isRunning: entry.end == nil && end < dayEnd)
             }
             let projects = Dictionary(grouping: segments) { $0.timeEntry.activity?.project?.id }.values.map { projectSegments in
                 let activities = Dictionary(grouping: projectSegments) { $0.timeEntry.activity!.id }.values

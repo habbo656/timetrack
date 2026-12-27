@@ -224,7 +224,7 @@ private struct DragPreview: View {
             let frame = grid.frames(adding: part, to: others, on: day.start, width: width).added
             Group {
                 if let segment = dragging.segment {
-                    TimelineBlock(segment: segment.with(part), size: frame.size, isDragPreview: true)
+                    TimelineBlock(segment: segment.with(part, endOfDay: day.end), size: frame.size, isDragPreview: true)
                 } else {
                     NewTimeEntryShape().overlay(alignment: .topLeading) {
                         Text(verbatim: "\(Format.time(part.start))–\(Format.time(part.end))")
@@ -242,10 +242,12 @@ private struct DragPreview: View {
 }
 
 private extension EntrySegment {
-    func with(_ interval: DateInterval) -> EntrySegment {
+    /// The Time Entry's part on another Day or at other times.
+    func with(_ interval: DateInterval, endOfDay: Date) -> EntrySegment {
         var segment = self
         segment.start = interval.start
         segment.end = interval.end
+        segment.isRunning = entry.isRunning && interval.end < endOfDay
         return segment
     }
 }

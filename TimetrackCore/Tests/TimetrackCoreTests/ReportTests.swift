@@ -85,6 +85,16 @@ struct ReportTests {
         #expect(segment.minutes == 40)
     }
 
+    @Test func runningTimeEntrySinceYesterdayRunsOnlyToday() throws {
+        try track("Deploy @Acme", from: at(22, 30), to: nil)
+        clock.now = at(day: 1, 0, 50)
+
+        let segments = report([at(0), at(day: 1, 0)], grid: 1, asOf: clock.now).map { $0.projects[0].activities[0].segments[0] }
+
+        #expect(segments.map(\.isRunning) == [false, true])
+        #expect(segments.map(\.end) == [at(day: 1, 0), at(day: 1, 0, 50)])
+    }
+
     @Test(arguments: [
         (1, 37, 37), (5, 37, 35), (6, 37, 36), (10, 37, 40), (15, 37, 30), (30, 37, 30), (60, 37, 60),
         (15, 7, 0), (15, 8, 15), (5, 2, 0), (60, 29, 0), (60, 30, 60), (6, 3, 6),
