@@ -22,6 +22,8 @@ final class ProjectsModel {
     private(set) var form: ProjectFormModel?
     /// The window that shows the question.
     @ObservationIgnored private let window: () -> NSWindow?
+    /// Tests answer the question here instead of in a sheet.
+    @ObservationIgnored var answerForTests: UnsavedChanges.Answer?
 
     init(store: PrototypeStore, window: @escaping () -> NSWindow?) {
         self.store = store
@@ -87,11 +89,15 @@ final class ProjectsModel {
 
     /// Goes on once the changes are saved or discarded; otherwise the form stays.
     private func ask(then proceed: @escaping () -> Void) {
+        if let answerForTests { return finish(answerForTests, then: proceed) }
         guard let form, let window = window() else { return }
         alert(for: form).beginSheetModal(for: window) { [weak self] response in
-            guard let self else { return }
-            if resolve(UnsavedChanges.answer(response)) { proceed() } else { selection = shown }
+            self?.finish(UnsavedChanges.answer(response), then: proceed)
         }
+    }
+
+    private func finish(_ answer: UnsavedChanges.Answer, then proceed: () -> Void) {
+        if resolve(answer) { proceed() } else { selection = shown }
     }
 
     /// `false`: the user cancelled, or saving was refused and the form tells why.

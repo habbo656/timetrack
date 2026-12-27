@@ -103,3 +103,35 @@ targets:
         DEVELOPMENT_TEAM: ""
         ENABLE_HARDENED_RUNTIME: NO
         GENERATE_INFOPLIST_FILE: NO
+  # Runs without the app: it compiles the app's sources itself, except its entry point and `AppDelegate`, so nothing
+  # opens the store, registers shortcuts or login items, or meets a running Timetrack. APP_TESTS makes every run isolated
+  # (`LaunchOptions`). Without the String Catalog, texts are the English source on every Mac.
+  TimetrackTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - AppTests
+      - path: App
+        excludes: [TimetrackApp.swift, AppDelegate.swift, Info.plist, Localizable.xcstrings, AppIcon.icon]
+    dependencies:
+      - package: TimetrackCore
+        product: TimetrackCore
+      - package: TimetrackCore
+        product: TimetrackMockData
+      - package: KeyboardShortcuts
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: de.habbo656.timetrack.tests
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) APP_TESTS
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "-"
+        DEVELOPMENT_TEAM: ""
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  Timetrack:
+    build:
+      targets:
+        Timetrack: all
+        TimetrackTests: [test]
+    test:
+      targets: [TimetrackTests]

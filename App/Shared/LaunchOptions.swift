@@ -140,13 +140,22 @@ enum LaunchOptions {
 
     /// `--describe-menubar` prints icon, title, tooltip and menu as text and quits.
     static var describeMenuBar: Bool {
-        ProcessInfo.processInfo.arguments.contains("--describe-menubar")
+        arguments.contains("--describe-menubar")
     }
 
     /// `--snapshot <window> <png-path>`: render the named window into a PNG and quit.
     static var snapshot: (window: String, path: String)? {
         guard let window = value(after: "--snapshot"), let path = value(after: "--snapshot", offset: 2) else { return nil }
         return (window, path)
+    }
+
+    /// The app tests always are an isolated run at a pinned time, so they can never reach the user's store or login items.
+    private static var arguments: [String] {
+        #if APP_TESTS
+        ["--now", "2026-12-16T15:00:00"]
+        #else
+        ProcessInfo.processInfo.arguments
+        #endif
     }
 
     private static func date(_ text: String, options: ISO8601DateFormatter.Options) -> Date? {
@@ -157,7 +166,7 @@ enum LaunchOptions {
     }
 
     private static func value(after flag: String, offset: Int = 1) -> String? {
-        let args = ProcessInfo.processInfo.arguments
+        let args = arguments
         guard let index = args.firstIndex(of: flag), args.count > index + offset else { return nil }
         return args[index + offset]
     }
