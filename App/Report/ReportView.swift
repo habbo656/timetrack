@@ -61,10 +61,13 @@ struct ReportView: View {
                 // The Delete key must not reach what is no longer visible.
                 .onChange(of: days) { editing.deselect() }
                 .onChange(of: store.historyRevision) {
-                    // An edit or its undo may have moved the selected period out of view.
-                    if case let .daysOff(id) = editing.selection, !model.daysOffBars(on: days).contains(where: { $0.id == id }) {
-                        editing.deselect()
+                    // An edit or its undo may have removed the selected item or moved it out of view.
+                    let isVisible = switch editing.selection {
+                    case let .daysOff(id): model.daysOffBars(on: days).contains { $0.id == id }
+                    case let .timeEntry(id, day): model.segments(on: day).contains { $0.entry.id == id }
+                    case .days, nil: true
                     }
+                    if !isVisible { editing.deselect() }
                 }
 
                 ReportSidePanel(model: model, period: period, days: days.map(model.dayGroup(for:)),
@@ -77,14 +80,6 @@ struct ReportView: View {
         .sheet(item: $editing.sheet) { ReportEditorView(model: $0) }
         .sheet(item: $editing.fillingGaps) { GapFillView(request: $0, editing: editing) }
         .sheet(item: $editing.daysOffEdit) { DaysOffEditorView(edit: $0, editing: editing) }
-        .alert("Delete Time Entry?", isPresented: Binding(
-            get: { editing.deleting != nil }, set: { if !$0 { editing.deleting = nil } }
-        ), presenting: editing.deleting) { entry in
-            Button("Delete", role: .destructive) { editing.delete(entry) }
-            Button("Cancel", role: .cancel) {}
-        } message: { entry in
-            Text("“\(store.activityDescription(entry.activityID))” from \(Format.time(entry.start)) to \(Format.end(entry.end)) will be removed.")
-        }
         .alert("Replace edited Project Summary?", isPresented: Binding(
             get: { editing.regenerating != nil }, set: { if !$0 { editing.regenerating = nil } }
         ), presenting: editing.regenerating) { place in

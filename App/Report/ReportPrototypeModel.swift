@@ -26,6 +26,8 @@ struct EntrySegment: Identifiable {
     let entry: MockTimeEntry
     let activity: MockActivity
     let project: MockProject?
+    /// The Day's start.
+    let day: Date
     let start: Date
     let end: Date
 
@@ -183,6 +185,6 @@ struct ReportPrototypeModel {
         let activity = MockActivity(segment.timeEntry.activity!)
         let entry = MockTimeEntry(segment.timeEntry)!
         return EntrySegment(id: segment.id, entry: entry, activity: activity, project: data.project(activity.projectID),
-                            start: segment.start, end: segment.end)
+                            day: calendar.startOfDay(for: segment.start), start: segment.start, end: segment.end)
     }
 }

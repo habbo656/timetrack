@@ -97,7 +97,7 @@ struct ReportEditorView: View {
     private var hint: LocalizedStringKey? {
         switch model.kind {
         case .edit: "Changes this Time Entry only."
-        case .changeActivity: "Applies to all Time Entries of this Activity."
+        case .changeActivity: "Applies to all Time Entries of this Activity, on all Days."
         default: nil
         }
     }
@@ -151,8 +151,10 @@ struct ReportEditorView: View {
 
 /// Edit actions on one Time Entry, for its Timeline block and its row in the side panel.
 struct TimeEntryMenu: View {
-    let entry: MockTimeEntry
+    let segment: EntrySegment
     @Environment(ReportEditing.self) private var editing
+
+    private var entry: MockTimeEntry { segment.entry }
 
     var body: some View {
         let neighbours = editing.store.adjacentTimeEntries(to: entry.id)
@@ -164,9 +166,7 @@ struct TimeEntryMenu: View {
             Button("Merge with Adjacent") {}.disabled(true)
         }
         Divider()
-        Button("Delete…", role: .destructive) {
-            if editing.store.requestEdit() { editing.deleting = entry }
-        }
+        Button("Delete", role: .destructive) { editing.delete(entry.id, on: segment.day) }
     }
 
     private func mergeButton(_ neighbour: MockTimeEntry) -> some View {

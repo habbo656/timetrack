@@ -92,11 +92,20 @@ extension ProjectBook {
 
     /// Deleting the running Time Entry stops tracking.
     public func delete(_ entry: TimeEntry) throws {
-        let wasRunning = entry.end == nil
-        remove(entry)
-        try saveEdit()
-        // As after stopping by hand: nothing runs any more, the reminder's delay starts now.
-        if wasRunning { reminder = ReminderState(activeSince: clock()) }
+        try deleting { remove(entry) }
+    }
+
+    /// Deletes only the part on the Day containing `day`; the Days before and after keep theirs. Deleting today's part
+    /// of the running Time Entry stops tracking; after deleting an earlier Day's part, it runs on from the next midnight.
+    public func delete(_ entry: TimeEntry, on day: Date, calendar: Calendar) throws {
+        try deleting { remove(entry, on: day, calendar: calendar) }
+    }
+
+    /// The same for all Time Entries of an Activity.
+    public func delete(_ activity: Activity, on day: Date, calendar: Calendar) throws {
+        try deleting {
+            for entry in Array(activity.timeEntries) { remove(entry, on: day, calendar: calendar) }
+        }
     }
 
     // MARK: What the editors offer
@@ -169,6 +178,34 @@ extension ProjectBook {
         guard let away else { return }
         let stillEndsThere = timeEntries.contains { $0 == away.lastEntry && $0.end == away.start }
         if !stillEndsThere || timeEntries.contains(where: { $0.end ?? .distantFuture > away.start }) { self.away = nil }
+    }
+
+    private func deleting(_ change: () -> Void) throws {
+        let wasRunning = runningTimeEntry != nil
+        change()
+        try saveEdit()
+        // As after stopping by hand: nothing runs any more, the reminder's delay starts now.
+        if wasRunning, runningTimeEntry == nil { reminder = ReminderState(activeSince: clock()) }
+    }
+
+    /// Cuts the Day containing `day` out of the Time Entry. Does not save.
+    private func remove(_ entry: TimeEntry, on day: Date, calendar: Calendar) {
+        let dayStart = calendar.startOfDay(for: day), dayEnd = calendar.nextDay(after: dayStart)
+        let end = entry.end
+        guard entry.start < dayEnd, end ?? .distantFuture > dayStart else { return }
+        // A running one started again at midnight may still have no length.
+        let continuesAfter = end.map { $0 > dayEnd } ?? (currentMinute >= dayEnd)
+        switch (entry.start < dayStart, continuesAfter) {
+        case (false, false): remove(entry)
+        case (false, true): entry.start = dayEnd
+        case (true, false): entry.end = dayStart
+        case (true, true):
+            guard let activity = entry.activity else { return }
+            entry.end = dayStart
+            let rest = TimeEntry(activity: activity, start: dayEnd)
+            rest.end = end
+            context.insert(rest)
+        }
     }
 
     /// Deletes the Time Entry, and its Activity when that was the last one. Does not save.

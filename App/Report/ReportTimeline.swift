@@ -2,8 +2,8 @@ import AppKit
 import SwiftUI
 import TimetrackMockData
 
-/// Time grid for a Day or Week, below a strip with the Days Off. Double-clicking a block edits its Time Entry, double-clicking empty
-/// space creates one; drag & drop is deferred to #2.
+/// Time grid for a Day or Week, below a strip with the Days Off. Clicking a block selects its Time Entry for the Delete key,
+/// double-clicking edits it, double-clicking empty space creates one; drag & drop is deferred to #2.
 struct ReportTimeline: View {
     let model: ReportPrototypeModel
     let days: [Date]
@@ -29,8 +29,6 @@ struct ReportTimeline: View {
                     }
                 }
                 .frame(height: hourHeight * 24)
-                // Also on a block: otherwise the Delete key still deletes the selected Days Off.
-                .simultaneousGesture(TapGesture().onEnded { editing.deselect() })
             }
             .scrollPosition($scrollPosition)
             .task {
@@ -103,6 +101,8 @@ struct ReportTimeline: View {
             }
         }
         .frame(width: gutterWidth)
+        .contentShape(Rectangle())
+        .onTapGesture { editing.deselect() }
     }
 
     private func dayColumn(_ day: Date) -> some View {
@@ -125,6 +125,8 @@ struct ReportTimeline: View {
                         let moment = dayStart.addingTimeInterval(Double(tap.location.y / hourHeight) * 3600)
                         if !editing.create(at: moment) { NSSound.beep() }
                     })
+                    // At once, not only when no second click follows.
+                    .simultaneousGesture(TapGesture().onEnded { editing.deselect() })
                 ForEach(model.segments(on: dayStart)) { segment in
                     TimelineBlock(segment: segment)
                         .frame(width: geometry.size.width - 4, height: max(height(for: segment), 16))
@@ -181,6 +183,8 @@ private struct TimelineBlock: View {
 
     var body: some View {
         let color = Color.project(segment.project)
+        let selection = ReportEditing.Selection.timeEntry(segment.entry.id, day: segment.day)
+        let isSelected = editing.selection == selection
         VStack(alignment: .leading, spacing: 1) {
             HStack(spacing: 4) {
                 if segment.isRunning {
@@ -196,18 +200,28 @@ private struct TimelineBlock: View {
         .padding(.horizontal, 5)
         .padding(.vertical, 3)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(color.opacity(segment.isRunning ? 1 : 0.8), in: RoundedRectangle(cornerRadius: 5))
+        .background(color.opacity(segment.isRunning || isSelected ? 1 : 0.8), in: RoundedRectangle(cornerRadius: 5))
         .overlay {
             if segment.isRunning {
                 RoundedRectangle(cornerRadius: 5)
                     .strokeBorder(.white, style: StrokeStyle(lineWidth: 2, dash: [4, 3]))
+                    .padding(isSelected ? 2 : 0)
+            }
+            if isSelected {
+                RoundedRectangle(cornerRadius: 5).strokeBorder(.primary, lineWidth: 2)
             }
         }
         .clipped()
         .contentShape(Rectangle())
-        .onTapGesture(count: 2) { editing.open(.edit(segment.entry)) }
-        .contextMenu { TimeEntryMenu(entry: segment.entry) }
+        .calendarClicks {
+            editing.select(selection)
+        } doubleClick: {
+            editing.open(.edit(segment.entry))
+        } menu: {
+            TimeEntryMenu(segment: segment)
+        }
         .help(tooltip)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     private var tooltip: String {
