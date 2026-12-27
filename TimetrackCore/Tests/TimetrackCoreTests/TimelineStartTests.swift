@@ -58,6 +58,13 @@ struct TimelineStartTests {
         #expect(visible(0...2, hours: 14) == [5, 19])
     }
 
+    @Test func theRegularWorkingHoursStayVisibleWhereTheRangeJustFits() {
+        clock.now = at(3, 21)
+        #expect(visible(3...3, hours: 14) == [7, 21])
+        clock.now = at(3, 3)
+        #expect(visible(3...3, hours: 14) == [3, 17])
+    }
+
     // MARK: Priorities, when the range does not fit
 
     @Test func theRegularWorkingHoursComeBeforeOtherTimeEntries() throws {

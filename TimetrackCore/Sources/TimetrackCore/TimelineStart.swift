@@ -5,7 +5,7 @@ extension ProjectBook {
     /// In hours since the Day's start, like all times here.
     private static let regularWorkingHours = 7.0...17.0
 
-    /// Kept visible around the current time, so that it is not at the very edge.
+    /// Kept visible around the current time where not everything fits, so that it is not at the very edge.
     private static let currentTimeMargin = 0.5
 
     /// The hour at the top of the Timeline when it shows `days` and has room for `visibleHours`. Where not everything
@@ -23,16 +23,17 @@ extension ProjectBook {
 
         var start = (range.lowerBound + range.upperBound - visibleHours) / 2
         // The most important one comes last: it may move the others out of view again.
-        start = Self.start(nearest: start, showing: Self.regularWorkingHours, visibleHours: visibleHours)
+        start = Self.moved(start, toShow: Self.regularWorkingHours, visibleHours: visibleHours)
         if let currentTime {
-            let surroundings = currentTime - Self.currentTimeMargin...currentTime + Self.currentTimeMargin
-            start = Self.start(nearest: start, showing: surroundings, visibleHours: visibleHours)
+            let margin = range.upperBound - range.lowerBound > visibleHours ? Self.currentTimeMargin : 0
+            let surroundings = currentTime - margin...currentTime + margin
+            start = Self.moved(start, toShow: surroundings, visibleHours: visibleHours)
         }
         return max(min(start, 24 - visibleHours), 0)
     }
 
     /// The start nearest to `start` that shows all of `range`, or nothing else where it does not fit.
-    private static func start(nearest start: Double, showing range: ClosedRange<Double>, visibleHours: Double) -> Double {
+    private static func moved(_ start: Double, toShow range: ClosedRange<Double>, visibleHours: Double) -> Double {
         let first = range.lowerBound, last = range.upperBound - visibleHours
         return min(max(start, min(first, last)), max(first, last))
     }

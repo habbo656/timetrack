@@ -10,7 +10,7 @@ struct ReportTimeline: View {
     let model: ReportPrototypeModel
     let days: [Date]
     /// Each change centres the Timeline again, as on opening; otherwise it keeps its scroll position.
-    let centring: Int
+    let centringRequests: Int
 
     private let hourHeight: CGFloat = 44
     private let gutterWidth: CGFloat = 48
@@ -50,7 +50,7 @@ struct ReportTimeline: View {
             }
             .scrollPosition($scrollPosition)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { visibleHeight = $0 }
-            .task(id: centring) {
+            .task(id: centringRequests) {
                 // Scrolling is ignored before the first layout pass, and other Days may change the visible height.
                 try? await Task.sleep(for: .milliseconds(50))
                 if !Task.isCancelled { centre() }

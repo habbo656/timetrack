@@ -10,7 +10,7 @@ struct ReportView: View {
     @State private var period: ReportPeriod
     @State private var anchor: Date
     /// Counts the presses of "Today", which centre the Timeline even when today is already shown.
-    @State private var timelineCentring = 0
+    @State private var centringRequests = 0
     @FocusState private var isCalendarFocused: Bool
 
     init(store: PrototypeStore, openedAt: Date) {
@@ -46,7 +46,7 @@ struct ReportView: View {
                             period = .day
                         }
                     } else {
-                        ReportTimeline(model: model, days: days, centring: timelineCentring)
+                        ReportTimeline(model: model, days: days, centringRequests: centringRequests)
                     }
                 }
                 .frame(minWidth: 420, maxWidth: .infinity, maxHeight: .infinity)
@@ -151,8 +151,10 @@ struct ReportView: View {
                 }
                 .help("Previous")
                 Button("Today") {
+                    // The Report may have been open for hours.
+                    store.refresh()
                     anchor = model.openedAt
-                    timelineCentring += 1
+                    centringRequests += 1
                 }
                 Button { movePeriod(by: 1) } label: {
                     Image(systemName: "chevron.right")
