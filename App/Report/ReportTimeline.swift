@@ -9,6 +9,8 @@ import TimetrackMockData
 struct ReportTimeline: View {
     let model: ReportPrototypeModel
     let days: [Date]
+    /// Each change centres the Timeline again, as on opening; otherwise it keeps its scroll position.
+    let centring: Int
 
     private let hourHeight: CGFloat = 44
     private let gutterWidth: CGFloat = 48
@@ -17,6 +19,7 @@ struct ReportTimeline: View {
     @State private var scrollPosition = ScrollPosition(y: 0)
     @State private var dragging = TimelineDragging()
     @State private var gridWidth: CGFloat = 0
+    @State private var visibleHeight: CGFloat = 0
     /// Resets also when the gesture is cancelled, unlike its `onEnded`.
     @GestureState private var isDragging = false
 
@@ -46,15 +49,13 @@ struct ReportTimeline: View {
                 .onDisappear { dragging.end() }
             }
             .scrollPosition($scrollPosition)
-            .task {
-                // Scrolling in onAppear is ignored before the first layout pass.
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { visibleHeight = $0 }
+            .task(id: centring) {
+                // Scrolling is ignored before the first layout pass, and other Days may change the visible height.
                 try? await Task.sleep(for: .milliseconds(50))
-                scrollToCurrentTime()
+                if !Task.isCancelled { centre() }
             }
-            .onChange(of: days) {
-                dragging.cancel()
-                scrollToCurrentTime()
-            }
+            .onChange(of: days) { dragging.cancel() }
         }
         .environment(dragging)
     }
@@ -180,10 +181,10 @@ struct ReportTimeline: View {
         .frame(maxWidth: .infinity)
     }
 
-    /// Opens with the current time in view, two hours of context above it.
-    private func scrollToCurrentTime() {
-        let hour = model.calendar.component(.hour, from: model.openedAt)
-        scrollPosition.scrollTo(y: CGFloat(max(hour - 2, 0)) * hourHeight)
+    private func centre() {
+        let start = model.book.timelineStart(days: days, visibleHours: visibleHeight / hourHeight, now: model.openedAt,
+                                             calendar: model.calendar)
+        scrollPosition.scrollTo(y: start * hourHeight)
     }
 }
 
