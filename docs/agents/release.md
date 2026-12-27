@@ -5,8 +5,9 @@ The maintainer publishes a GitHub release; `.github/workflows/release.yml` tests
 ## Publish
 
 1. Choose the next [semantic version](https://semver.org) from the commits since the last release: a `feat` raises the minor version, only `fix` and the like the patch version. Before `1.0.0`, a breaking change raises the minor version too.
-2. `gh release create vX.Y.Z --target main --generate-notes`, or *Releases › Draft a new release* on GitHub. The tag must be exactly `vX.Y.Z`; anything else fails the run. A draft starts nothing until it is published.
-3. The DMG appears on the release when the run is done. After a failure, re-run the jobs; an existing DMG is replaced.
+2. Work through `docs/manual-test-plan.md`: what depends on macOS, a real mouse or another account, and no automated test covers. It builds the DMG of the commit to release and tests it in a separate macOS account.
+3. `gh release create vX.Y.Z --target main --generate-notes`, or *Releases › Draft a new release* on GitHub. The tag must be exactly `vX.Y.Z`; anything else fails the run. A draft starts nothing until it is published.
+4. The DMG appears on the release when the run is done. After a failure, re-run the jobs; an existing DMG is replaced.
 
 ## Release notes
 
