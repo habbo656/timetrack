@@ -192,11 +192,13 @@ private struct ReportList: View {
         Binding {
             expansions[group.id] ?? (group.summary == nil || LaunchOptions.expandsActivities)
         } set: { isExpanded in
-            let changesAll = NSApp.currentEvent?.modifierFlags.contains(.option) == true
-            for id in changesAll ? days.flatMap(\.projects).map(\.id) : [group.id] { expansions[id] = isExpanded }
+            for id in isOptionPressed ? days.flatMap(\.projects).map(\.id) : [group.id] { expansions[id] = isExpanded }
         }
     }
 }
+
+/// Whether the current click expands or collapses all items alike.
+@MainActor private var isOptionPressed: Bool { NSApp.currentEvent?.modifierFlags.contains(.option) == true }
 
 /// Each Project's time over the whole period, below a bar with the Project Shares.
 private struct ProjectTotals: View {
@@ -277,6 +279,8 @@ private struct ProjectCard: View {
     @Binding var showsActivities: Bool
     @Environment(ReportEditing.self) private var editing
     @State private var isHovered = false
+    /// The Activities whose Time Entries are shown.
+    @State private var expandedActivities: Set<MockActivity.ID> = []
     /// The Project Summary's text while it is edited in place, one bullet per line.
     @State private var draft: String?
 
@@ -288,7 +292,7 @@ private struct ProjectCard: View {
             DisclosureGroup(isExpanded: $showsActivities) {
                 VStack(alignment: .leading, spacing: 4) {
                     ForEach(group.activities) { activity in
-                        ActivityRow(day: day, group: activity)
+                        ActivityRow(day: day, group: activity, showsTimeEntries: expansion(of: activity))
                     }
                 }
                 .padding(.top, 4)
@@ -321,6 +325,16 @@ private struct ProjectCard: View {
                 Button("Copy Project Summary", action: copySummary).disabled(group.summary == nil)
                 Button("Edit Project Summary", action: beginEditing)
             }
+        }
+    }
+
+    /// Whether an Activity's Time Entries are shown; with the Option key, a change applies to all Activities of the card.
+    private func expansion(of activity: ActivityGroup) -> Binding<Bool> {
+        Binding {
+            expandedActivities.contains(activity.id)
+        } set: { isExpanded in
+            let ids = isOptionPressed ? group.activities.map(\.id) : [activity.id]
+            if isExpanded { expandedActivities.formUnion(ids) } else { expandedActivities.subtract(ids) }
         }
     }
 
@@ -405,7 +419,7 @@ private struct ActivityRow: View {
     let day: Date
     let group: ActivityGroup
     @Environment(ReportEditing.self) private var editing
-    @State private var showsTimeEntries = false
+    @Binding var showsTimeEntries: Bool
     @State private var isHovered = false
 
     var body: some View {

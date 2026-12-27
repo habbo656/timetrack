@@ -84,7 +84,13 @@ struct ReportTimeline: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 6)
                 .contentShape(Rectangle())
-                .contextMenu { NewDayOffButton(day: day) }
+                .calendarClicks {
+                    editing.clickDay(day)
+                } doubleClick: {
+                    editing.newDayOff(on: day)
+                } menu: {
+                    NewDayOffButton(day: day)
+                }
             }
         }
     }
