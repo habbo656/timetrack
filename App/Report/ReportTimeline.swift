@@ -119,8 +119,10 @@ struct ReportTimeline: View {
     private var hourGutter: some View {
         VStack(spacing: 0) {
             ForEach(0..<24, id: \.self) { hour in
-                Text(verbatim: String(format: "%02d:00", hour))
+                Text(verbatim: HourFormat.text(hour: hour))
                     .font(.caption2.monospacedDigit())
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
                     .foregroundStyle(.secondary)
                     .padding(.trailing, 6)
                     .offset(y: hour == 0 ? 0 : -6)
