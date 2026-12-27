@@ -59,6 +59,41 @@ public struct ReportDay {
     public let targetMinutes: Int
 }
 
+private extension Project {
+    /// By name, No Project (`nil`) last.
+    static func isListed(_ lhs: Project?, before rhs: Project?) -> Bool {
+        switch (lhs, rhs) {
+        case let (l?, r?): l.name.localizedStandardCompare(r.name) == .orderedAscending
+        case (nil, _): false
+        case (_, nil): true
+        }
+    }
+}
+
+/// One Project (or No Project) over all Days of a Report.
+public struct ProjectTotal {
+    /// `nil`: No Project.
+    public let project: Project?
+    /// The sum of the Project's rounded times per Day, so that all totals add up to the Days' `trackedMinutes`.
+    public let minutes: Int
+    /// The part of the Days' tracked time this Project takes, 0...1; 0 while they have none.
+    public let share: Double
+}
+
+extension [ReportDay] {
+    /// The Projects with tracked time on any of these Days, longest first; equally long ones by name, No Project last.
+    public var projectTotals: [ProjectTotal] {
+        let tracked = reduce(0) { $0 + $1.trackedMinutes }
+        return Dictionary(grouping: flatMap(\.projects)) { $0.project?.id }.values
+            .map { days in
+                let minutes = days.reduce(0) { $0 + $1.roundedMinutes }
+                return ProjectTotal(project: days[0].project, minutes: minutes,
+                                    share: tracked > 0 ? Double(minutes) / Double(tracked) : 0)
+            }
+            .sorted { $0.minutes == $1.minutes ? Project.isListed($0.project, before: $1.project) : $0.minutes > $1.minutes }
+    }
+}
+
 extension ProjectBook {
     /// The rounding grids offered, in minutes.
     public static let roundingGrids = [1, 5, 6, 10, 15, 30, 60]
@@ -94,13 +129,7 @@ extension ProjectBook {
                 return ReportProject(project: project, activities: activities,
                                      roundedMinutes: Self.rounded(minutes, toGrid: roundingGridMinutes), summary: summary)
             }
-            .sorted { lhs, rhs in
-                switch (lhs.project, rhs.project) {
-                case let (l?, r?): l.name.localizedStandardCompare(r.name) == .orderedAscending
-                case (nil, _): false
-                case (_, nil): true
-                }
-            }
+            .sorted { Project.isListed($0.project, before: $1.project) }
             let tracked = projects.reduce(0) { $0 + $1.roundedMinutes }
             return ReportDay(day: dayStart, projects: projects.map { project in
                 var project = project

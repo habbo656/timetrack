@@ -23,6 +23,9 @@ final class ReportEditing {
     /// Counts the clicks that select: each moves the keyboard focus to the calendar, for the Delete key.
     private(set) var selectionClicks = 0
 
+    /// What the last click on a Day or Time Entry in the calendar shows in the list beside it.
+    private(set) var reveal: Reveal?
+
     /// Where the selected Days were first clicked; Shift-click and dragging extend from there.
     @ObservationIgnored private var firstSelectedDay: Date?
 
@@ -32,6 +35,15 @@ final class ReportEditing {
         case daysOff(DaysOffPeriod.ID)
         /// A Time Entry's part on one Day, by the Day's start.
         case timeEntry(MockTimeEntry.ID, day: Date)
+    }
+
+    struct Reveal: Equatable {
+        /// The Day's start.
+        let day: Date
+        /// The card of the clicked Time Entry's Project; `nil` for a click on the Day.
+        let card: ProjectGroup.ID?
+        /// Tells two clicks on the same item apart.
+        let number: Int
     }
 
     /// Where a Project Summary belongs.
@@ -110,6 +122,17 @@ final class ReportEditing {
     func clickDay(_ day: Date) {
         let extends = selectedDays != nil && NSApp.currentEvent?.modifierFlags.contains(.shift) == true
         selectDays(from: extends ? firstSelectedDay ?? day : day, to: day)
+        reveal(day: day)
+    }
+
+    /// Selects the Time Entry's part on its Day.
+    func click(_ segment: EntrySegment) {
+        select(.timeEntry(segment.entry.id, day: segment.day))
+        reveal(day: segment.day, card: .init(day: segment.day, projectID: segment.activity.projectID))
+    }
+
+    private func reveal(day: Date, card: ProjectGroup.ID? = nil) {
+        reveal = Reveal(day: day, card: card, number: (reveal?.number ?? 0) + 1)
     }
 
     func selectDays(from first: Date, to last: Date) {

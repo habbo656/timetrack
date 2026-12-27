@@ -21,6 +21,47 @@
         }
       }
     },
+    "%lld Activities": {
+      "comment": "Line in a Project's card that expands its Activities",
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Aktivität"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Aktivitäten"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Activity"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Activities"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld min": {
       "localizations": {
         "de": {
@@ -562,6 +603,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Projektzusammenfassung bearbeiten"
+          }
+        }
+      }
+    },
+    "Edit Time Entry…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeiteintrag bearbeiten …"
           }
         }
       }
@@ -1333,6 +1384,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Überschneidet sich mit „%1$@“ (%2$@, %3$@–%4$@)."
+          }
+        }
+      }
+    },
+    "Option-click expands or collapses all": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klick mit gedrückter Wahltaste klappt alle auf oder zu"
           }
         }
       }

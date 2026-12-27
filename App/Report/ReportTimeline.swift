@@ -294,7 +294,7 @@ private struct TimelineBlock: View {
         .clipped()
         .contentShape(Rectangle())
         .calendarClicks {
-            if !dragging.suppressesClicks { editing.select(selection) }
+            if !dragging.suppressesClicks { editing.click(segment) }
         } doubleClick: {
             if !dragging.suppressesClicks { editing.open(.edit(segment.entry)) }
         } menu: {
