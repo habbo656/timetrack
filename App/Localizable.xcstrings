@@ -196,6 +196,17 @@
         }
       }
     },
+    "Amber": {
+      "comment": "Project colour",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bernstein"
+          }
+        }
+      }
+    },
     "Another Project already has this name.": {
       "localizations": {
         "de": {
@@ -332,6 +343,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wird ein Zeiteintrag"
+          }
+        }
+      }
+    },
+    "Blue": {
+      "comment": "Project colour",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blau"
           }
         }
       }
@@ -962,6 +984,17 @@
         }
       }
     },
+    "Green": {
+      "comment": "Project colour",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grün"
+          }
+        }
+      }
+    },
     "Help": {
       "localizations": {
         "de": {
@@ -1028,6 +1061,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "In {{#projects}}, {{#activities}} und {{#timeEntries}}"
+          }
+        }
+      }
+    },
+    "Input Line": {
+      "comment": "What VoiceOver calls the text field",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eingabezeile"
           }
         }
       }
@@ -1118,6 +1162,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bei der Anmeldung starten"
+          }
+        }
+      }
+    },
+    "Lime": {
+      "comment": "Project colour",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limette"
           }
         }
       }
@@ -1652,6 +1707,17 @@
         }
       }
     },
+    "Pink": {
+      "comment": "Project colour",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rosa"
+          }
+        }
+      }
+    },
     "Prefer another shortcut?": {
       "localizations": {
         "de": {
@@ -1728,6 +1794,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Timetrack beenden"
+          }
+        }
+      }
+    },
+    "Red": {
+      "comment": "Project colour",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rot"
           }
         }
       }
@@ -1991,6 +2068,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sieh dir Tag, Woche oder Monat an und korrigiere Einträge wie in einem Kalender."
+          }
+        }
+      }
+    },
+    "Select": {
+      "comment": "VoiceOver action on a block or bar of the Report",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auswählen"
           }
         }
       }
@@ -2342,6 +2430,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sollstunden"
+          }
+        }
+      }
+    },
+    "Teal": {
+      "comment": "Project colour",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blaugrün"
           }
         }
       }
@@ -2765,6 +2864,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Version"
+          }
+        }
+      }
+    },
+    "Violet": {
+      "comment": "Project colour",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Violett"
           }
         }
       }

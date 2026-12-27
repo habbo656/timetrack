@@ -151,10 +151,19 @@ final class ReportEditing {
         daysOffEdit = DaysOffEdit(periodID: nil, first: days.lowerBound, last: days.upperBound)
     }
 
-    /// What the Return key does; `false` without selected Days.
-    func newDayOffOnSelection() -> Bool {
-        guard let selectedDays else { return false }
-        newDayOff(on: selectedDays.lowerBound)
+    /// What the Return key does: edits the selected Time Entry or Days Off, enters a Day Off on the selected Days.
+    /// `false` without a selection.
+    func openSelection() -> Bool {
+        switch selection {
+        case let .days(days): newDayOff(on: days.lowerBound)
+        case let .timeEntry(id, _):
+            guard let entry = store.projectBook.timeEntry(id).flatMap(MockTimeEntry.init) else { return false }
+            open(.edit(entry))
+        case let .daysOff(id):
+            guard let period = store.projectBook.daysOff(calendar: store.data.calendar).first(where: { $0.id == id }) else { return false }
+            editDaysOff(period)
+        case nil: return false
+        }
         return true
     }
 

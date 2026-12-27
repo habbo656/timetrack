@@ -93,6 +93,8 @@ struct ReportTimeline: View {
                 } menu: {
                     NewDayOffButton(day: day)
                 }
+                .accessibilityLabel(Text(day, format: Self.spokenDay))
+                .accessibilityAddTraits(editing.isSelected(day) ? .isSelected : [])
             }
         }
     }
@@ -115,6 +117,8 @@ struct ReportTimeline: View {
                         }
                         .selectsDaysByDragging(from: day, rows: [days], size: stripSize, editing: editing)
                         .help("Double-click to enter a Day Off")
+                        // The Day's header offers the same.
+                        .accessibilityHidden(true)
                     if day != days.last { Divider() }
                 }
             }
@@ -141,6 +145,8 @@ struct ReportTimeline: View {
         .frame(width: gutterWidth)
         .contentShape(Rectangle())
         .onTapGesture { editing.deselect() }
+        // The blocks tell their times.
+        .accessibilityHidden(true)
     }
 
     private func dayColumn(_ day: Date) -> some View {
@@ -190,7 +196,12 @@ struct ReportTimeline: View {
             }
         }
         .frame(maxWidth: .infinity)
+        // Read Day by Day instead of line by line across them.
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text(day, format: Self.spokenDay))
     }
+
+    private static let spokenDay = Date.FormatStyle.dateTime.weekday(.wide).day().month(.wide)
 
     /// The Time Entry being created, if it is on this Day.
     private func newTimeEntry(on day: Date) -> (editor: ReportEditorModel, interval: DateInterval)? {
@@ -280,11 +291,16 @@ private struct TimelineBlock: View {
     var isDragPreview = false
     @Environment(ReportEditing.self) private var editing
     @Environment(TimelineDragging.self) private var dragging
+    @Environment(\.self) private var environment
     @State private var hoveredEdge: TimeEntryEdge?
 
     var body: some View {
-        let color = Color.project(segment.project)
         let isSelected = editing.selection == segment.selection
+        // Opaque, so that the text's contrast does not depend on what lies behind.
+        let color = SRGBColor(Color.project(segment.project), in: environment)
+            .over(SRGBColor(Color(nsColor: .windowBackgroundColor), in: environment),
+                  opacity: segment.isRunning || isSelected || isDragPreview ? 1 : 0.8)
+        let textColor = Color(color.textColor)
         // Two lines do not fit into a short block, which must not grow: its edges are where the times are.
         let isShort = size.height < 29
         // Next to the Activity, a narrow block has no room for the times; the tooltip shows them.
@@ -299,18 +315,18 @@ private struct TimelineBlock: View {
                 Text(segment.activity.description).fontWeight(.medium).lineLimit(isShort ? 1 : 2)
             }
             .layoutPriority(isDragPreview ? 0 : 1)
-            if !isDragPreview, showsTimes { Text(segment.timeRange).lineLimit(1).opacity(0.85) }
+            if !isDragPreview, showsTimes { Text(segment.timeRange).lineLimit(1) }
         }
         .font(.caption)
-        .foregroundStyle(.white)
+        .foregroundStyle(textColor)
         .padding(.horizontal, 5)
         .padding(.vertical, size.height < 32 ? 1 : 3)
         .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .topLeading)
-        .background(color.opacity(segment.isRunning || isSelected || isDragPreview ? 1 : 0.8), in: RoundedRectangle(cornerRadius: 5))
+        .background(Color(color), in: RoundedRectangle(cornerRadius: 5))
         .overlay {
             if segment.isRunning {
                 RoundedRectangle(cornerRadius: 5)
-                    .strokeBorder(.white, style: StrokeStyle(lineWidth: 2, dash: [4, 3]))
+                    .strokeBorder(textColor, style: StrokeStyle(lineWidth: isSelected ? 1 : 2, dash: [4, 3]))
                     .padding(isSelected ? 2 : 0)
             }
             if isSelected {
@@ -319,7 +335,7 @@ private struct TimelineBlock: View {
         }
         .clipped()
         .contentShape(Rectangle())
-        .calendarClicks {
+        .calendarClicks(pressOpens: true) {
             if !dragging.suppressesClicks { editing.click(segment) }
         } doubleClick: {
             if !dragging.suppressesClicks { editing.open(.edit(segment.entry)) }
@@ -332,6 +348,7 @@ private struct TimelineBlock: View {
         .pointerStyle(hoveredEdge.map { .frameResize(position: $0 == .start ? .top : .bottom) })
         .opacity(!isDragPreview && dragging.segment?.entry.id == segment.entry.id ? 0.3 : 1)
         .help(tooltip)
+        .accessibilityLabel(Text(verbatim: tooltip.replacing("\n", with: ", ")))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 

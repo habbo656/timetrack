@@ -68,7 +68,7 @@ private struct ProjectForm: View {
             Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 12) {
                 GridRow {
                     label("Name")
-                    TextField("Single word, typed as @Name", text: $form.name).textFieldStyle(.roundedBorder)
+                    TextField("Single word, typed as @Name", text: $form.name).textFieldStyle(.roundedBorder).accessibilityLabel("Name")
                 }
                 // An empty name only disables the button.
                 if let nameError = form.nameError, nameError != .emptyName {
@@ -79,7 +79,7 @@ private struct ProjectForm: View {
                 }
                 GridRow {
                     label("Description")
-                    TextField("Optional, e.g. the full name", text: $form.description).textFieldStyle(.roundedBorder)
+                    TextField("Optional, e.g. the full name", text: $form.description).textFieldStyle(.roundedBorder).accessibilityLabel("Description")
                 }
                 GridRow {
                     label("Colour")
@@ -106,13 +106,14 @@ private struct ProjectForm: View {
 
     private var colorChoice: some View {
         HStack(spacing: 8) {
-            ForEach(ProjectPalette.colors, id: \.self) { hex in
+            ForEach(Array(zip(ProjectPalette.colors, ProjectPalette.names)), id: \.0) { hex, name in
                 Button { form.colorHex = hex } label: {
                     Circle().fill(Color(hex: hex)).frame(width: 18, height: 18)
                         .padding(3)
                         .overlay { if hex == form.colorHex { Circle().strokeBorder(.primary, lineWidth: 1.5) } }
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(Text(name))
                 .accessibilityAddTraits(hex == form.colorHex ? .isSelected : [])
             }
             ColorPicker(selection: Binding(get: { Color(hex: form.colorHex) }, set: { form.colorHex = $0.hex }), supportsOpacity: false) {
@@ -120,6 +121,7 @@ private struct ProjectForm: View {
             }
             .labelsHidden()
             .help("Other colour")
+            .accessibilityLabel("Other colour")
         }
     }
 
@@ -152,6 +154,8 @@ private struct ProjectForm: View {
 /// The colours offered for Projects.
 enum ProjectPalette {
     static let colors = ["#3B82F6", "#10B981", "#F59E0B", "#8B5CF6", "#EF4444", "#EC4899", "#14B8A6", "#84CC16"]
+    /// What VoiceOver reads for `colors`, in the same order.
+    static let names: [LocalizedStringResource] = ["Blue", "Green", "Amber", "Violet", "Red", "Pink", "Teal", "Lime"]
 
     /// The first colour no Project has yet.
     static func next(in projects: [MockProject]) -> String {

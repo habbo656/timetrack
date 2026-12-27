@@ -12,6 +12,8 @@ struct InputLineView: View {
                 Image(systemName: model.isTracking ? "record.circle.fill" : "pause.circle")
                     .font(.system(size: 20))
                     .foregroundStyle(model.isTracking ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
+                    // The field's placeholder tells the same.
+                    .accessibilityHidden(true)
                 InputField(model: model)
             }
             .padding(.horizontal, 16)
@@ -39,12 +41,13 @@ struct InputLineView: View {
                         .padding(.horizontal, 10)
                         .padding(.vertical, 4)
                     ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
-                        InputLineRow(row: row, isSelected: index == model.selection)
-                            .contentShape(Rectangle())
-                            .onTapGesture { model.choose(row) }
+                        InputLineRow(row: row, isSelected: index == model.selection) { model.choose(row) }
                     }
                 }
                 .padding(6)
+                .onChange(of: model.selection.flatMap { rows.indices.contains($0) ? rows[$0].id : nil }, initial: true) {
+                    if let selection = model.selection, rows.indices.contains(selection) { VoiceOver.announce(rows[selection].spokenText) }
+                }
             }
         }
         .frame(width: 640)
@@ -53,12 +56,21 @@ struct InputLineView: View {
     }
 }
 
-/// Also a row of the `ProjectTextField` list.
+/// Also a row of the `ProjectTextField` list. The keyboard focus stays in the text field, so whoever moves the selection
+/// announces it.
 struct InputLineRow: View {
     let row: InputLineModel.Row
     let isSelected: Bool
+    let choose: () -> Void
 
     var body: some View {
+        Button(action: choose) { label }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text(verbatim: row.spokenText))
+            .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private var label: some View {
         HStack(spacing: 8) {
             switch row {
             case let .activity(suggestion):
@@ -83,6 +95,7 @@ struct InputLineRow: View {
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
         .background(isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(.clear), in: RoundedRectangle(cornerRadius: 6))
+        .contentShape(Rectangle())
     }
 
     /// The Project's colour, ringed in white on the selection so it stays visible.
@@ -107,6 +120,7 @@ private struct InputField: NSViewRepresentable {
         field.cell?.isScrollable = true
         field.cell?.wraps = false
         field.placeholderString = model.placeholder
+        field.setAccessibilityLabel(String(localized: "Input Line"))
         field.stringValue = model.text
         field.delegate = context.coordinator
         return field
@@ -135,8 +149,14 @@ private struct InputField: NSViewRepresentable {
         func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
             switch selector {
             case #selector(NSResponder.moveDown(_:)): model.moveSelection(by: 1)
-            case #selector(NSResponder.moveUp(_:)): model.moveSelection(by: -1)
-            case #selector(NSResponder.insertNewline(_:)): model.confirm()
+            case #selector(NSResponder.moveUp(_:)): 
+                model.moveSelection(by: -1)
+                // Back in the typed text.
+                if model.selection == nil { VoiceOver.announce(model.text) }
+            case #selector(NSResponder.insertNewline(_:)):
+                model.confirm()
+                // Refused.
+                if let notice = model.notice { VoiceOver.announce(notice) }
             case #selector(NSResponder.insertTab(_:)): model.complete()
             case #selector(NSResponder.cancelOperation(_:)): model.cancel()
             default: return false

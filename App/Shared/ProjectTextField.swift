@@ -236,18 +236,17 @@ private struct ProjectList: View {
             ScrollView {
                 VStack(spacing: 0) {
                     ForEach(completion.projects) { project in
-                        InputLineRow(row: .project(project), isSelected: project.id == completion.selected?.id)
+                        InputLineRow(row: .project(project), isSelected: project.id == completion.selected?.id) { choose(project) }
                             .lineLimit(1)
                             .frame(height: Self.rowHeight)
-                            .contentShape(Rectangle())
-                            .onTapGesture { choose(project) }
                     }
                 }
                 .padding(Self.padding)
             }
             .scrollBounceBehavior(.basedOnSize)
-            .onChange(of: completion.selected?.id) { _, id in
+            .onChange(of: completion.selected?.id, initial: true) { _, id in
                 if let id { proxy.scrollTo(id) }
+                if let project = completion.selected { VoiceOver.announce(InputLineModel.Row.project(project).spokenText) }
             }
         }
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 9))

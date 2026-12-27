@@ -25,6 +25,18 @@ extension Color {
     }
 }
 
+extension SRGBColor {
+    /// As the appearance of `environment` shows it.
+    init(_ color: Color, in environment: EnvironmentValues) {
+        let resolved = color.resolve(in: environment)
+        self.init(red: Double(resolved.red), green: Double(resolved.green), blue: Double(resolved.blue))
+    }
+}
+
+extension Color {
+    init(_ color: SRGBColor) { self.init(red: color.red, green: color.green, blue: color.blue) }
+}
+
 enum Format {
     /// "7:45"; with `signed`, "+0:15" / "−1:30".
     static func duration(minutes: Int, signed: Bool = false) -> String {

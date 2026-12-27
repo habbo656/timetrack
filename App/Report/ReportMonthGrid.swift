@@ -107,9 +107,11 @@ private struct MonthDayCell: View {
         } menu: {
             NewDayOffButton(day: group.day)
         }
+        .help(Text(verbatim: tooltip))
+        .accessibilityLabel(Text(verbatim: spokenText))
+        .accessibilityAddTraits(editing.isSelected(group.day) ? .isSelected : [])
         .overlay(alignment: .topLeading) { number }
         .onHover { isHovered = $0 }
-        .help(Text(verbatim: tooltip))
     }
 
     /// A button of its own over the cell's.
@@ -126,6 +128,15 @@ private struct MonthDayCell: View {
         .onHover { isNumberHovered = $0 }
         .contextMenu { NewDayOffButton(day: group.day) }
         .help("Show Day")
+        .accessibilityLabel(Text(verbatim: "\(String(localized: "Show Day")), \(spokenDate)"))
+    }
+
+    private var spokenDate: String { group.day.formatted(.dateTime.weekday(.wide).day().month(.wide)) }
+
+    /// The Days Off are elements of their own.
+    private var spokenText: String {
+        ([spokenDate] + (group.projects.isEmpty ? [] : [Format.duration(minutes: group.trackedMinutes)])
+            + tooltip.split(separator: "\n").map(String.init)).joined(separator: ", ")
     }
 
     private var background: AnyShapeStyle {

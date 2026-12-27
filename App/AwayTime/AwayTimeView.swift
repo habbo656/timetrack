@@ -14,59 +14,52 @@ struct AwayTimeView: View {
 
             VStack(alignment: .leading, spacing: 10) {
                 Text("Assign the Away Time to").fontWeight(.semibold)
-                RadioRow(.lastActivity, selection: $model.choice) {
+                row(.lastActivity, name: "\(String(localized: "Last Activity:")) \(ActivityLabel.text(model.lastActivity, data: model.data))") {
                     HStack(spacing: 6) {
                         Text("Last Activity:")
                         ActivityLabel(activity: model.lastActivity, data: model.data)
                     }
+                    .accessibilityHidden(true)
                 }
-                RadioRow(.newActivity, selection: $model.choice) {
+                row(.newActivity, name: String(localized: "New Activity:")) {
                     VStack(alignment: .leading, spacing: 4) {
                         HStack {
-                            Text("New Activity:")
+                            Text("New Activity:").accessibilityHidden(true)
                             ProjectTextField(text: $model.newActivityText, data: model.data, completion: model.completion)
                                 .disabled(model.choice != .newActivity)
+                                .accessibilityLabel("New Activity:")
                         }
                         if let notice = model.newActivityNotice {
                             NoticeLabel(text: notice)
                         }
                     }
                 }
-                RadioRow(.existingActivity, selection: $model.choice) {
+                row(.existingActivity, name: String(localized: "Existing Activity:")) {
                     HStack {
-                        Text("Existing Activity:")
-                        Picker(selection: $model.existingActivityID) {
-                            ForEach(model.existingActivities, id: \.id) { activity in
-                                Text(verbatim: "\(activity.descriptionText) (\(Format.projectName(model.data.project(activity.project?.id))))")
-                                    .tag(Optional(activity.id))
-                            }
-                        } label: {
-                            EmptyView()
-                        }
-                        .labelsHidden()
-                        .disabled(model.choice != .existingActivity)
+                        Text("Existing Activity:").accessibilityHidden(true)
+                        PopUpButton(name: String(localized: "Existing Activity:"),
+                                    items: model.existingActivities.map { ($0.id, "\($0.descriptionText) (\(Format.projectName(model.data.project($0.project?.id))))") },
+                                    selection: $model.existingActivityID)
+                            .disabled(model.choice != .existingActivity)
                     }
                 }
-                RadioRow(.discard, selection: $model.choice) {
-                    Text("Discard")
+                row(.discard, name: String(localized: "Discard")) {
+                    Text("Discard").accessibilityHidden(true)
                 }
             }
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel("Assign the Away Time to")
 
             Divider()
 
             VStack(alignment: .leading, spacing: 10) {
                 Text("Afterwards").fontWeight(.semibold)
-                RadioRow(true, selection: $model.keepsTracking) {
-                    if let next = model.nextActivityDescription {
-                        Text("Keep tracking “\(next)”")
-                    } else {
-                        Text("Keep tracking")
-                    }
-                }
-                RadioRow(false, selection: $model.keepsTracking) {
-                    Text("Stop tracking")
-                }
+                afterwardsRow(true, name: model.nextActivityDescription.map { String(localized: "Keep tracking “\($0)”") }
+                    ?? String(localized: "Keep tracking"))
+                afterwardsRow(false, name: String(localized: "Stop tracking"))
             }
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel("Afterwards")
 
             HStack {
                 Spacer()
@@ -80,11 +73,23 @@ struct AwayTimeView: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
+    /// The chosen one has the keyboard focus when the dialog opens.
+    private func row(_ choice: AwayTimeModel.Choice, name: String, @ViewBuilder content: () -> some View) -> some View {
+        RadioRow(choice, selection: $model.choice, group: "assignment", name: name, focusesOnAppear: choice == model.choice, content: content)
+    }
+
+    private func afterwardsRow(_ keepsTracking: Bool, name: String) -> some View {
+        RadioRow(keepsTracking, selection: $model.keepsTracking, group: "afterwards", name: name) {
+            Text(verbatim: name).accessibilityHidden(true)
+        }
+    }
+
     private var header: some View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: "moon.zzz.fill")
                 .font(.system(size: 28))
                 .foregroundStyle(.indigo)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 Text("Welcome back").font(.title2).fontWeight(.semibold)
                 Text("You were away from \(Format.time(model.awayTime.start)) to \(Format.time(model.awayTime.end)) (\(Format.duration(minutes: model.awayTime.minutes))).")
@@ -98,6 +103,11 @@ struct AwayTimeView: View {
 private struct ActivityLabel: View {
     let activity: Activity
     let data: MockDataSet
+
+    /// As VoiceOver reads it.
+    static func text(_ activity: Activity, data: MockDataSet) -> String {
+        "\(activity.descriptionText), \(Format.projectName(data.project(activity.project?.id)))"
+    }
 
     var body: some View {
         let project = data.project(activity.project?.id)
@@ -114,19 +124,26 @@ private struct ActivityLabel: View {
 private struct RadioRow<Value: Hashable, Content: View>: View {
     let value: Value
     @Binding var selection: Value
-    @ViewBuilder let content: Content
+    let group: String
+    let name: String
+    let focusesOnAppear: Bool
+    let content: Content
 
-    init(_ value: Value, selection: Binding<Value>, @ViewBuilder content: () -> Content) {
+    /// `name` is what VoiceOver reads; text in the label that repeats it is hidden from VoiceOver.
+    init(_ value: Value, selection: Binding<Value>, group: String, name: String, focusesOnAppear: Bool = false,
+         @ViewBuilder content: () -> Content) {
         self.value = value
         _selection = selection
+        self.group = group
+        self.name = name
+        self.focusesOnAppear = focusesOnAppear
         self.content = content()
     }
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Image(systemName: selection == value ? "largecircle.fill.circle" : "circle")
-                .foregroundStyle(selection == value ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
-                .accessibilityAddTraits(selection == value ? [.isButton, .isSelected] : .isButton)
+            RadioButton(name: name, group: group, isOn: selection == value, focusesOnAppear: focusesOnAppear) { selection = value }
+                .fixedSize()
             content
             Spacer(minLength: 0)
         }

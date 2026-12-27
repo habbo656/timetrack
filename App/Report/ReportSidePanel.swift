@@ -437,16 +437,23 @@ private struct ActivityRow: View {
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
                     .contentShape(Rectangle())
-                    .onTapGesture(count: 2) { editing.open(.edit(segment.entry)) }
+                    .opensOnDoubleClick { editing.open(.edit(segment.entry)) }
+                    .accessibilityLabel(Text(verbatim: "\(group.activity.description), \(segment.timeRange), \(Format.duration(minutes: segment.minutes))"))
                     .contextMenu { TimeEntryMenu(segment: segment) }
                 }
             }
             .padding(.leading, 4)
+            // Keeps the rows' own labels apart from the one below.
+            .accessibilityElement(children: .contain)
         } label: {
             HStack {
-                Text(group.activity.description).font(.callout)
-                Spacer()
-                Text(Format.duration(minutes: group.minutes)).font(.callout.monospacedDigit())
+                HStack {
+                    Text(group.activity.description).font(.callout)
+                    Spacer()
+                    Text(Format.duration(minutes: group.minutes)).font(.callout.monospacedDigit())
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityAction(.default, edit)
                 IconButton(symbol: "pencil", help: onlyTimeEntry == nil ? "Edit Activity" : "Edit Time Entry", isVisible: isHovered,
                            action: edit)
             }
@@ -464,6 +471,7 @@ private struct ActivityRow: View {
                 Button("Delete on This Day", role: .destructive) { editing.delete(group.activity, on: day) }
             }
         }
+        .accessibilityLabel(Text(verbatim: group.activity.description))
     }
 
     /// The Activity's Time Entry on this Day, unless it has several.

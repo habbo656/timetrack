@@ -18,6 +18,14 @@ final class InputLineModel {
             case let .project(project): project.id
             }
         }
+
+        /// What VoiceOver reads.
+        var spokenText: String {
+            switch self {
+            case let .activity(suggestion): "\(suggestion.description), \(Format.projectName(suggestion.project))"
+            case let .project(project): ["@\(project.name)", project.description].compactMap { $0 }.joined(separator: ", ")
+            }
+        }
     }
 
     /// A previous Activity offered while typing.
