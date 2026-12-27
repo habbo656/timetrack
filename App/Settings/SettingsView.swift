@@ -146,15 +146,15 @@ private struct WorkingHoursSettings: View {
                 let startDate = Binding(
                     get: { store.overtimeStartDate },
                     set: { date in store.editWorkingHours { try $0.setOvertimeStartDate(date, calendar: calendar) } })
-                DatePicker("Start date", selection: startDate, in: startDates, displayedComponents: .date)
+                DatePicker("Start date", selection: startDate, in: calendar.selectableDays, displayedComponents: .date)
             }
         }
     }
+}
 
-    /// The lower bound keeps a mistyped year from making the balance count centuries of Days.
-    private var startDates: PartialRangeFrom<Date> {
-        calendar.date(from: DateComponents(year: 2000))!...
-    }
+extension Calendar {
+    /// The Days offered in Settings: the lower bound keeps a mistyped year from making the balance count centuries of Days.
+    var selectableDays: PartialRangeFrom<Date> { date(from: DateComponents(year: 2000))!... }
 }
 
 /// A text of several lines that can be reset to its default.

@@ -82,6 +82,8 @@ private struct TargetHoursEditorView: View {
     @State private var hours: String
     @State private var workingDays: Set<Weekday>
     @State private var validFrom: Date
+    /// Read by `body`: at midnight a chosen "today" becomes a past Day, which `consequences` must say.
+    @State private var dayChanges = 0
 
     init(edit: TargetHoursEdit, store: PrototypeStore) {
         self.edit = edit
@@ -94,17 +96,18 @@ private struct TargetHoursEditorView: View {
     /// `nil` while the text is not a duration.
     private var weekMinutes: Int? { Format.minutes(hours) }
 
-    private var problem: LocalizedStringKey? {
-        guard let weekMinutes else { return "Enter the hours as 38:30 or 38.5." }
+    private var problem: String? {
+        guard let weekMinutes else { return String(localized: "Enter the hours as 38:30 or 38.5.") }
         return switch ProjectBook.targetHoursError(weekMinutes: weekMinutes, workingDays: workingDays) {
-        case .negative: "Enter the hours as 38:30 or 38.5."
-        case .noWorkingDay: "Choose at least one working day."
-        case .moreThanADay: "A Day cannot have more than 24 hours."
+        case .negative: String(localized: "Enter the hours as 38:30 or 38.5.")
+        case .noWorkingDay: String(localized: "Choose at least one working day.")
+        case .moreThanADay: String(localized: "A Day cannot have more than 24 hours.")
         case nil: nil
         }
     }
 
     var body: some View {
+        let _ = dayChanges
         VStack(alignment: .leading, spacing: 14) {
             Text(edit.isPlanned ? "Edit Planned Target Hours" : "Change Target Hours").font(.headline)
             Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 10) {
@@ -126,12 +129,12 @@ private struct TargetHoursEditorView: View {
                 }
                 GridRow {
                     label("Valid from")
-                    DatePicker("Valid from", selection: $validFrom, in: store.data.calendar.date(from: DateComponents(year: 2000))!...,
+                    DatePicker("Valid from", selection: $validFrom, in: store.data.calendar.selectableDays,
                                displayedComponents: .date).labelsHidden()
                 }
             }
             if let problem {
-                Label(problem, systemImage: "exclamationmark.triangle").font(.callout).foregroundStyle(.red)
+                NoticeLabel(text: problem)
             }
             consequences
             HStack {
@@ -143,6 +146,7 @@ private struct TargetHoursEditorView: View {
         .padding(16)
         .frame(width: 460)
         .fixedSize(horizontal: false, vertical: true)
+        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in dayChanges += 1 }
         // A focused date picker keeps Return from the default button.
         .onKeyPress(.return) {
             save()
@@ -222,17 +226,20 @@ private extension Format {
         return sorted.map(weekday).joined(separator: ", ")
     }
 
+    /// Far more than a week has, which the core refuses with its reason; more would overflow.
+    private static let maximalHours = 9999
+
     /// "38:30", "38.5", "38,5" or "38" as minutes.
     static func minutes(_ text: String) -> Int? {
         let text = text.trimmingCharacters(in: .whitespaces)
         let parts = text.split(separator: ":", omittingEmptySubsequences: false)
         if parts.count == 2 {
             guard parts.allSatisfy({ !$0.isEmpty && $0.allSatisfy(\.isNumber) }), parts[1].count == 2,
-                  let hours = Int(parts[0]), let minutes = Int(parts[1]), hours <= 168, minutes < 60 else { return nil }
+                  let hours = Int(parts[0]), let minutes = Int(parts[1]), hours <= maximalHours, minutes < 60 else { return nil }
             return hours * 60 + minutes
         }
         guard text.allSatisfy({ $0.isNumber || $0 == "." || $0 == "," }),
-              let hours = Double(text.replacingOccurrences(of: ",", with: ".")), hours <= 168 else { return nil }
+              let hours = Double(text.replacingOccurrences(of: ",", with: ".")), hours <= Double(maximalHours) else { return nil }
         return Int((hours * 60).rounded())
     }
 }

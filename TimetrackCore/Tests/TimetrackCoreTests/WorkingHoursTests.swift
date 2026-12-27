@@ -34,7 +34,7 @@ struct WorkingHoursTests {
     }
 
     /// Runs `change` on a store on disk, then `check` on the same store opened again.
-    func reopening(_ change: (ProjectBook) throws -> Void, _ check: (ProjectBook) throws -> Void) throws {
+    static func reopening(_ change: (ProjectBook) throws -> Void, _ check: (ProjectBook) throws -> Void) throws {
         let url = URL.temporaryDirectory.appending(path: "WorkingHoursTests-\(UUID().uuidString).store")
         defer { try? FileManager.default.removeItem(at: url) }
         do { try change(ProjectBook(url: url)) }
@@ -73,7 +73,7 @@ struct WorkingHoursTests {
     }
 
     @Test func periodsPersistAndAreListedByDate() throws {
-        try reopening {
+        try Self.reopening {
             try $0.addDaysOff(from: at(day: 20), to: at(day: 24), calendar: calendar)
             try $0.addDaysOff(from: at(day: 7), to: at(day: 7), calendar: calendar)
         } _: { book in
@@ -181,7 +181,7 @@ struct WorkingHoursTests {
     }
 
     @Test func theStartDatePersists() throws {
-        try reopening {
+        try Self.reopening {
             try $0.setOvertimeStartDate(at(day: -30, 12), calendar: calendar)
         } _: { book in
             #expect(book.overtimeStartDate(calendar: calendar) == at(day: -30))

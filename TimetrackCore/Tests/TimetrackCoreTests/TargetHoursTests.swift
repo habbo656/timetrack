@@ -149,7 +149,7 @@ struct TargetHoursTests {
     // MARK: Stored
 
     @Test func targetHoursStoredBeforeTheChangeStayValidUntilANewDate() throws {
-        try reopening {
+        try WorkingHoursTests.reopening {
             $0.settingsForChange.targetMinutes = [480, 480, 480, 480, 360, 0, 120]
             try $0.save()
         } _: { book in
@@ -163,18 +163,10 @@ struct TargetHoursTests {
     }
 
     @Test func targetHoursPersist() throws {
-        try reopening {
+        try WorkingHoursTests.reopening {
             try $0.setTargetHours(weekMinutes: 1200, workingDays: Self.workdays, validFrom: at(day: 2), calendar: calendar)
         } _: { book in
             #expect(targets(1...2, in: book) == [480, 240])
         }
-    }
-
-    /// Runs `change` on a store on disk, then `check` on the same store opened again.
-    func reopening(_ change: (ProjectBook) throws -> Void, _ check: (ProjectBook) throws -> Void) throws {
-        let url = URL.temporaryDirectory.appending(path: "TargetHoursTests-\(UUID().uuidString).store")
-        defer { try? FileManager.default.removeItem(at: url) }
-        do { try change(ProjectBook(url: url)) }
-        try check(ProjectBook(url: url))
     }
 }

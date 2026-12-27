@@ -150,14 +150,17 @@ extension ProjectBook {
 
     /// The change on a later Day; there is at most one.
     public func plannedTargetHours(calendar: Calendar) -> TargetHoursPeriod? {
-        let today = calendar.dayNumber(clock())
-        return storedTargetHours.first { $0.validFromDay > today }.map { Self.period($0, calendar: calendar) }
+        storedPlannedTargetHours(calendar: calendar).first.map { Self.period($0, calendar: calendar) }
     }
 
     public func removePlannedTargetHours(calendar: Calendar) throws {
-        let today = calendar.dayNumber(clock())
-        for planned in storedTargetHours where planned.validFromDay > today { context.delete(planned) }
+        for planned in storedPlannedTargetHours(calendar: calendar) { context.delete(planned) }
         try save()
+    }
+
+    private func storedPlannedTargetHours(calendar: Calendar) -> [StoredTargetHours] {
+        let today = calendar.dayNumber(clock())
+        return storedTargetHours.filter { $0.validFromDay > today }
     }
 
     /// What `setTargetHours` with this date replaces, by date.
