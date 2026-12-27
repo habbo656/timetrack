@@ -37,6 +37,12 @@ public struct DaysOffPeriod: Identifiable, Equatable, Sendable {
     public let last: Date
 }
 
+/// Why Days Off are refused; nothing changes.
+public enum DaysOffError: Error, Equatable, Sendable {
+    /// They start before `Calendar.earliestSelectableDay`, which it carries.
+    case tooEarly(earliest: Date)
+}
+
 /// Target Hours as the user enters them.
 public struct TargetHoursPeriod: Equatable, Sendable {
     /// The start of the first Day they are valid on; `nil` when valid for all Days before the first change.
@@ -123,8 +129,8 @@ struct TargetHours {
 }
 
 extension Calendar {
-    /// The first Day that can be chosen as a date from which something counts: it keeps a mistyped year from making the
-    /// Overtime Balance count centuries of Days.
+    /// The first Day that can be chosen as a date, also of Time Entries and Days Off: it keeps a mistyped year from making
+    /// the Overtime Balance count centuries of Days.
     public var earliestSelectableDay: Date { date(from: DateComponents(year: 2000))! }
 
     /// The start of the Day after the one starting at `day`; not always midnight, where the clocks skip it.
@@ -247,7 +253,7 @@ extension ProjectBook {
     /// Makes every Day between the two moments a Day Off, both included and in either order. A period that is
     /// already listed is not added again.
     public func addDaysOff(from: Date, to: Date, calendar: Calendar) throws {
-        let (first, last) = Self.period(from, to, calendar: calendar)
+        let (first, last) = try Self.period(from, to, replacing: nil, calendar: calendar)
         guard !storedDaysOff.contains(where: { $0.firstDay == first && $0.lastDay == last }) else { return }
         context.insert(StoredDaysOff(firstDay: first, lastDay: last))
         try save()
@@ -257,7 +263,7 @@ extension ProjectBook {
     public func changeDaysOff(_ id: UUID, from: Date, to: Date, calendar: Calendar) throws {
         let stored = storedDaysOff
         guard let period = stored.first(where: { $0.id == id }) else { return }
-        let (first, last) = Self.period(from, to, calendar: calendar)
+        let (first, last) = try Self.period(from, to, replacing: period, calendar: calendar)
         for other in stored where other.id != id && other.firstDay == first && other.lastDay == last {
             context.delete(other)
         }
@@ -273,8 +279,14 @@ extension ProjectBook {
         try save()
     }
 
-    private static func period(_ from: Date, _ to: Date, calendar: Calendar) -> (first: Int, last: Int) {
-        (calendar.dayNumber(min(from, to)), calendar.dayNumber(max(from, to)))
+    /// Throws when the period starts too early; one stored with an earlier Day may keep it.
+    private static func period(_ from: Date, _ to: Date, replacing stored: StoredDaysOff?,
+                               calendar: Calendar) throws -> (first: Int, last: Int) {
+        let first = calendar.dayNumber(min(from, to)), earliest = calendar.earliestSelectableDay
+        guard first >= min(calendar.dayNumber(earliest), stored?.firstDay ?? .max) else {
+            throw DaysOffError.tooEarly(earliest: earliest)
+        }
+        return (first, calendar.dayNumber(max(from, to)))
     }
 
     // MARK: Overtime Balance

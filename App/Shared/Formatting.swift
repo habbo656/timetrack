@@ -51,6 +51,11 @@ enum Format {
 
     static func day(_ date: Date) -> String { period(first: date, last: date) }
 
+    /// Why a Time Entry or Days Off starting before `earliest` are refused.
+    static func tooEarlyNotice(earliest: Date) -> String {
+        String(localized: "Dates before \(day(earliest)) cannot be used.", comment: "Notice in an editor; the first possible date")
+    }
+
     /// The most hours `minutes(_:signed:)` accepts: far more than anyone enters; much more would overflow.
     static let maximalHours = 9999
 

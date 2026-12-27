@@ -13,7 +13,7 @@ A description of work, optionally assigned to one Project. The same description 
 _Avoid_: Task, job, Tätigkeit
 
 **Time Entry**:
-One continuous interval of tracked time belonging to exactly one Activity. Every start of tracking creates a new Time Entry; at most one Time Entry is running at any moment, and Time Entries never overlap. Times are stored to the minute; a Time Entry stopped or switched by hand within the minute it started is discarded, and a brief hint names its Activity. When tracking stops automatically that early, it is kept until the user has decided about the Away Time, and discarded then unless it is extended.
+One continuous interval of tracked time belonging to exactly one Activity. Every start of tracking creates a new Time Entry; at most one Time Entry is running at any moment, and Time Entries never overlap. Times are stored to the minute; a Time Entry stopped or switched by hand within the minute it started is discarded, and a brief hint names its Activity. When tracking stops automatically that early, it is kept until the user has decided about the Away Time, and discarded then unless it is extended. Entered or changed by hand, it starts on 1 January 2000 at the earliest and lasts at most 24 hours, the running one up to now; one that is longer already (left running, or merged) stays and can be shortened, not extended.
 _Avoid_: Session, log, record
 
 **Input Line**:
@@ -100,7 +100,7 @@ The working time the user intends to work on a Day. Entered as hours per week wi
 _Avoid_: Soll, quota, expected hours
 
 **Day Off**:
-A Day marked as vacation, holiday or sick leave; its Target Hours are zero. Days Off are entered as periods, first and last Day included; periods may overlap, so a holiday within a vacation stays a Day Off when the vacation is removed. They are entered in the Report, which shows each period as a bar across its Days.
+A Day marked as vacation, holiday or sick leave; its Target Hours are zero. Days Off are entered as periods, first and last Day included; periods may overlap, so a holiday within a vacation stays a Day Off when the vacation is removed. The first Day is 1 January 2000 at the earliest. They are entered in the Report, which shows each period as a bar across its Days.
 _Avoid_: Absence, leave
 
 **Overtime Balance**:

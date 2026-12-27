@@ -49,6 +49,29 @@ struct WorkingHoursTests {
 
     // MARK: Days Off
 
+    @Test func daysOffStartOnTheEarliestSelectableDayOrLater() throws {
+        let earliest = calendar.earliestSelectableDay, dayBefore = earliest.addingTimeInterval(-86_400)
+        let refusal = DaysOffError.tooEarly(earliest: earliest)
+        #expect(throws: refusal) { try book.addDaysOff(from: dayBefore, to: at(day: 1), calendar: calendar) }
+        #expect(throws: refusal) { try book.addDaysOff(from: at(day: 1), to: dayBefore, calendar: calendar) }
+        #expect(book.daysOff(calendar: calendar).isEmpty)
+        try book.addDaysOff(from: earliest, to: earliest, calendar: calendar)
+        let id = try #require(book.daysOff(calendar: calendar).first).id
+        #expect(throws: refusal) { try book.changeDaysOff(id, from: dayBefore, to: earliest, calendar: calendar) }
+        #expect(book.daysOff(calendar: calendar).map(\.first) == [earliest])
+    }
+
+    @Test func aPeriodStoredWithAnEarlierDayCanStillBeChanged() throws {
+        let stored = StoredDaysOff(firstDay: 1999_12_20, lastDay: 1999_12_31)
+        book.context.insert(stored)
+        try book.save()
+        try book.changeDaysOff(stored.id, from: calendar.day(number: 1999_12_20), to: calendar.day(number: 2000_01_02), calendar: calendar)
+        #expect(stored.lastDay == 2000_01_02)
+        #expect(throws: DaysOffError.self) {
+            try book.changeDaysOff(stored.id, from: calendar.day(number: 1999_12_19), to: at(day: 0), calendar: calendar)
+        }
+    }
+
     @Test func aDayOffHasNoTargetHours() throws {
         try book.addDaysOff(from: at(day: 1, 12), to: at(day: 1, 12), calendar: calendar)
         let days = report([at(day: 0), at(day: 1), at(day: 2)])

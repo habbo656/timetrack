@@ -16,6 +16,8 @@ struct DaysOffEditorView: View {
     let editing: ReportEditing
     @State private var first: Date
     @State private var last: Date
+    /// Why the last attempt to save failed.
+    @State private var refusal: String?
 
     init(edit: DaysOffEdit, editing: ReportEditing) {
         self.edit = edit
@@ -31,7 +33,7 @@ struct DaysOffEditorView: View {
             Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 10) {
                 GridRow {
                     label("From")
-                    DatePicker("From", selection: $first, displayedComponents: .date).labelsHidden()
+                    DatePicker("From", selection: $first, in: earliest..., displayedComponents: .date).labelsHidden()
                 }
                 GridRow {
                     label("To")
@@ -42,7 +44,11 @@ struct DaysOffEditorView: View {
                 // A single Day stays one when it is moved.
                 if editing.store.data.calendar.isDate(last, inSameDayAs: old) || last < new { last = new }
             }
+            .onChange(of: [first, last]) { refusal = nil }
             Text("The Target Hours of these Days are zero.").font(.callout).foregroundStyle(.secondary)
+            if let refusal {
+                NoticeLabel(text: refusal)
+            }
             HStack {
                 Spacer()
                 Button("Cancel", role: .cancel) { editing.daysOffEdit = nil }
@@ -61,7 +67,10 @@ struct DaysOffEditorView: View {
         }
     }
 
-    private func save() { editing.save(edit, first: first, last: last) }
+    /// Where the date pickers begin: earlier only when the dialog was opened there.
+    private var earliest: Date { min(editing.store.data.calendar.earliestSelectableDay, edit.first) }
+
+    private func save() { refusal = editing.save(edit, first: first, last: last) }
 
     private func label(_ text: LocalizedStringKey) -> some View {
         Text(text).foregroundStyle(.secondary).gridColumnAlignment(.trailing).accessibilityHidden(true)

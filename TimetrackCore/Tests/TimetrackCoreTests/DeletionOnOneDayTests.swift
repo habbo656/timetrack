@@ -60,7 +60,9 @@ struct DeletionOnOneDayTests {
     }
 
     @Test func theDaysBeforeAndAfterKeepTheirParts() throws {
-        let entry = try track("Migration", at(23), at(49))
+        // Left running: too long to be entered by hand.
+        let entry = try run("Migration", since: at(23), now: at(49))
+        try book.stopTracking()
         try book.delete(entry, on: at(24), calendar: calendar)
         #expect(history == ["23:00–24:00 Migration", "48:00–49:00 Migration"])
         #expect(book.activities.count == 1)

@@ -175,7 +175,7 @@ final class TimelineDragging {
         intervalAt = { location in
             guard let entry = book.timeEntry(id) else { return nil }
             let moment = grid.moment(at: edgeOffset + location.y - point.y, on: segment.day, sameSideAs: edgeTime)
-            let time = book.draggedTime(of: edge, of: entry, to: moment)
+            let time = book.draggedTime(of: edge, of: entry, to: moment, calendar: grid.calendar)
             return switch edge {
             // Not up to `model.openedAt`: the Report may have been open for hours, and the start may lie after that.
             case .start: DateInterval(start: time, end: entry.end ?? max(LaunchOptions.now, time))

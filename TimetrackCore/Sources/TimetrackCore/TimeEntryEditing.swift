@@ -7,6 +7,10 @@ public enum TimeEntryEditError: Error, Equatable, Sendable {
     case overlaps(ConflictingTimeEntry)
     case endNotAfterStart
     case inFuture
+    /// Starts before `Calendar.earliestSelectableDay`, which it carries.
+    case tooEarly(earliest: Date)
+    /// Longer than `ProjectBook.maximumDuration`.
+    case tooLong
     /// The running Time Entry ends only by stopping.
     case endOfRunning
     /// The split time is not strictly between start and end.
@@ -32,12 +36,17 @@ public struct ConflictingTimeEntry: Equatable, Sendable {
 }
 
 /// Correcting Time Entries by hand (spec #5, stories 52–61 and 64). Times are cut to the minute; a refused edit throws
-/// `TimeEntryEditError` and changes nothing.
+/// `TimeEntryEditError` and changes nothing. `calendar` decides where the earliest selectable Day starts.
 extension ProjectBook {
+    /// The most time a Time Entry gets by entering or dragging its start and end, against mistyped dates. Tracking,
+    /// Away Time, merging and filling gaps may exceed it: no date is typed there.
+    static let maximumDuration: TimeInterval = 24 * 60 * 60
+
     /// Changes start, end and Activity in one save, for this Time Entry only. `end: nil` keeps the end, so a running
     /// Time Entry keeps running. The Activity is reused when the combination exists.
-    public func update(_ entry: TimeEntry, start: Date, end: Date?, description: String, project: Project?) throws {
-        try setTimes(of: entry, start: start, end: end)
+    public func update(_ entry: TimeEntry, start: Date, end: Date?, description: String, project: Project?,
+                       calendar: Calendar = Calendar(identifier: .gregorian)) throws {
+        try setTimes(of: entry, start: start, end: end, calendar: calendar)
         let previous = entry.activity
         entry.activity = findOrInsertActivity(description: description, project: project)
         if let previous { deleteIfUnused(previous) }
@@ -45,16 +54,18 @@ extension ProjectBook {
     }
 
     /// Changes start and end only; `end` as in `update`.
-    public func changeTimes(of entry: TimeEntry, start: Date, end: Date?) throws {
-        try setTimes(of: entry, start: start, end: end)
+    public func changeTimes(of entry: TimeEntry, start: Date, end: Date?,
+                            calendar: Calendar = Calendar(identifier: .gregorian)) throws {
+        try setTimes(of: entry, start: start, end: end, calendar: calendar)
         try saveEdit()
     }
 
     /// Adds a finished Time Entry; the Activity is reused when the combination exists.
     @discardableResult
-    public func createTimeEntry(_ description: String, project: Project?, start: Date, end: Date) throws -> TimeEntry {
+    public func createTimeEntry(_ description: String, project: Project?, start: Date, end: Date,
+                                calendar: Calendar = Calendar(identifier: .gregorian)) throws -> TimeEntry {
         let start = Self.minute(of: start), end = Self.minute(of: end)
-        try checkInterval(from: start, to: end, of: nil)
+        try checkInterval(from: start, to: end, of: nil, calendar: calendar)
         let entry = TimeEntry(activity: findOrInsertActivity(description: description, project: project), start: start)
         entry.end = end
         context.insert(entry)
@@ -249,20 +260,35 @@ extension ProjectBook {
     }
 
     /// Refuses times that cannot be stored. Does not save.
-    private func setTimes(of entry: TimeEntry, start: Date, end: Date?) throws {
+    private func setTimes(of entry: TimeEntry, start: Date, end: Date?, calendar: Calendar) throws {
         if entry.end == nil, end != nil { throw TimeEntryEditError.endOfRunning }
         let start = Self.minute(of: start), end = end.map(Self.minute) ?? entry.end
-        try checkInterval(from: start, to: end, of: entry)
+        try checkInterval(from: start, to: end, of: entry, calendar: calendar)
         entry.start = start
         entry.end = end
     }
 
+    /// The earliest start an edit may give; a Time Entry stored with an earlier one keeps it, but does not get an even earlier one.
+    func earliestStart(for entry: TimeEntry?, calendar: Calendar) -> Date {
+        min(calendar.earliestSelectableDay, entry?.start ?? .distantFuture)
+    }
+
+    /// The longest duration an edit may give; a longer Time Entry, e.g. a forgotten one, can be shortened step by step.
+    /// The running one counts up to now.
+    func longestDuration(for entry: TimeEntry?) -> TimeInterval {
+        max(Self.maximumDuration, entry.map { ($0.end ?? currentMinute).timeIntervalSince($0.start) } ?? 0)
+    }
+
     /// Throws when a Time Entry from `start` to `end` (`nil`: running, lasts until now) cannot be stored next to the
     /// others; `entry` is the one being changed.
-    private func checkInterval(from start: Date, to end: Date?, of entry: TimeEntry?) throws {
+    private func checkInterval(from start: Date, to end: Date?, of entry: TimeEntry?, calendar: Calendar) throws {
         let now = currentMinute, lastMoment = end ?? now
         guard start <= now, lastMoment <= now else { throw TimeEntryEditError.inFuture }
         guard start < lastMoment || end == nil else { throw TimeEntryEditError.endNotAfterStart }
+        guard start >= earliestStart(for: entry, calendar: calendar) else {
+            throw TimeEntryEditError.tooEarly(earliest: calendar.earliestSelectableDay)
+        }
+        guard lastMoment.timeIntervalSince(start) <= longestDuration(for: entry) else { throw TimeEntryEditError.tooLong }
         let id = entry?.id ?? UUID()
         let overlapping = #Predicate<TimeEntry> { $0.start < lastMoment && ($0.end ?? now) > start && $0.id != id }
         if let conflict = fetchTimeEntries(overlapping, by: SortDescriptor(\.start), limit: 1).first {

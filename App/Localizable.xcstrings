@@ -93,6 +93,17 @@
         }
       }
     },
+    "A Time Entry cannot be longer than 24 hours.": {
+      "comment": "Notice for a Time Entry",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Zeiteintrag kann nicht länger als 24 Stunden sein."
+          }
+        }
+      }
+    },
     "Activities": {
       "localizations": {
         "de": {
@@ -421,6 +432,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lege deine ersten Projekte an, z. B. Kunden oder Produkte. Du kannst jederzeit weitere ergänzen oder ganz darauf verzichten."
+          }
+        }
+      }
+    },
+    "Dates before %@ cannot be used.": {
+      "comment": "Notice in an editor; the first possible date",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Datum vor dem %@ ist nicht möglich."
           }
         }
       }
