@@ -5,14 +5,26 @@ set -euo pipefail
 cd "$(dirname "$0")/../../.."
 export PATH="$PATH:/opt/homebrew/bin"
 out=$PWD/docs/images
-app=build/Build/Products/Debug/Timetrack.app/Contents/MacOS/Timetrack
 tmp=$(mktemp -d)
+app=$tmp/Timetrack.app/Contents/MacOS/Timetrack
 log=$tmp/build.log
 
 echo "Building (log: $log)"
 xcodegen generate > "$log"
 xcodebuild -project Timetrack.xcodeproj -scheme Timetrack -configuration Debug -derivedDataPath build build >> "$log" 2>&1 \
   || { tail -30 "$log"; exit 1; }
+
+# A copy with an id of its own: windows open in their default size, not the size the user last gave them, and the user's
+# preferences stay as they are. Without the widgets, which macOS would register.
+id=de.habbo656.timetrack.screenshots
+ditto build/Build/Products/Debug/Timetrack.app "$tmp/Timetrack.app"
+rm -rf "$tmp/Timetrack.app/Contents/PlugIns"
+plutil -replace CFBundleIdentifier -string "$id" "$tmp/Timetrack.app/Contents/Info.plist"
+codesign --force --sign - "$tmp/Timetrack.app" 2>> "$log"
+forget() { defaults delete "$id" 2> /dev/null || true; rm -f ~/Library/Preferences/"$id".plist; }
+forget
+unregister=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+trap 'forget; "$unregister" -u "$tmp/Timetrack.app" || true; rm -rf "$tmp/Timetrack.app"' EXIT
 
 mkdir -p "$out"
 # Friday noon: the Timeline scrolls to two hours before the clock, so the week's blocks fill it.

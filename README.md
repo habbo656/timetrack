@@ -46,10 +46,34 @@ At the first start, macOS says that it cannot check Timetrack for malicious soft
 
 macOS remembers this for the installed version. After an update, you have to allow the new version once more. Apple describes the procedure in the [Mac User Guide](https://support.apple.com/guide/mac-help/mh40616/mac).
 
-### Updating and uninstalling
+### Updating
 
-- **Update:** quit Timetrack from its menu, then install the new version over the old one. Your data stays.
-- **Uninstall:** quit Timetrack and move it to the Trash. Your data is in `~/Library/Application Support/Timetrack`; delete that folder too if you no longer need it. If you used the widgets, macOS also keeps their last content in `~/Library/Containers/de.habbo656.timetrack.widgets`.
+Timetrack does not look for new versions itself. To hear about them, open the [project page](https://github.com/habbo656/timetrack) while signed in to GitHub and choose **Watch › Custom › Releases**; GitHub then notifies you. Without an account, subscribe to the [release feed](https://github.com/habbo656/timetrack/releases.atom) in a feed reader. *Settings › General* shows the version you have.
+
+To update, quit Timetrack from its menu, then install the new version over the old one. Your data stays.
+
+### Backing up and moving to a new Mac
+
+Your data exists only on your Mac, in the folder `~/Library/Application Support/Timetrack`: projects, tracked time, summaries and settings. Time Machine includes it if you use it. To open the folder, choose **Go › Go to Folder…** in the Finder and paste the path.
+
+- **Back up by hand:** quit Timetrack from its menu, then copy the whole `Timetrack` folder to another disk. Always copy the complete folder: the file `Timetrack.store` alone may lack most of your data.
+- **Restore:** quit Timetrack and move the present `Timetrack` folder, if there is one, somewhere else. Put a copy of your backup in its place and open Timetrack. Do not merge the two folders. Use the version of Timetrack that made the backup or a newer one; an older version may not be able to read it.
+- **Move to a new Mac:** back up on the old Mac, install Timetrack on the new one, and restore the folder there. From then on, track on one Mac only, since the two do not sync. Keyboard shortcuts you changed are not in the folder; set them again under *Settings › General*.
+
+### Uninstalling
+
+1. In Timetrack, turn off **Launch at login** under *Settings › General*, so that no login item stays behind.
+2. Quit Timetrack from its menu and move it from Applications to the Trash.
+3. Delete what it stored, if you no longer need it. **The first folder holds all your tracked time**; without a backup, it is gone for good.
+
+| Location | What it is |
+|---|---|
+| `~/Library/Application Support/Timetrack` | All your data and settings, and copies made before an update changed the data format (`Backups`) |
+| `~/Library/Preferences/de.habbo656.timetrack.plist` | Keyboard shortcuts you changed, and window positions |
+| `~/Library/Containers/de.habbo656.timetrack.widgets` | Only if you used the widgets: their last content |
+| `~/Library/Application Scripts/de.habbo656.timetrack.widgets` | Only if you used the widgets: an empty folder made by macOS |
+
+macOS itself may also keep crash reports, temporary files and your notification setting for Timetrack.
 
 ## Permissions
 

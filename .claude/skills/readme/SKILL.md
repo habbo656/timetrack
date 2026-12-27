@@ -18,7 +18,7 @@ The README is for a **potential user** deciding whether to install Timetrack: wh
 1. Name, one-sentence pitch, screenshot of the Report's Week.
 2. **Who it is for**, and who is better served elsewhere.
 3. **Features**: at most eight bullets, each a bold benefit plus one or two sentences; the Input Line's screenshot sits here.
-4. **Installation**: requirements, steps, the Gatekeeper approval with its reason and exact button names, update, uninstall.
+4. **Installation**: requirements, steps, the Gatekeeper approval with its reason and exact button names, update and how to learn about new versions, backup, restore and moving to a new Mac, uninstall with everything left behind.
 5. **Permissions**: table of permission, purpose, and what happens without it; then what Timetrack does not ask for.
 6. **Privacy**, **Building from source** (short, pointing to `AGENTS.md`), **License**.
 
