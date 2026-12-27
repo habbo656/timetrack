@@ -81,6 +81,16 @@ enum LaunchOptions {
         usesIsolatedStore ? value(after: "--summarize").flatMap(SimulatedGenerator.State.init(rawValue:)) : nil
     }
 
+    /// `--summarize-with-ai on|off` sets "Summarize with AI". Only in isolated runs.
+    static var summarizesWithModel: Bool? {
+        guard usesIsolatedStore else { return nil }
+        return switch value(after: "--summarize-with-ai") {
+        case "on": true
+        case "off": false
+        default: nil
+        }
+    }
+
     /// `--export-template "<text>"` replaces the Export Template. Only in isolated runs.
     static var exportTemplate: String? { usesIsolatedStore ? value(after: "--export-template") : nil }
 

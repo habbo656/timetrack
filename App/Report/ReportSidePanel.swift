@@ -50,7 +50,7 @@ struct ReportSidePanel: View {
                 }
             }
             HStack {
-                Button("Summarize", systemImage: "sparkles") { editing.store.summarize(days: days.map(\.day)) }
+                Button("Summarize", systemImage: editing.store.summarizesWithModel ? "sparkles" : "list.bullet") { editing.store.summarize(days: days.map(\.day)) }
                     .disabled(editing.store.summarizer.phase != .idle)
                 Button("Copy", systemImage: "doc.on.doc", action: copy)
                     .disabled(days.allSatisfy(\.projects.isEmpty))
@@ -122,16 +122,10 @@ private struct SummarizerStatus: View {
         switch notice {
         case .unavailable(.appleIntelligenceOff):
             String(localized: "Apple Intelligence is turned off, so the Activities are listed instead. You can turn it on in System Settings.",
-                   comment: "Notice after Summarize without the language model")
+                   comment: "Notice after creating Project Summaries without the language model")
         case .unavailable(.deviceNotEligible):
             String(localized: "This Mac does not support Apple Intelligence, so the Activities are listed instead.",
-                   comment: "Notice after Summarize without the language model")
-        case .kept(.appleIntelligenceOff):
-            String(localized: "Apple Intelligence is turned off, so the Project Summary stays as it is. You can turn it on in System Settings.",
-                   comment: "Notice after regenerating without the language model")
-        case .kept(.deviceNotEligible):
-            String(localized: "This Mac does not support Apple Intelligence, so the Project Summary stays as it is.",
-                   comment: "Notice after regenerating without the language model")
+                   comment: "Notice after creating Project Summaries without the language model")
         case let .failed(count):
             String(localized: "Project Summaries that could not be generated: \(count)", comment: "Notice after Summarize")
         }
@@ -227,13 +221,16 @@ private struct ProjectCard: View {
                 Text("No Project Summary yet").font(.callout).foregroundStyle(.tertiary)
             }
             Spacer(minLength: 0)
-            if let summary = group.summary {
-                IconButton(symbol: "arrow.clockwise", help: "Regenerate Project Summary") {
-                    editing.regenerateSummary(summary, at: .init(day: day, project: group.project))
-                }
-                .disabled(editing.store.summarizer.phase != .idle)
-                IconButton(symbol: "doc.on.doc", help: "Copy Project Summary") { Clipboard.copy(summary.markdown) }
+            IconButton(symbol: "arrow.clockwise",
+                       help: group.summary == nil ? "Create Project Summary" : "Regenerate Project Summary") {
+                editing.regenerateSummary(group.summary, at: .init(day: day, project: group.project))
             }
+            .disabled(editing.store.summarizer.phase != .idle)
+            let copy = IconButton(symbol: "doc.on.doc", help: "Copy Project Summary") {
+                if let summary = group.summary { Clipboard.copy(summary.markdown) }
+            }
+            // Keeps its place while there is nothing to copy, so that the button before it does not move.
+            if group.summary == nil { copy.hidden() } else { copy }
             IconButton(symbol: "pencil", help: "Edit Project Summary", action: beginEditing)
         }
         .contentShape(Rectangle())

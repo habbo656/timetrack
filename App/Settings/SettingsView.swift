@@ -115,6 +115,7 @@ struct SettingsView: View {
                 footer("“Fill Gaps” in the Report leaves longer gaps, such as the lunch break.")
             }
             Section("Project Summaries") {
+                Toggle("Summarize with AI", isOn: $store.summarizesWithModel)
                 Picker("Language", selection: $store.summaryLanguage) {
                     ForEach(SummaryLanguage.allCases, id: \.self) { language in
                         switch language {
@@ -124,6 +125,7 @@ struct SettingsView: View {
                     }
                 }
                 LongTextRow("Summary Prompt", text: $store.summaryPrompt, default: ProjectBook.defaultSummaryPrompt)
+                    .disabled(!store.summarizesWithModel)
             }
         }
     }
@@ -151,6 +153,7 @@ struct LongTextRow: View {
     @Binding var text: String
     let defaultText: String
     let font: Font
+    @Environment(\.isEnabled) private var isEnabled
 
     init(_ title: LocalizedStringKey, text: Binding<String>, default defaultText: String, font: Font = .body) {
         self.title = title
@@ -162,13 +165,15 @@ struct LongTextRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text(title)
+                Text(title).foregroundStyle(isEnabled ? .primary : .tertiary)
                 Spacer()
                 Button("Reset to Default") { text = defaultText }
                     .disabled(text == defaultText)
             }
+            // A disabled TextEditor does not dim its text by itself.
             TextEditor(text: $text)
                 .font(font)
+                .foregroundStyle(isEnabled ? .primary : .tertiary)
                 .scrollContentBackground(.hidden)
                 .padding(4)
                 .frame(height: 230)

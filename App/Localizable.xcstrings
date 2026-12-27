@@ -123,16 +123,6 @@
         }
       }
     },
-    "Apple Intelligence is turned off, so the Project Summary stays as it is. You can turn it on in System Settings.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apple Intelligence ist ausgeschaltet, deshalb bleibt die Projektzusammenfassung unverändert. Du kannst es in den Systemeinstellungen einschalten."
-          }
-        }
-      }
-    },
     "Applies to all Time Entries of this Activity, on all Days.": {
       "localizations": {
         "de": {
@@ -289,6 +279,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wähle mindestens einen Arbeitstag."
+          }
+        }
+      }
+    },
+    "Create Project Summary": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projektzusammenfassung erzeugen"
           }
         }
       }
@@ -1858,6 +1858,16 @@
         }
       }
     },
+    "Summarize with AI": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit KI zusammenfassen"
+          }
+        }
+      }
+    },
     "Summarizing %lld of %lld…": {
       "localizations": {
         "de": {
@@ -2044,16 +2054,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dieser Mac unterstützt Apple Intelligence nicht, deshalb werden stattdessen die Aktivitäten aufgelistet."
-          }
-        }
-      }
-    },
-    "This Mac does not support Apple Intelligence, so the Project Summary stays as it is.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dieser Mac unterstützt Apple Intelligence nicht, deshalb bleibt die Projektzusammenfassung unverändert."
           }
         }
       }

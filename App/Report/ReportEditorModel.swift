@@ -215,9 +215,10 @@ final class ReportEditing {
         }
     }
 
-    /// Generates the Project Summary again; asks first when that replaces the user's own text.
-    func regenerateSummary(_ summary: ProjectSummary, at place: SummaryPlace) {
-        if summary.isEdited { regenerating = place } else { regenerate(place) }
+    /// Creates the Project Summary (`nil`: there is none yet) or generates it again; asks first when that replaces the
+    /// user's own text.
+    func regenerateSummary(_ summary: ProjectSummary?, at place: SummaryPlace) {
+        if summary?.isEdited == true { regenerating = place } else { regenerate(place) }
     }
 
     func regenerate(_ place: SummaryPlace) {

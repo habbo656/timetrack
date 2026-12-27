@@ -53,7 +53,7 @@ The group in a Report that collects Activities without a Project; it is treated 
 _Avoid_: Unassigned, Other
 
 **Project Summary**:
-Bullet points describing what was done for one Project on one Day, generated from its Activities (never more bullet points than Activities) and editable by the user. It is outdated once the Time Entries it was written from change (times, or the Activity's description or Project); the running one counts as changed when it ends. "Summarize" fills the missing and outdated ones of the Days shown and never touches one edited by hand; regenerating a single one replaces it, after a question when it was edited, and keeps it when the language model is unavailable or the user cancels waiting.
+Bullet points describing what was done for one Project on one Day, generated from its Activities (never more bullet points than Activities) and editable by the user. It is outdated once the Time Entries it was written from change (times, or the Activity's description or Project); the running one counts as changed when it ends. The language model writes it, or it is the Plain List when the model is unavailable or the user has turned it off ("Summarize with AI" in Settings, on by default; switching it changes no existing Project Summary). "Summarize" fills the missing and outdated ones of the Days shown and never touches one edited by hand. A single one can be created when it is missing, or regenerated, which replaces it, after a question when it was edited; if the user cancels waiting for the model, it stays as it is or missing.
 _Avoid_: Description, notes, Zusammenfassung
 
 **Rounding Grid**:
@@ -75,7 +75,7 @@ _Avoid_: Auto-fill, close gaps
 The length in minutes (default 15) from which on Fill Gaps leaves a gap. A stored setting.
 
 **Plain List**:
-The Activities' descriptions, longest first and without durations, stored by "Summarize" as the Project Summary when the language model is unavailable or the user cancels waiting for it. "Summarize" replaces it once the model is available, unless it was edited by hand.
+The Activities' descriptions, longest first and without durations, stored as the Project Summary when the language model is unavailable or turned off, by "Summarize" and for a single one, or when the user cancels "Summarize" waiting for the model. "Summarize" replaces it once the model is available and turned on, unless it was edited by hand.
 _Avoid_: Fallback summary
 
 **Summary Prompt**:
@@ -125,5 +125,6 @@ The UI's German translation (String Catalog `App/Localizable.xcstrings`) uses th
 | Day Off | Freier Tag |
 | Target Hours | Sollstunden ("valid from": gültig ab) |
 | Summary Prompt | Prompt für Zusammenfassungen |
+| Summarize with AI (setting) | Mit KI zusammenfassen |
 | Export Template | Exportvorlage |
 | Fill Gaps | Lücken füllen |

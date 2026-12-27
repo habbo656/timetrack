@@ -27,7 +27,9 @@ final class StoredSettings {
     var overtimeStartDay: Int?
     /// The Overtime Balance at the start of that Day; `nil`: 0, also for start dates stored before there was one.
     var openingBalanceMinutes: Int?
-    /// Project Summaries (ProjectSummaries.swift): `SummaryLanguage`'s raw value and the Summary Prompt.
+    /// Project Summaries (ProjectSummaries.swift): whether the language model writes them, `SummaryLanguage`'s raw value
+    /// and the Summary Prompt.
+    var summarizesWithModel: Bool?
     var summaryLanguage: String?
     var summaryPrompt: String?
     /// The Markdown export (MarkdownExport.swift).
