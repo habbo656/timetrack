@@ -28,6 +28,11 @@ public final class ProjectBook {
     /// (Tracker.swift), so the app can name the lost Activity to the user.
     public var onDiscard: ((DiscardedTimeEntry) -> Void)?
 
+    /// Reported to `onDiscard` once they are saved.
+    var unsavedDiscards: [DiscardedTimeEntry] = []
+    /// Makes every save fail, for tests.
+    var simulatedSaveFailure: (any Error)?
+
     /// Tracking stopped automatically and the user has not answered yet (AwayTime.swift).
     var away: AwayState?
     var isScreenLocked = false
@@ -56,7 +61,7 @@ public final class ProjectBook {
 
     /// All Projects, archived or not, in the order they were created.
     public var projects: [Project] {
-        (try? context.fetch(FetchDescriptor<Project>(sortBy: [SortDescriptor(\.createdAt)]))) ?? []
+        fetch(FetchDescriptor<Project>(sortBy: [SortDescriptor(\.createdAt)]))
     }
 
     /// The Project with this id, archived or not.
@@ -142,7 +147,9 @@ public final class ProjectBook {
     /// Saves the pending changes; when that fails, discards them so the store and the context agree.
     func save() throws {
         let changes = HistoryChanges(context)
+        defer { unsavedDiscards = [] }
         do {
+            if let simulatedSaveFailure { throw simulatedSaveFailure }
             try context.save()
         } catch {
             context.rollback()
@@ -151,6 +158,40 @@ public final class ProjectBook {
         guard !changes.isEmpty else { return }
         historyRevision += 1
         loadedHistoryIndex?.apply(changes)
+        for discarded in unsavedDiscards { onDiscard?(discarded) }
+    }
+
+    /// Saves what the app does by itself, with nobody waiting for the outcome: a failure is only logged, and the caller
+    /// must cope with it.
+    func saveUnattended(_ purpose: String) -> Bool {
+        do {
+            try save()
+            return true
+        } catch {
+            NSLog("Timetrack: cannot store \(purpose): \(error)")
+            return false
+        }
+    }
+
+    /// Runs a change that saves. When it fails, the state kept outside the store is as before, too.
+    func restoringStateOnFailure<Result>(_ change: () throws -> Result) throws -> Result {
+        let before = (away: away, reminder: reminder)
+        do {
+            return try change()
+        } catch {
+            (away, reminder) = before
+            throw error
+        }
+    }
+
+    /// Empty when the store cannot be read, which is logged: it must not pass for an empty history unnoticed.
+    func fetch<Model: PersistentModel>(_ descriptor: FetchDescriptor<Model>) -> [Model] {
+        do {
+            return try context.fetch(descriptor)
+        } catch {
+            NSLog("Timetrack: cannot read \(Model.self): \(error)")
+            return []
+        }
     }
 
     /// Without surrounding spaces and the `@` of the Input Line.

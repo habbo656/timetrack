@@ -406,8 +406,7 @@ private struct ProjectCard: View {
                 Button("Cancel") { draft = nil }
                     .keyboardShortcut(.cancelAction)
                 Button("Save") {
-                    editing.saveSummary(draft ?? "", day: day, project: group.project)
-                    draft = nil
+                    if editing.saveSummary(draft ?? "", day: day, project: group.project) { draft = nil }
                 }
                 .buttonStyle(.borderedProminent)
             }

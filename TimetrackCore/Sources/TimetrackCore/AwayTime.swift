@@ -107,13 +107,18 @@ extension ProjectBook {
 
     /// Assigns the pending Away Time, then keeps tracking the assigned Activity (the last one on discard) or
     /// stops at the return. Tracking resumes from the Away Time (from the return on discard), so the time spent
-    /// answering counts towards it. Does nothing without pending Away Time.
+    /// answering counts towards it. Does nothing without pending Away Time. When saving fails, the question stays.
     public func resolveAwayTime(_ assignment: AwayTimeAssignment, thenTracking: Bool) throws {
+        try restoringStateOnFailure { try assignAwayTime(assignment, thenTracking: thenTracking) }
+    }
+
+    private func assignAwayTime(_ assignment: AwayTimeAssignment, thenTracking: Bool) throws {
         guard let away, let end = away.returnedAt, let lastActivity = away.lastEntry.activity else { return }
         var assignment = assignment
         if case let .activity(description, project) = assignment, Self.isSame(lastActivity, description: description, project: project) {
             assignment = .lastActivity
         }
+        endLeftTimeEntry()
         switch assignment {
         case .lastActivity:
             away.lastEntry.end = thenTracking ? nil : end
@@ -125,7 +130,8 @@ extension ProjectBook {
         case .discard:
             if thenTracking { context.insert(TimeEntry(activity: lastActivity, start: end)) }
         }
-        discardAway()
+        // Tracking goes on with it: nothing to discard.
+        if away.lastEntry.end == nil { self.away = nil } else { discardAway() }
         try save()
     }
 
@@ -168,7 +174,8 @@ extension ProjectBook {
         }
         guard let running = runningTimeEntry else { return }
         away = endRunningTimeEntryForAway(running, at: Self.minute(of: moment), since: moment, cause: cause)
-        try? save()
+        // When this fails, the Time Entry still runs in the store; the user's answer ends it (`endLeftTimeEntry`).
+        _ = saveUnattended("the end of a Time Entry")
     }
 
     /// Ends the running Time Entry, which nobody stopped by hand: one ended within the minute it started is kept for
@@ -185,6 +192,7 @@ extension ProjectBook {
     /// Forgets the Away Time, and discards the Time Entry the user left when it still has no length. Does not save.
     func discardAway() {
         guard let away else { return }
+        endLeftTimeEntry()
         self.away = nil
         if away.endedWithinFirstMinute, away.lastEntry.end == away.lastEntry.start { discard(away.lastEntry) }
     }
@@ -195,12 +203,19 @@ extension ProjectBook {
         let moment = max(moment, away.start)
         if !away.wasAsked, away.cause != .inactivity, moment.timeIntervalSince(away.start) < Double(shortAwayMinutes) * 60 {
             away.lastEntry.end = nil
-            self.away = nil
-            try? save()
-            return
+            if saveUnattended("that a Time Entry goes on") {
+                self.away = nil
+                return
+            }
+            // It cannot go on by itself: the user is asked, and learns there when saving still fails.
         }
         away.returnedAt = moment
         self.away = away
+    }
+
+    /// The Time Entry the user left still runs when its end could not be saved then. Does not save.
+    private func endLeftTimeEntry() {
+        if let away, away.lastEntry.end == nil { away.lastEntry.end = away.start }
     }
 
     static func minute(of moment: Date) -> Date {

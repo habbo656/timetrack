@@ -103,8 +103,10 @@ private struct OvertimeStartEditorView: View {
 
     private func save() {
         guard let minutes else { return }
-        store.editWorkingHours { try $0.setOvertimeStart(date, openingBalanceMinutes: minutes, calendar: store.data.calendar) }
-        dismiss()
+        let isSaved = store.editWorkingHours {
+            try $0.setOvertimeStart(date, openingBalanceMinutes: minutes, calendar: store.data.calendar)
+        }
+        if isSaved { dismiss() }
     }
 
     private func step(_ change: Int) {

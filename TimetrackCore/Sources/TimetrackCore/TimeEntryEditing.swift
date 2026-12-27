@@ -116,7 +116,7 @@ extension ProjectBook {
     public func adjacentTimeEntries(to entry: TimeEntry) -> (previous: TimeEntry?, next: TimeEntry?) {
         let id = entry.id, start = entry.start
         func first(_ predicate: Predicate<TimeEntry>) -> TimeEntry? {
-            (try? context.fetch(FetchDescriptor<TimeEntry>(predicate: predicate)))?.first
+            fetch(FetchDescriptor<TimeEntry>(predicate: predicate)).first
         }
         let previous = first(#Predicate { $0.end == start && $0.id != id })
         guard let end = entry.end else { return (previous, nil) }
@@ -200,13 +200,15 @@ extension ProjectBook {
     /// Saves, and forgets Away Time the edit contradicts: the Time Entry the user left no longer ends where the Away
     /// Time starts, or time after that is tracked now.
     func saveEdit() throws {
-        try save()
-        guard let away else { return }
-        let stillEndsThere = timeEntries.contains { $0 == away.lastEntry && $0.end == away.start }
-        if !stillEndsThere {
-            self.away = nil
-        } else if timeEntries.contains(where: { $0.end ?? .distantFuture > away.start }) {
-            discardAway()
+        try restoringStateOnFailure {
+            if let away {
+                let stillEndsThere = timeEntries.contains { $0 == away.lastEntry && $0.end == away.start }
+                if !stillEndsThere {
+                    self.away = nil
+                } else if timeEntries.contains(where: { $0.end ?? .distantFuture > away.start }) {
+                    discardAway()
+                }
+            }
             try save()
         }
     }

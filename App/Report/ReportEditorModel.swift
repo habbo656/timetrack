@@ -165,7 +165,7 @@ final class ReportEditing {
     func save(_ edit: DaysOffEdit, first: Date, last: Date) {
         guard store.requestEdit() else { return }
         let calendar = store.data.calendar
-        if let id = edit.periodID {
+        let isSaved = if let id = edit.periodID {
             store.editWorkingHours(undoName: String(localized: "Edit Days Off")) {
                 try $0.changeDaysOff(id, from: first, to: last, calendar: calendar)
             }
@@ -174,7 +174,7 @@ final class ReportEditing {
                 try $0.addDaysOff(from: first, to: last, calendar: calendar)
             }
         }
-        daysOffEdit = nil
+        if isSaved { daysOffEdit = nil }
     }
 
     /// Without confirmation: ⌘Z takes it back.
@@ -202,13 +202,8 @@ final class ReportEditing {
 
     func fillGaps(_ request: GapFillRequest) {
         guard store.requestEdit() else { return }
-        do {
-            try store.fillGaps(days: request.days)
-            fillingGaps = nil
-        } catch {
-            NSLog("Timetrack: cannot fill the gaps: \(error)")
-            NSSound.beep()
-        }
+        let isSaved = store.attempt { try store.fillGaps(days: request.days) }
+        if isSaved { fillingGaps = nil }
     }
 
     /// The menu and drag & drop offer only edits the core accepts, so a failure means that saving failed or that tracking
@@ -221,20 +216,20 @@ final class ReportEditing {
     private func applyEdit(undoName: String, _ change: (ProjectBook) throws -> Void) {
         do {
             try store.editHistory(undoName: undoName, change)
-        } catch {
-            NSLog("Timetrack: cannot store the edit: \(error)")
+        } catch let error as TimeEntryEditError {
+            NSLog("Timetrack: edit refused: \(error)")
             NSSound.beep()
+        } catch {
+            store.attempt { throw error }
         }
     }
 
-    func saveSummary(_ text: String, day: Date, project: MockProject?) {
-        do {
+    /// Returns whether it was saved.
+    func saveSummary(_ text: String, day: Date, project: MockProject?) -> Bool {
+        store.attempt {
             try store.editHistory(undoName: nil) { book in
                 try book.setProjectSummary(text, day: day, project: project.flatMap { book.project($0.id) }, calendar: store.data.calendar)
             }
-        } catch {
-            NSLog("Timetrack: cannot store the Project Summary: \(error)")
-            NSSound.beep()
         }
     }
 

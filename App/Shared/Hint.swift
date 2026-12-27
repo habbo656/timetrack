@@ -18,12 +18,12 @@ extension DiscardedTimeEntry {
 /// Briefly shows a hint as a floating, non-activating panel where the Input Line opens, above all apps,
 /// full-screen ones included; it fades after a few seconds or on a click.
 @MainActor
-final class DiscardHintController {
+final class HintController {
     /// The hint's view. It never sizes the panel itself: with the window's size tied to the SwiftUI
     /// content (`NSHostingController.sizingOptions = .preferredContentSize`), replacing a visible hint
     /// made AppKit's constraint-driven resize and `setFrame` re-trigger each other until the stack overflowed.
-    private lazy var hosting: NSHostingView<DiscardHintView> = {
-        let view = NSHostingView(rootView: DiscardHintView(text: "", dismiss: {}))
+    private lazy var hosting: NSHostingView<HintView> = {
+        let view = NSHostingView(rootView: HintView(text: "", dismiss: {}))
         view.sizingOptions = []
         return view
     }()
@@ -46,7 +46,7 @@ final class DiscardHintController {
     /// Shows `text`, replacing a hint that is still visible.
     @discardableResult
     func show(_ text: String, for duration: Duration = .seconds(4)) -> NSPanel {
-        hosting.rootView = DiscardHintView(text: text) { [weak self] in self?.close() }
+        hosting.rootView = HintView(text: text) { [weak self] in self?.close() }
         let size = hosting.fittingSize
         let screen = NSScreen.screens.first { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) } ?? NSScreen.main
         if let visible = screen?.visibleFrame {
@@ -55,6 +55,7 @@ final class DiscardHintController {
             panel.setFrame(panel.backingAlignedRect(frame, options: .alignAllEdgesNearest), display: false)
         }
         panel.orderFrontRegardless()
+        AccessibilityNotification.Announcement(text).post()
         hideTask?.cancel()
         hideTask = Task { [weak self] in
             try? await Task.sleep(for: duration)
@@ -74,7 +75,7 @@ final class DiscardHintController {
     }
 }
 
-private struct DiscardHintView: View {
+private struct HintView: View {
     let text: String
     let dismiss: () -> Void
 

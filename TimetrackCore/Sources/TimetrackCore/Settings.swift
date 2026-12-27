@@ -73,7 +73,7 @@ extension ProjectBook {
     }
 
     var storedSettings: StoredSettings? {
-        (try? context.fetch(FetchDescriptor<StoredSettings>()))?.first
+        fetch(FetchDescriptor<StoredSettings>()).first
     }
 
     /// The settings record, inserted on first change.

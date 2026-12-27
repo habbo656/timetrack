@@ -88,8 +88,13 @@ extension ProjectBook {
     /// Starting or stopping by hand while away discards the Away Time.
     @discardableResult
     public func start(_ description: String, project: Project?) throws -> TimeEntry {
+        try restoringStateOnFailure { try startNow(description, project: project) }
+    }
+
+    private func startNow(_ description: String, project: Project?) throws -> TimeEntry {
         let now = currentMinute
         reminder = ReminderState()
+        discardAway()
         if let running = runningTimeEntry, let activity = running.activity,
            Self.isSame(activity, description: description, project: project) {
             return running
@@ -98,17 +103,18 @@ extension ProjectBook {
         let activity = findOrInsertActivity(description: description, project: project)
         let entry = TimeEntry(activity: activity, start: now)
         context.insert(entry)
-        discardAway()
         try save()
         return entry
     }
 
     /// Ends the running Time Entry now; does nothing while idle. Discards Away Time, if any.
     public func stopTracking() throws {
-        guard runningTimeEntry != nil else {
-            discardAway()
-            return try save()
-        }
+        try restoringStateOnFailure { try stopNow() }
+    }
+
+    private func stopNow() throws {
+        discardAway()
+        guard runningTimeEntry != nil else { return try save() }
         // The user is active and nothing runs any more: the reminder's delay starts now.
         reminder = ReminderState(activeSince: clock())
         endRunningTimeEntry(at: currentMinute)
@@ -117,17 +123,17 @@ extension ProjectBook {
 
     /// The Time Entry without an end, if any.
     public var runningTimeEntry: TimeEntry? {
-        (try? context.fetch(FetchDescriptor<TimeEntry>(predicate: #Predicate { $0.end == nil })))?.first
+        fetch(FetchDescriptor<TimeEntry>(predicate: #Predicate { $0.end == nil })).first
     }
 
     /// All Activities.
     public var activities: [Activity] {
-        (try? context.fetch(FetchDescriptor<Activity>())) ?? []
+        fetch(FetchDescriptor<Activity>())
     }
 
     /// All Time Entries by start.
     public var timeEntries: [TimeEntry] {
-        (try? context.fetch(FetchDescriptor<TimeEntry>(sortBy: [SortDescriptor(\.start)]))) ?? []
+        fetch(FetchDescriptor<TimeEntry>(sortBy: [SortDescriptor(\.start)]))
     }
 
     /// The earliest Time Entry.
@@ -137,12 +143,12 @@ extension ProjectBook {
 
     /// The Activity with this id.
     public func activity(_ id: UUID) -> Activity? {
-        (try? context.fetch(FetchDescriptor<Activity>(predicate: #Predicate { $0.id == id })))?.first
+        fetch(FetchDescriptor<Activity>(predicate: #Predicate { $0.id == id })).first
     }
 
     /// The Time Entry with this id.
     public func timeEntry(_ id: UUID) -> TimeEntry? {
-        (try? context.fetch(FetchDescriptor<TimeEntry>(predicate: #Predicate { $0.id == id })))?.first
+        fetch(FetchDescriptor<TimeEntry>(predicate: #Predicate { $0.id == id })).first
     }
 
     /// Tracked minutes on the Day containing `moment`, the running Time Entry counted up to now: each Project's
@@ -170,13 +176,13 @@ extension ProjectBook {
         discard(running)
     }
 
-    /// Deletes a Time Entry ended within the minute it started, and reports it to `onDiscard`. Does not save.
+    /// Deletes a Time Entry ended within the minute it started, and reports it to `onDiscard` once that is saved. Does not save.
     func discard(_ entry: TimeEntry) {
         let activity = entry.activity
         let discarded = DiscardedTimeEntry(activityDescription: activity?.descriptionText ?? "",
                                            projectName: activity?.project?.name)
         remove(entry)
-        onDiscard?(discarded)
+        unsavedDiscards.append(discarded)
     }
 
     /// The Activity with this description and Project, added when the combination is new. Does not save.

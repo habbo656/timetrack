@@ -157,7 +157,7 @@ extension ProjectBook {
     }
 
     private var storedTargetHours: [StoredTargetHours] {
-        (try? context.fetch(FetchDescriptor<StoredTargetHours>(sortBy: [SortDescriptor(\.validFromDay)]))) ?? []
+        fetch(FetchDescriptor<StoredTargetHours>(sortBy: [SortDescriptor(\.validFromDay)]))
     }
 
     func targetHours(calendar: Calendar) -> TargetHours {
@@ -230,7 +230,7 @@ extension ProjectBook {
     // MARK: Days Off
 
     var storedDaysOff: [StoredDaysOff] {
-        (try? context.fetch(FetchDescriptor<StoredDaysOff>(sortBy: [SortDescriptor(\.firstDay), SortDescriptor(\.lastDay)]))) ?? []
+        fetch(FetchDescriptor<StoredDaysOff>(sortBy: [SortDescriptor(\.firstDay), SortDescriptor(\.lastDay)]))
     }
 
     /// The periods of Days Off by date. They may overlap: a holiday within a vacation stays when the vacation is removed.

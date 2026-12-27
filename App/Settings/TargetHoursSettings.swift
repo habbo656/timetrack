@@ -178,10 +178,10 @@ private struct TargetHoursEditorView: View {
 
     private func save() {
         guard problem == nil, let weekMinutes else { return }
-        store.editWorkingHours {
+        let isSaved = store.editWorkingHours {
             try $0.setTargetHours(weekMinutes: weekMinutes, workingDays: workingDays, validFrom: validFrom, calendar: store.data.calendar)
         }
-        dismiss()
+        if isSaved { dismiss() }
     }
 
     private func step(_ change: Int) {

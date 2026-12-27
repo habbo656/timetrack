@@ -96,7 +96,7 @@ extension ProjectBook {
 
     /// The stored Project Summaries of these Days.
     func storedSummaries(days: [Int]) -> [StoredProjectSummary] {
-        (try? context.fetch(FetchDescriptor<StoredProjectSummary>(predicate: #Predicate { days.contains($0.day) }))) ?? []
+        fetch(FetchDescriptor<StoredProjectSummary>(predicate: #Predicate { days.contains($0.day) }))
     }
 
     private func storedSummary(day: Int, projectID: UUID?) -> StoredProjectSummary? {
@@ -106,7 +106,7 @@ extension ProjectBook {
     /// Does not save.
     func deleteSummaries(of project: Project) {
         let id: UUID? = project.id
-        let summaries = (try? context.fetch(FetchDescriptor<StoredProjectSummary>(predicate: #Predicate { $0.projectID == id }))) ?? []
+        let summaries = fetch(FetchDescriptor<StoredProjectSummary>(predicate: #Predicate { $0.projectID == id }))
         for summary in summaries { context.delete(summary) }
     }
 

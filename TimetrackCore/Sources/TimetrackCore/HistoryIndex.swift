@@ -61,9 +61,16 @@ extension ProjectBook {
     /// See `HistoryIndex`.
     var historyIndex: HistoryIndex {
         if let loadedHistoryIndex { return loadedHistoryIndex }
-        let index = HistoryIndex(entries: timeEntries, activities: activities)
-        loadedHistoryIndex = index
-        return index
+        do {
+            let index = HistoryIndex(entries: try context.fetch(FetchDescriptor<TimeEntry>()),
+                                     activities: try context.fetch(FetchDescriptor<Activity>()))
+            loadedHistoryIndex = index
+            return index
+        } catch {
+            // Not kept, so that the next query tries again.
+            NSLog("Timetrack: cannot read the history: \(error)")
+            return HistoryIndex(entries: [], activities: [])
+        }
     }
 
     /// The Time Entries with time between the two moments, by start; the running one counts as endless. The store
@@ -76,6 +83,6 @@ extension ProjectBook {
     func fetchTimeEntries(_ predicate: Predicate<TimeEntry>, by order: SortDescriptor<TimeEntry>, limit: Int? = nil) -> [TimeEntry] {
         var descriptor = FetchDescriptor<TimeEntry>(predicate: predicate, sortBy: [order])
         descriptor.fetchLimit = limit
-        return (try? context.fetch(descriptor)) ?? []
+        return fetch(descriptor)
     }
 }
