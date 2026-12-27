@@ -5,8 +5,11 @@ import TimetrackCore
 struct OvertimeBalanceSection: View {
     let store: PrototypeStore
     @State private var edit: OvertimeStartEdit?
+    /// Read by `body`: without a stored start date or a Time Entry, the balance starts today.
+    @State private var dayChanges = 0
 
     var body: some View {
+        let _ = dayChanges
         let start = store.overtimeStart
         Section("Overtime Balance") {
             LabeledContent("Start date") { Text(verbatim: Format.day(start.date)).monospacedDigit() }
@@ -15,10 +18,11 @@ struct OvertimeBalanceSection: View {
             }
             HStack {
                 Spacer()
-                Button("Change…") { edit = OvertimeStartEdit(start: start) }
+                Button("Change…") { edit = OvertimeStartEdit(start: store.overtimeStart) }
             }
         }
         .sheet(item: $edit) { OvertimeStartEditorView(start: $0.start, store: store) }
+        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in dayChanges += 1 }
         .onAppear(perform: openForSnapshot)
     }
 
@@ -45,6 +49,8 @@ private struct OvertimeStartEditorView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var date: Date
     @State private var balance: String
+    /// Read by `body`, so that the new today can be chosen after midnight.
+    @State private var dayChanges = 0
 
     init(start: OvertimeStart, store: PrototypeStore) {
         self.store = store
@@ -58,6 +64,7 @@ private struct OvertimeStartEditorView: View {
     private var minutes: Int? { Format.minutes(balance, signed: true) }
 
     var body: some View {
+        let _ = dayChanges
         VStack(alignment: .leading, spacing: 14) {
             Text("Change Overtime Balance").font(.headline)
             Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 10) {
@@ -86,6 +93,7 @@ private struct OvertimeStartEditorView: View {
         .padding(16)
         .frame(width: 460)
         .fixedSize(horizontal: false, vertical: true)
+        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in dayChanges += 1 }
         // A focused date picker keeps Return from the default button.
         .onKeyPress(.return) {
             save()
