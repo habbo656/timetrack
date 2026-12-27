@@ -61,8 +61,12 @@ The step in minutes (1, 5, 6, 10, 15, 30 or 60; default 15) to which a Report ro
 _Avoid_: Increment, precision
 
 **Project Share**:
-The part of a Day's tracked time one Project (or No Project) takes, from the rounded times; the Month view draws it as a coloured bar per Day.
+The part of the tracked time of a Day or of a whole period that one Project (or No Project) takes, from the times rounded per Day; the Month view draws it as a coloured bar per Day, the Report's list as one for the Week or Month.
 _Avoid_: Percentage, ratio
+
+**Project Total**:
+One Project's (or No Project's) time over a whole Week or Month: the sum of its times rounded per Day, a hidden weekend included, so that all Project Totals add up to the tracked time. The Report's list shows them longest first.
+_Avoid_: Project sum
 
 **Show Weekend**:
 The stored setting (default on) whether a Report's Week and Month show Saturday and Sunday.

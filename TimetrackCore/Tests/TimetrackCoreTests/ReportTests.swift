@@ -141,4 +141,54 @@ struct ReportTests {
         #expect(days[16].projects.map { $0.project?.name } == ["Acme"])
         #expect(days[30].projects.map(\.minutes) == [60])
     }
+
+    // MARK: Project totals (ticket #80)
+
+    @Test func projectTotalsSumTheTimesRoundedPerDay() throws {
+        try track("Fix login @Acme", from: at(9), to: at(9, 8)) // 8 → 15
+        try track("Fix login @Acme", from: at(day: 1, 9), to: at(day: 1, 9, 8)) // 8 → 15; 16 together would give 15
+
+        let totals = report([at(0), at(day: 1, 0), at(day: 2, 0)]).projectTotals
+
+        #expect(totals.map { $0.project?.name } == ["Acme"])
+        #expect(totals.map(\.minutes) == [30])
+    }
+
+    @Test func projectTotalsComeLongestFirstWithNoProjectLikeAProject() throws {
+        try track("Plan @Beta", from: at(9), to: at(10))
+        try track("Read mail", from: at(10), to: at(12))
+        try track("Fix login @Acme", from: at(day: 1, 9), to: at(day: 1, 10))
+        try track("Deploy @Acme", from: at(day: 2, 9), to: at(day: 2, 12))
+
+        let totals = report([at(0), at(day: 1, 0), at(day: 2, 0)]).projectTotals
+
+        #expect(totals.map { $0.project?.name } == ["Acme", nil, "Beta"])
+        #expect(totals.map(\.minutes) == [240, 120, 60])
+    }
+
+    @Test func equalProjectTotalsAreOrderedByNameNoProjectLast() throws {
+        try track("Read mail", from: at(9), to: at(10))
+        try track("Plan @Beta", from: at(10), to: at(11))
+        try track("Fix login @Acme", from: at(11), to: at(12))
+        #expect(report([at(0)]).projectTotals.map { $0.project?.name } == ["Acme", "Beta", nil])
+    }
+
+    @Test func projectTotalsCountAHiddenWeekendAndAddUpToTracked() throws {
+        try book.setShowsWeekend(false)
+        try track("Fix login @Acme", from: at(9), to: at(10, 5)) // 65 → 60
+        try track("Read mail", from: at(11), to: at(11, 20)) // 20 → 15
+        try track("Deploy @Acme", from: at(day: 5, 9), to: at(day: 5, 9, 40)) // Saturday, 40 → 45
+        try track("Plan @Beta", from: at(day: 6, 9), to: at(day: 6, 9, 5)) // Sunday, 5 → 0
+
+        let week = report((0..<7).map { at(day: $0, 0) })
+
+        #expect(week.projectTotals.map { $0.project?.name } == ["Acme", nil, "Beta"])
+        #expect(week.projectTotals.map(\.minutes) == [105, 15, 0])
+        #expect(week.projectTotals.map(\.share) == [0.875, 0.125, 0])
+        #expect(week.reduce(0) { $0 + $1.trackedMinutes } == 120)
+    }
+
+    @Test func daysWithoutTrackedTimeHaveNoProjectTotals() {
+        #expect(report([at(0), at(day: 1, 0)]).projectTotals.isEmpty)
+    }
 }

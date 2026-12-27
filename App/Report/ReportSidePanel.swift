@@ -18,15 +18,17 @@ struct ReportSidePanel: View {
         VStack(spacing: 0) {
             totals
             Divider()
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 16) {
-                    ForEach(days) { day in
-                        DaySection(day: day)
-                    }
-                }
-                .padding(12)
-            }
+            // The Day view shows its Day in any case, and no totals, which would repeat its cards.
+            ReportList(days: period == .day ? days : days.filter { !$0.projects.isEmpty },
+                       projectTotals: period == .day ? [] : model.projectTotals(days: periodDays.map(\.day)))
+                // Another period starts at the top, with the initial cards expanded.
+                .id(PeriodID(period: period, start: periodDays.first?.day))
         }
+    }
+
+    private struct PeriodID: Hashable {
+        let period: ReportPeriod
+        let start: Date?
     }
 
     private var totals: some View {
@@ -145,8 +147,105 @@ private struct Figure: View {
     }
 }
 
+/// The Project totals and the Days' cards. Follows the clicks in the calendar.
+private struct ReportList: View {
+    let days: [DayGroup]
+    let projectTotals: [ProjectTotalRow]
+    @Environment(ReportEditing.self) private var editing
+    /// The cards whose Activities the user expanded or collapsed.
+    @State private var expansions: [ProjectGroup.ID: Bool] = [:]
+    /// The click whose card is highlighted at the moment.
+    @State private var highlighted: ReportEditing.Reveal?
+
+    var body: some View {
+        ScrollViewReader { list in
+            ScrollView {
+                // Not lazy: a lazy stack cannot scroll to a card it has not built yet.
+                VStack(alignment: .leading, spacing: 16) {
+                    if !projectTotals.isEmpty { ProjectTotals(rows: projectTotals) }
+                    if days.isEmpty { NoTimeTracked() }
+                    ForEach(days) { day in
+                        DaySection(day: day, highlightedCard: highlighted?.card, expansion: expansion(of:)).id(day.id)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(12)
+            }
+            .onChange(of: editing.reveal) { _, reveal in
+                guard let reveal, days.contains(where: { $0.day == reveal.day }) else { return }
+                withAnimation {
+                    // A card moves only as far as needed to be visible.
+                    if let card = reveal.card { list.scrollTo(card) } else { list.scrollTo(reveal.day, anchor: .top) }
+                    highlighted = reveal
+                }
+            }
+            .task(id: highlighted) {
+                guard highlighted != nil else { return }
+                try? await Task.sleep(for: .seconds(1.2))
+                if !Task.isCancelled { withAnimation(.easeOut(duration: 0.5)) { highlighted = nil } }
+            }
+        }
+    }
+
+    /// Whether a card's Activities are shown: until the user decides, only where no Project Summary tells about them.
+    private func expansion(of group: ProjectGroup) -> Binding<Bool> {
+        Binding {
+            expansions[group.id] ?? (group.summary == nil || LaunchOptions.expandsActivities)
+        } set: { isExpanded in
+            for id in isOptionPressed ? days.flatMap(\.projects).map(\.id) : [group.id] { expansions[id] = isExpanded }
+        }
+    }
+}
+
+/// Whether the current click expands or collapses all items alike.
+@MainActor private var isOptionPressed: Bool { NSApp.currentEvent?.modifierFlags.contains(.option) == true }
+
+/// Each Project's time over the whole period, below a bar with the Project Shares.
+private struct ProjectTotals: View {
+    let rows: [ProjectTotalRow]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            // Nothing to draw when all times round to zero.
+            if rows.contains(where: { $0.share > 0 }) {
+                ProjectShareBar(shares: rows.map { ($0.project, $0.share) })
+                    .accessibilityHidden(true)
+            }
+            ForEach(rows) { row in
+                ProjectHeading(project: row.project, minutes: row.minutes)
+                    .accessibilityElement(children: .combine)
+            }
+        }
+        // In line with the cards' content.
+        .padding(.horizontal, 10)
+    }
+}
+
+/// A Project's colour, name and time.
+private struct ProjectHeading: View {
+    let project: MockProject?
+    let minutes: Int
+
+    var body: some View {
+        HStack {
+            Circle().fill(Color.project(project)).frame(width: 9, height: 9)
+            Text(Format.projectName(project)).fontWeight(.semibold)
+            Spacer()
+            Text(Format.duration(minutes: minutes)).font(.body.monospacedDigit().weight(.semibold))
+        }
+    }
+}
+
+private struct NoTimeTracked: View {
+    var body: some View {
+        Text("No time tracked").font(.callout).foregroundStyle(.tertiary)
+    }
+}
+
 private struct DaySection: View {
     let day: DayGroup
+    let highlightedCard: ProjectGroup.ID?
+    let expansion: (ProjectGroup) -> Binding<Bool>
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -162,10 +261,12 @@ private struct DaySection: View {
                     .foregroundStyle(.secondary)
             }
             if day.projects.isEmpty {
-                Text("No time tracked").font(.callout).foregroundStyle(.tertiary)
+                NoTimeTracked()
             }
             ForEach(day.projects) { project in
-                ProjectCard(day: day.day, group: project)
+                ProjectCard(day: day.day, group: project, isHighlighted: project.id == highlightedCard,
+                            showsActivities: expansion(project))
+                    .id(project.id)
             }
         }
     }
@@ -174,29 +275,81 @@ private struct DaySection: View {
 private struct ProjectCard: View {
     let day: Date
     let group: ProjectGroup
+    let isHighlighted: Bool
+    @Binding var showsActivities: Bool
     @Environment(ReportEditing.self) private var editing
+    @State private var isHovered = false
+    /// The Activities whose Time Entries are shown.
+    @State private var expandedActivities: Set<MockActivity.ID> = []
     /// The Project Summary's text while it is edited in place, one bullet per line.
     @State private var draft: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Circle().fill(Color.project(group.project)).frame(width: 9, height: 9)
-                Text(Format.projectName(group.project)).fontWeight(.semibold)
-                Spacer()
-                Text(Format.duration(minutes: group.roundedMinutes))
-                    .font(.body.monospacedDigit().weight(.semibold))
-            }
+            ProjectHeading(project: group.project, minutes: group.roundedMinutes)
             if draft != nil { summaryEditor } else { summary }
             Divider()
-            VStack(alignment: .leading, spacing: 4) {
-                ForEach(group.activities) { activity in
-                    ActivityRow(day: day, group: activity)
+            DisclosureGroup(isExpanded: $showsActivities) {
+                VStack(alignment: .leading, spacing: 4) {
+                    ForEach(group.activities) { activity in
+                        ActivityRow(day: day, group: activity, showsTimeEntries: expansion(of: activity))
+                    }
                 }
+                .padding(.top, 4)
+                .padding(.leading, 12)
+            } label: {
+                Text("\(group.activities.count) Activities")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+                    .onTapGesture { withAnimation { showsActivities.toggle() } }
+                    .help("Option-click expands or collapses all")
             }
         }
         .padding(10)
         .background(.background.secondary, in: RoundedRectangle(cornerRadius: 8))
+        .overlay {
+            RoundedRectangle(cornerRadius: 8)
+                .fill(Color.accentColor.opacity(0.15))
+                .strokeBorder(Color.accentColor, lineWidth: 1.5)
+                .opacity(isHighlighted ? 1 : 0)
+                .allowsHitTesting(false)
+        }
+        .contentShape(Rectangle())
+        .onHover { isHovered = $0 }
+        .contextMenu {
+            // While it is edited, the Project Summary has only "Save" and "Cancel".
+            if draft == nil {
+                Button(regenerateTitle, action: regenerate).disabled(isSummarizing)
+                Button("Copy Project Summary", action: copySummary).disabled(group.summary == nil)
+                Button("Edit Project Summary", action: beginEditing)
+            }
+        }
+    }
+
+    /// Whether an Activity's Time Entries are shown; with the Option key, a change applies to all Activities of the card.
+    private func expansion(of activity: ActivityGroup) -> Binding<Bool> {
+        Binding {
+            expandedActivities.contains(activity.id)
+        } set: { isExpanded in
+            let ids = isOptionPressed ? group.activities.map(\.id) : [activity.id]
+            if isExpanded { expandedActivities.formUnion(ids) } else { expandedActivities.subtract(ids) }
+        }
+    }
+
+    private var isSummarizing: Bool { editing.store.summarizer.phase != .idle }
+
+    private var regenerateTitle: LocalizedStringKey {
+        group.summary == nil ? "Create Project Summary" : "Regenerate Project Summary"
+    }
+
+    private func regenerate() {
+        editing.regenerateSummary(group.summary, at: .init(day: day, project: group.project))
+    }
+
+    private func copySummary() {
+        if let summary = group.summary { Clipboard.copy(summary.markdown) }
     }
 
     private var summary: some View {
@@ -221,17 +374,13 @@ private struct ProjectCard: View {
                 Text("No Project Summary yet").font(.callout).foregroundStyle(.tertiary)
             }
             Spacer(minLength: 0)
-            IconButton(symbol: "arrow.clockwise",
-                       help: group.summary == nil ? "Create Project Summary" : "Regenerate Project Summary") {
-                editing.regenerateSummary(group.summary, at: .init(day: day, project: group.project))
-            }
-            .disabled(editing.store.summarizer.phase != .idle)
-            let copy = IconButton(symbol: "doc.on.doc", help: "Copy Project Summary") {
-                if let summary = group.summary { Clipboard.copy(summary.markdown) }
-            }
+            // Always offered where the Project Summary is missing.
+            IconButton(symbol: "arrow.clockwise", help: regenerateTitle, isVisible: isHovered || group.summary == nil, action: regenerate)
+                .disabled(isSummarizing)
+            let copy = IconButton(symbol: "doc.on.doc", help: "Copy Project Summary", isVisible: isHovered, action: copySummary)
             // Keeps its place while there is nothing to copy, so that the button before it does not move.
             if group.summary == nil { copy.hidden() } else { copy }
-            IconButton(symbol: "pencil", help: "Edit Project Summary", action: beginEditing)
+            IconButton(symbol: "pencil", help: "Edit Project Summary", isVisible: isHovered, action: beginEditing)
         }
         .contentShape(Rectangle())
         .onTapGesture(count: 2, perform: beginEditing)
@@ -270,7 +419,8 @@ private struct ActivityRow: View {
     let day: Date
     let group: ActivityGroup
     @Environment(ReportEditing.self) private var editing
-    @State private var showsTimeEntries = false
+    @Binding var showsTimeEntries: Bool
+    @State private var isHovered = false
 
     var body: some View {
         DisclosureGroup(isExpanded: $showsTimeEntries) {
@@ -294,13 +444,18 @@ private struct ActivityRow: View {
                 Text(group.activity.description).font(.callout)
                 Spacer()
                 Text(Format.duration(minutes: group.minutes)).font(.callout.monospacedDigit())
-                IconButton(symbol: "pencil", help: onlyTimeEntry == nil ? "Edit Activity" : "Edit Time Entry", action: edit)
+                IconButton(symbol: "pencil", help: onlyTimeEntry == nil ? "Edit Activity" : "Edit Time Entry", isVisible: isHovered,
+                           action: edit)
             }
             .contentShape(Rectangle())
+            .onHover { isHovered = $0 }
             .onTapGesture(count: 2) {
                 if onlyTimeEntry == nil { withAnimation { showsTimeEntries.toggle() } } else { edit() }
             }
             .contextMenu {
+                if let onlyTimeEntry {
+                    Button("Edit Time Entry…") { editing.open(.edit(onlyTimeEntry)) }
+                }
                 Button("Edit Activity…") { editing.open(.changeActivity(group.activity)) }
                 Divider()
                 Button("Delete on This Day", role: .destructive) { editing.delete(group.activity, on: day) }
@@ -319,14 +474,16 @@ private struct ActivityRow: View {
     }
 }
 
-/// A small button with only a symbol.
+/// A small button with only a symbol. An invisible one keeps its place, and VoiceOver still reaches it: only the symbol
+/// is transparent, since a transparent button would leave the accessibility tree.
 private struct IconButton: View {
     let symbol: String
     let help: LocalizedStringKey
+    let isVisible: Bool
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) { Image(systemName: symbol) }
+        Button(action: action) { Image(systemName: symbol).opacity(isVisible ? 1 : 0) }
             .buttonStyle(.borderless)
             .controlSize(.small)
             .help(help)

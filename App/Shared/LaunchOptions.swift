@@ -23,6 +23,9 @@ enum LaunchOptions {
         value(after: "--report-period").flatMap(ReportPeriod.init(argument:))
     }
 
+    /// `--activities expanded` opens the Report's list with the Activities of all cards expanded.
+    static var expandsActivities: Bool { value(after: "--activities") == "expanded" }
+
     /// `--tracking on|off` starts the prototype with the mock Time Entry running (default) or stopped.
     static var tracking: Bool? {
         switch value(after: "--tracking") {

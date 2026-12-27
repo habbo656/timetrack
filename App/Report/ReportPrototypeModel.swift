@@ -33,6 +33,8 @@ struct EntrySegment: Identifiable {
 
     var minutes: Int { Int(end.timeIntervalSince(start) / 60) }
     var isRunning: Bool { entry.isRunning }
+    /// This part selected in the calendar.
+    var selection: ReportEditing.Selection { .timeEntry(entry.id, day: day) }
 
     /// "09:15–12:00", or "14:40–now" while running.
     var timeRange: String {
@@ -48,13 +50,29 @@ struct ActivityGroup: Identifiable {
 }
 
 struct ProjectGroup: Identifiable {
-    let id: String
+    /// One Project (`nil`: No Project) on one Day, by the Day's start.
+    struct ID: Hashable {
+        let day: Date
+        let projectID: MockProject.ID?
+    }
+
+    let id: ID
     /// `nil` is the "No Project" group.
     let project: MockProject?
     let activities: [ActivityGroup]
     let summary: ProjectSummary?
     let roundedMinutes: Int
     /// The part of the Day's tracked time, 0...1 (the Month view's share bar).
+    let share: Double
+}
+
+/// One Project over the whole period.
+struct ProjectTotalRow: Identifiable {
+    let id: MockProject.ID?
+    /// `nil` is the "No Project" group.
+    let project: MockProject?
+    let minutes: Int
+    /// The part of the period's tracked time, 0...1.
     let share: Double
 }
 
@@ -136,12 +154,20 @@ struct ReportPrototypeModel {
         return Dictionary(uniqueKeysWithValues: days.map { ($0.day, dayGroup($0)) })
     }
 
+    /// The Projects' times over all these Days, longest first.
+    func projectTotals(days: [Date]) -> [ProjectTotalRow] {
+        book.report(days: days, calendar: calendar, roundingGridMinutes: roundingGridMinutes, runningUntil: openedAt)
+            .projectTotals.map {
+                ProjectTotalRow(id: $0.project?.id, project: data.project($0.project?.id), minutes: $0.minutes, share: $0.share)
+            }
+    }
+
     private func dayGroup(_ report: ReportDay) -> DayGroup {
         let dayStart = report.day
         let projects = report.projects.map { group in
             let projectID = group.project?.id
             return ProjectGroup(
-                id: "\(dayStart.timeIntervalSince1970)-\(projectID?.uuidString ?? "none")",
+                id: .init(day: dayStart, projectID: projectID),
                 project: data.project(projectID),
                 activities: group.activities.map { ActivityGroup(activity: MockActivity($0.activity), segments: $0.segments.map(segment)) },
                 summary: group.summary,

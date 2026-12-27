@@ -84,7 +84,13 @@ struct ReportTimeline: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 6)
                 .contentShape(Rectangle())
-                .contextMenu { NewDayOffButton(day: day) }
+                .calendarClicks {
+                    editing.clickDay(day)
+                } doubleClick: {
+                    editing.newDayOff(on: day)
+                } menu: {
+                    NewDayOffButton(day: day)
+                }
             }
         }
     }
@@ -259,8 +265,7 @@ private struct TimelineBlock: View {
 
     var body: some View {
         let color = Color.project(segment.project)
-        let selection = ReportEditing.Selection.timeEntry(segment.entry.id, day: segment.day)
-        let isSelected = editing.selection == selection
+        let isSelected = editing.selection == segment.selection
         // Two lines do not fit into a short block, which must not grow: its edges are where the times are.
         let isShort = height < 29
         let layout = isShort ? AnyLayout(HStackLayout(spacing: 4)) : AnyLayout(VStackLayout(alignment: .leading, spacing: 1))
@@ -294,7 +299,7 @@ private struct TimelineBlock: View {
         .clipped()
         .contentShape(Rectangle())
         .calendarClicks {
-            if !dragging.suppressesClicks { editing.select(selection) }
+            if !dragging.suppressesClicks { editing.click(segment) }
         } doubleClick: {
             if !dragging.suppressesClicks { editing.open(.edit(segment.entry)) }
         } menu: {

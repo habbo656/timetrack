@@ -90,7 +90,7 @@ private struct MonthDayCell: View {
             if !group.projects.isEmpty {
                 Text(verbatim: Format.duration(minutes: group.trackedMinutes))
                     .font(.title3.monospacedDigit().weight(.semibold))
-                ProjectShareBar(projects: group.projects)
+                ProjectShareBar(shares: group.projects.map { ($0.project, $0.share) })
             }
         }
         .padding(8)
@@ -138,25 +138,5 @@ private struct MonthDayCell: View {
         group.projects
             .map { "\(Format.projectName($0.project)) (\(Format.duration(minutes: $0.roundedMinutes)))" }
             .joined(separator: "\n")
-    }
-}
-
-/// The Day's Projects as coloured segments, each as wide as its share of the tracked time.
-private struct ProjectShareBar: View {
-    let projects: [ProjectGroup]
-
-    var body: some View {
-        let shares = projects.filter { $0.share > 0 }
-        GeometryReader { geometry in
-            let available = geometry.size.width - CGFloat(max(shares.count - 1, 0))
-            HStack(spacing: 1) {
-                ForEach(shares) { share in
-                    Rectangle().fill(Color.project(share.project))
-                        .frame(width: max(available * share.share, 0))
-                }
-            }
-        }
-        .frame(height: 8)
-        .clipShape(RoundedRectangle(cornerRadius: 3))
     }
 }
