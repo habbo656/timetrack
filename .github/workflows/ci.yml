@@ -53,11 +53,34 @@ jobs:
           xcodegen generate
           xcodebuild -project Timetrack.xcodeproj -scheme Timetrack \
             -configuration Debug -derivedDataPath build build
+      - name: German translations
+        if: "!cancelled() && steps.build.outcome == 'success'"
+        run: .github/ci/check-translations.py
+      - name: Render windows
+        id: windows
+        if: "!cancelled() && steps.build.outcome == 'success'"
+        timeout-minutes: 10
+        run: .github/ci/render-windows.sh build/windows
+      # Also after a failure: the pictures that did render help to find the cause. Mock data only.
+      - name: Attach pictures of the windows
+        if: "!cancelled() && steps.windows.outcome != 'skipped'"
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: windows
+          path: build/windows/*.png
+          retention-days: 14
+          overwrite: true # by a re-run
       - name: App tests
         if: "!cancelled() && steps.build.outcome == 'success'"
         run: |
           xcodebuild -project Timetrack.xcodeproj -scheme Timetrack \
             -configuration Debug -derivedDataPath build -destination 'platform=macOS,arch=arm64' test
+      # What a release builds (.github/release/build-dmg.sh). Only on main, to keep pull requests fast.
+      - name: Release build
+        if: "!cancelled() && steps.build.outcome == 'success' && github.event_name == 'push'"
+        run: |
+          xcodebuild -project Timetrack.xcodeproj -scheme Timetrack \
+            -configuration Release -derivedDataPath build build
 
   watch:
     name: Watch local runner
