@@ -41,6 +41,10 @@ _Avoid_: Timesheet, overview, Auswertung
 The in-app time grid of a Report's Day or Week, showing each Time Entry as a block.
 _Avoid_: Calendar (reserved for macOS Calendar events), schedule
 
+**Regular Working Hours**:
+The fixed part of a Day, 7:00 to 17:00, on which the Timeline is centred when it opens; unrelated to the Target Hours.
+_Avoid_: Core hours, business hours
+
 **Calendar**:
 The user's macOS Calendar and its events; outside the app.
 
