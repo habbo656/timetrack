@@ -28,8 +28,8 @@ struct EntrySegment: Identifiable {
     let project: MockProject?
     /// The Day's start.
     let day: Date
-    let start: Date
-    let end: Date
+    var start: Date
+    var end: Date
 
     var minutes: Int { Int(end.timeIntervalSince(start) / 60) }
     var isRunning: Bool { entry.isRunning }
