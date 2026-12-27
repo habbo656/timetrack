@@ -231,15 +231,6 @@ final class ReportEditing {
         }
     }
 
-    /// Returns whether it was saved.
-    func saveSummary(_ text: String, day: Date, project: MockProject?) -> Bool {
-        store.attempt {
-            try store.editHistory(undoName: nil) { book in
-                try book.setProjectSummary(text, day: day, project: project.flatMap { book.project($0.id) }, calendar: store.data.calendar)
-            }
-        }
-    }
-
     /// Creates the Project Summary (`nil`: there is none yet) or generates it again; asks first when that replaces the
     /// user's own text.
     func regenerateSummary(_ summary: ProjectSummary?, at place: SummaryPlace) {

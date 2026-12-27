@@ -1592,6 +1592,16 @@
         }
       }
     },
+    "Otherwise your changes will be lost.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonst gehen deine Änderungen verloren."
+          }
+        }
+      }
+    },
     "Outdated": {
       "localizations": {
         "de": {
@@ -1938,6 +1948,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sichern"
+          }
+        }
+      }
+    },
+    "Save the changes to “%@”?": {
+      "comment": "Question before unsaved changes to a Project are lost",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Änderungen an „%@“ sichern?"
+          }
+        }
+      }
+    },
+    "Save the new Project?": {
+      "comment": "Question before a new, unsaved Project is lost",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neues Projekt sichern?"
+          }
+        }
+      }
+    },
+    "Save your changes to Project Summaries?": {
+      "comment": "Question before quitting",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Änderungen an Projektzusammenfassungen sichern?"
           }
         }
       }
