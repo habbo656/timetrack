@@ -123,12 +123,12 @@
         }
       }
     },
-    "Applies to all Time Entries of this Activity.": {
+    "Applies to all Time Entries of this Activity, on all Days.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gilt für alle Zeiteinträge dieser Aktivität."
+            "value": "Gilt für alle Zeiteinträge dieser Aktivität, an allen Tagen."
           }
         }
       }
@@ -374,6 +374,27 @@
         }
       }
     },
+    "Delete on This Day": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An diesem Tag löschen"
+          }
+        }
+      }
+    },
+    "Delete Time Entries": {
+      "comment": "Undo menu item's action",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeiteinträge löschen"
+          }
+        }
+      }
+    },
     "Delete Time Entry": {
       "comment": "Undo menu item's action",
       "localizations": {
@@ -381,26 +402,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zeiteintrag löschen"
-          }
-        }
-      }
-    },
-    "Delete Time Entry?": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zeiteintrag löschen?"
-          }
-        }
-      }
-    },
-    "Delete…": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Löschen …"
           }
         }
       }
@@ -2170,16 +2171,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dein eigener Text geht verloren."
-          }
-        }
-      }
-    },
-    "“%@” from %@ to %@ will be removed.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "„%1$@“ von %2$@ bis %3$@ wird entfernt."
           }
         }
       }

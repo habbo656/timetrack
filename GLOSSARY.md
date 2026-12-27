@@ -29,7 +29,7 @@ A notification shown when the user has been active for a while (default 10 minut
 _Avoid_: Nag, alert
 
 **Day**:
-A calendar day in local time. A Time Entry spanning midnight counts towards both Days, split at midnight.
+A calendar day in local time. A Time Entry spanning midnight counts towards both Days, split at midnight; deleting it in the Report removes only the part on the chosen Day.
 
 ## Reporting
 

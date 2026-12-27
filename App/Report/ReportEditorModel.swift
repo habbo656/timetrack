@@ -12,8 +12,6 @@ final class ReportEditing {
     var sheet: ReportEditorModel?
     /// The create popup, shown at its place in the Timeline.
     var creating: ReportEditorModel?
-    /// The Time Entry waiting for the user to confirm its deletion.
-    var deleting: MockTimeEntry?
     /// The preview of filling gaps, shown as a sheet.
     var fillingGaps: GapFillRequest?
     /// The edited Project Summary waiting for the user to confirm that it is replaced.
@@ -32,6 +30,8 @@ final class ReportEditing {
         /// Consecutive Days, by their starts.
         case days(ClosedRange<Date>)
         case daysOff(DaysOffPeriod.ID)
+        /// A Time Entry's part on one Day, by the Day's start.
+        case timeEntry(MockTimeEntry.ID, day: Date)
     }
 
     /// Where a Project Summary belongs.
@@ -60,19 +60,30 @@ final class ReportEditing {
     }
 
     func merge(_ entry: MockTimeEntry, with neighbourID: MockTimeEntry.ID) {
-        edit(entry, undoName: String(localized: "Merge Time Entries", comment: "Undo menu item's action")) { book, entry in
+        edit(entry.id, undoName: String(localized: "Merge Time Entries", comment: "Undo menu item's action")) { book, entry in
             guard let neighbour = book.timeEntry(neighbourID) else { return }
             try book.merge(entry, with: neighbour)
         }
     }
 
-    func delete(_ entry: MockTimeEntry) {
-        edit(entry, undoName: String(localized: "Delete Time Entry", comment: "Undo menu item's action")) { book, entry in
-            try book.delete(entry)
+    /// Deletes the Time Entry's part on this Day. Without confirmation: ⌘Z takes it back.
+    func delete(_ id: MockTimeEntry.ID, on day: Date) {
+        let calendar = store.data.calendar
+        edit(id, undoName: String(localized: "Delete Time Entry", comment: "Undo menu item's action")) { book, entry in
+            try book.delete(entry, on: day, calendar: calendar)
         }
     }
 
-    // MARK: Days Off
+    /// Deletes the Activity's Time Entries on this Day, without confirmation as well.
+    func delete(_ activity: MockActivity, on day: Date) {
+        guard store.requestEdit(), let stored = store.projectBook.activity(activity.id) else { return }
+        let calendar = store.data.calendar
+        applyEdit(undoName: String(localized: "Delete Time Entries", comment: "Undo menu item's action")) { book in
+            try book.delete(stored, on: day, calendar: calendar)
+        }
+    }
+
+    // MARK: Selection
 
     func select(_ selection: Selection) {
         self.selection = selection
@@ -98,6 +109,8 @@ final class ReportEditing {
         let days = Selection.days(min(first, last)...max(first, last))
         if selection != days { select(days) }
     }
+
+    // MARK: Days Off
 
     /// For all selected Days when `day` is one of them.
     func newDayOff(on day: Date) {
@@ -142,10 +155,13 @@ final class ReportEditing {
         if selection == .daysOff(id) { deselect() }
     }
 
-    /// What the Delete key does; `nil` without a selected period.
+    /// What the Delete key does; `nil` without a selected period or Time Entry.
     var deleteSelection: (() -> Void)? {
-        guard case let .daysOff(id) = selection else { return nil }
-        return { self.deleteDaysOff(id) }
+        switch selection {
+        case let .daysOff(id): { self.deleteDaysOff(id) }
+        case let .timeEntry(id, day): { self.delete(id, on: day) }
+        case .days, nil: nil
+        }
     }
 
     func previewGaps(days: [Date]) {
@@ -165,10 +181,14 @@ final class ReportEditing {
     }
 
     /// The menu offers only edits the core accepts, so a failure means that saving failed.
-    private func edit(_ entry: MockTimeEntry, undoName: String, _ change: (ProjectBook, TimeEntry) throws -> Void) {
-        guard store.requestEdit(), let stored = store.projectBook.timeEntry(entry.id) else { return }
+    private func edit(_ id: MockTimeEntry.ID, undoName: String, _ change: (ProjectBook, TimeEntry) throws -> Void) {
+        guard store.requestEdit(), let stored = store.projectBook.timeEntry(id) else { return }
+        applyEdit(undoName: undoName) { book in try change(book, stored) }
+    }
+
+    private func applyEdit(undoName: String, _ change: (ProjectBook) throws -> Void) {
         do {
-            try store.editHistory(undoName: undoName) { book in try change(book, stored) }
+            try store.editHistory(undoName: undoName, change)
         } catch {
             NSLog("Timetrack: cannot store the edit: \(error)")
             NSSound.beep()

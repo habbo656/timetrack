@@ -192,7 +192,7 @@ private struct ProjectCard: View {
             Divider()
             VStack(alignment: .leading, spacing: 4) {
                 ForEach(group.activities) { activity in
-                    ActivityRow(group: activity)
+                    ActivityRow(day: day, group: activity)
                 }
             }
         }
@@ -265,6 +265,7 @@ private struct ProjectCard: View {
 }
 
 private struct ActivityRow: View {
+    let day: Date
     let group: ActivityGroup
     @Environment(ReportEditing.self) private var editing
     @State private var showsTimeEntries = false
@@ -282,7 +283,7 @@ private struct ActivityRow: View {
                     .foregroundStyle(.secondary)
                     .contentShape(Rectangle())
                     .onTapGesture(count: 2) { editing.open(.edit(segment.entry)) }
-                    .contextMenu { TimeEntryMenu(entry: segment.entry) }
+                    .contextMenu { TimeEntryMenu(segment: segment) }
                 }
             }
             .padding(.leading, 4)
@@ -291,13 +292,28 @@ private struct ActivityRow: View {
                 Text(group.activity.description).font(.callout)
                 Spacer()
                 Text(Format.duration(minutes: group.minutes)).font(.callout.monospacedDigit())
-                IconButton(symbol: "pencil", help: "Edit Activity") { editing.open(.changeActivity(group.activity)) }
+                IconButton(symbol: "pencil", help: onlyTimeEntry == nil ? "Edit Activity" : "Edit Time Entry", action: edit)
             }
             .contentShape(Rectangle())
+            .onTapGesture(count: 2) {
+                if onlyTimeEntry == nil { withAnimation { showsTimeEntries.toggle() } } else { edit() }
+            }
             .contextMenu {
                 Button("Edit Activity…") { editing.open(.changeActivity(group.activity)) }
+                Divider()
+                Button("Delete on This Day", role: .destructive) { editing.delete(group.activity, on: day) }
             }
         }
+    }
+
+    /// The Activity's Time Entry on this Day, unless it has several.
+    private var onlyTimeEntry: MockTimeEntry? {
+        group.segments.count == 1 ? group.segments[0].entry : nil
+    }
+
+    /// With its times where there is only one Time Entry; otherwise the Activity for all of them.
+    private func edit() {
+        editing.open(onlyTimeEntry.map { .edit($0) } ?? .changeActivity(group.activity))
     }
 }
 
