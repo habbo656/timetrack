@@ -6,7 +6,7 @@ If the store cannot be opened (a failed migration, a damaged file), the app name
 
 The persistent store starts empty. Until #25 an empty one was seeded with four demo Projects (Acme, Internal, Website, Legacy) for the Phase 1 prototype's mock data; in stores from that time they are ordinary Projects, which the user can delete as long as no Time Entries use them.
 
-Snapshot, `--describe-menubar` and `--now` runs open an in-memory store seeded with the demo Projects under fixed ids (`MockData.demoProjects`), the mock Days Off, the mock Project Summaries and the mock history's Activities and Time Entries (the running one unless `--tracking off`), so the menu bar and the Input Line suggestions show them, with the clock pinned by `--now`, so their output is reproducible and the user's store is never read or written.
+Snapshot, `--describe-menubar` and `--now` runs open an in-memory store seeded with the demo Projects under fixed ids (`MockData.demoProjects`), the mock Days Off, the mock Project Summaries and the mock history's Activities and Time Entries (the running one unless `--tracking off`), so the menu bar and the Input Line suggestions show them, with the clock pinned by `--now`, so their output is reproducible and the user's store is never read or written. The app layer's tests are such a run at compile time (`APP_TESTS`) and have no host app: a hosted test would launch Timetrack itself, next to the one the user may be running, with its settings.
 
 ## Consequences
 
