@@ -77,7 +77,10 @@ struct ProjectTotalRow: Identifiable {
 }
 
 struct DayGroup: Identifiable {
-    var segments: [EntrySegment] { projects.flatMap { $0.activities.flatMap(\.segments) } }
+    /// By start.
+    var segments: [EntrySegment] {
+        projects.flatMap { $0.activities.flatMap(\.segments) }.sorted { ($0.start, $0.end) < ($1.start, $1.end) }
+    }
     var id: Date { day }
     let day: Date
     let isDayOff: Bool
@@ -154,8 +157,9 @@ struct ReportPrototypeModel {
 
     // MARK: Time Entries
 
+    /// By start.
     func segments(on day: Date) -> [EntrySegment] {
-        reportDay(for: day).projects.flatMap { $0.activities.flatMap(\.segments) }.map(segment)
+        dayGroup(reportDay(for: day)).segments
     }
 
     // MARK: Grouping

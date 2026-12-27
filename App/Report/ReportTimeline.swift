@@ -165,21 +165,23 @@ struct ReportTimeline: View {
                     // At once, not only when no second click follows.
                     .simultaneousGesture(TapGesture().onEnded { editing.deselect() })
                 let segments = groups[dayStart]?.segments ?? []
-                ForEach(segments) { segment in
-                    let height = grid.height(from: segment.start, to: segment.end, on: dayStart)
-                    let left = grid.isHalfWidth(segment, among: segments, on: dayStart) ? geometry.size.width / 2 : 0
-                    TimelineBlock(segment: segment, height: height)
-                        .frame(width: geometry.size.width - left - 4, height: height)
-                        .offset(x: left + 2, y: grid.offset(of: segment.start, on: dayStart))
+                let creating = newTimeEntry(on: dayStart)
+                let placed = creating.map {
+                    grid.frames(adding: $0.interval, to: segments.map(\.interval), on: dayStart, width: geometry.size.width)
                 }
-                if let creating = editing.creating, case let .create(interval) = creating.kind,
-                   model.calendar.isDate(day, inSameDayAs: interval.start) {
-                    NewTimeEntryPlaceholder(model: creating)
-                        .frame(width: geometry.size.width - 4, height: grid.height(from: interval.start, to: interval.end, on: dayStart))
-                        .offset(x: 2, y: grid.offset(of: interval.start, on: dayStart))
+                let frames = placed?.others ?? grid.frames(of: segments.map(\.interval), on: dayStart, width: geometry.size.width)
+                ForEach(Array(zip(segments, frames)), id: \.0.id) { segment, frame in
+                    TimelineBlock(segment: segment, size: frame.size)
+                        .frame(width: frame.width, height: frame.height)
+                        .offset(x: frame.minX, y: frame.minY)
+                }
+                if let creating, let frame = placed?.added {
+                    NewTimeEntryPlaceholder(model: creating.editor)
+                        .frame(width: frame.width, height: frame.height)
+                        .offset(x: frame.minX, y: frame.minY)
                 }
                 DragPreview(day: DateInterval(start: dayStart, end: model.calendar.nextDay(after: dayStart)), grid: grid,
-                            width: geometry.size.width - 4)
+                            segments: segments, width: geometry.size.width)
                 if model.calendar.isDate(day, inSameDayAs: model.openedAt) {
                     Rectangle().fill(.red).frame(height: 1.5)
                         .allowsHitTesting(false)
@@ -188,6 +190,13 @@ struct ReportTimeline: View {
             }
         }
         .frame(maxWidth: .infinity)
+    }
+
+    /// The Time Entry being created, if it is on this Day.
+    private func newTimeEntry(on day: Date) -> (editor: ReportEditorModel, interval: DateInterval)? {
+        guard let editor = editing.creating, case let .create(interval) = editor.kind,
+              model.calendar.isDate(day, inSameDayAs: interval.start) else { return nil }
+        return (editor, interval)
     }
 
     private func centre() {
@@ -199,19 +208,23 @@ struct ReportTimeline: View {
 
 private let timelineCoordinateSpace = "timeline"
 
-/// The part on one Day of what is being dragged, with its times on release.
+/// The part on one Day of what is being dragged, with its times and its place on release.
 private struct DragPreview: View {
     let day: DateInterval
     let grid: TimelineGrid
+    /// The Day's Time Entries.
+    let segments: [EntrySegment]
+    /// The Day's column.
     let width: CGFloat
     @Environment(TimelineDragging.self) private var dragging
 
     var body: some View {
         if let part = dragging.interval?.intersection(with: day), part.duration > 0 {
-            let height = grid.height(from: part.start, to: part.end, on: day.start)
+            let others = segments.filter { $0.entry.id != dragging.segment?.entry.id }.map(\.interval)
+            let frame = grid.frames(adding: part, to: others, on: day.start, width: width).added
             Group {
                 if let segment = dragging.segment {
-                    TimelineBlock(segment: segment.with(part), height: height, isDragPreview: true)
+                    TimelineBlock(segment: segment.with(part), size: frame.size, isDragPreview: true)
                 } else {
                     NewTimeEntryShape().overlay(alignment: .topLeading) {
                         Text(verbatim: "\(Format.time(part.start))–\(Format.time(part.end))")
@@ -221,8 +234,8 @@ private struct DragPreview: View {
                     }
                 }
             }
-            .frame(width: width, height: height)
-            .offset(x: 2, y: grid.offset(of: part.start, on: day.start))
+            .frame(width: frame.width, height: frame.height)
+            .offset(x: frame.minX, y: frame.minY)
             .allowsHitTesting(false)
         }
     }
@@ -259,8 +272,9 @@ private struct NewTimeEntryPlaceholder: View {
 
 private struct TimelineBlock: View {
     let segment: EntrySegment
-    let height: CGFloat
+    let size: CGSize
     /// Drawn at the place the Time Entry is dragged to; the times come first, so that a short block shows them too.
+    /// Opaque, since it may cover others until the release.
     var isDragPreview = false
     @Environment(ReportEditing.self) private var editing
     @Environment(TimelineDragging.self) private var dragging
@@ -270,7 +284,9 @@ private struct TimelineBlock: View {
         let color = Color.project(segment.project)
         let isSelected = editing.selection == segment.selection
         // Two lines do not fit into a short block, which must not grow: its edges are where the times are.
-        let isShort = height < 29
+        let isShort = size.height < 29
+        // Next to the Activity, a narrow block has no room for the times; the tooltip shows them.
+        let showsTimes = !isShort || size.width >= 120
         let layout = isShort ? AnyLayout(HStackLayout(spacing: 4)) : AnyLayout(VStackLayout(alignment: .leading, spacing: 1))
         layout {
             if isDragPreview { Text(segment.timeRange).lineLimit(1).layoutPriority(1) }
@@ -281,14 +297,14 @@ private struct TimelineBlock: View {
                 Text(segment.activity.description).fontWeight(.medium).lineLimit(isShort ? 1 : 2)
             }
             .layoutPriority(isDragPreview ? 0 : 1)
-            if !isDragPreview { Text(segment.timeRange).lineLimit(1).opacity(0.85) }
+            if !isDragPreview, showsTimes { Text(segment.timeRange).lineLimit(1).opacity(0.85) }
         }
         .font(.caption)
         .foregroundStyle(.white)
         .padding(.horizontal, 5)
-        .padding(.vertical, height < 32 ? 1 : 3)
+        .padding(.vertical, size.height < 32 ? 1 : 3)
         .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .topLeading)
-        .background(color.opacity(segment.isRunning || isSelected ? 1 : 0.8), in: RoundedRectangle(cornerRadius: 5))
+        .background(color.opacity(segment.isRunning || isSelected || isDragPreview ? 1 : 0.8), in: RoundedRectangle(cornerRadius: 5))
         .overlay {
             if segment.isRunning {
                 RoundedRectangle(cornerRadius: 5)
@@ -309,7 +325,7 @@ private struct TimelineBlock: View {
             TimeEntryMenu(segment: segment)
         }
         .onContinuousHover { phase in
-            hoveredEdge = if case let .active(point) = phase { segment.edge(at: point.y, height: height) } else { nil }
+            hoveredEdge = if case let .active(point) = phase { segment.edge(at: point.y, height: size.height) } else { nil }
         }
         .pointerStyle(hoveredEdge.map { .frameResize(position: $0 == .start ? .top : .bottom) })
         .opacity(!isDragPreview && dragging.segment?.entry.id == segment.entry.id ? 0.3 : 1)

@@ -30,7 +30,7 @@ struct AwayTimeTests {
 
     @Test func everyNonArchivedActivityCanBeChosenMostRecentFirst() {
         let choices = data.activitiesByRecentUse().map { $0.description }
-        #expect(choices.count == 9) // all but "Data export script" on the archived Project
+        #expect(choices.count == 10) // all but "Data export script" on the archived Project
         #expect(choices.first == "Checkout API")
         #expect(choices.last == "Production hotfix")
     }

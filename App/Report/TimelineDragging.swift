@@ -26,10 +26,33 @@ struct TimelineGrid {
         CGFloat(calendar.clockHours(of: moment, on: day)) * hourHeight
     }
 
-    func height(from start: Date, to end: Date, on day: Date) -> CGFloat {
-        let hours = calendar.clockRange(from: start, to: end, on: day)
-        return max(CGFloat(hours.upperBound - hours.lowerBound) * hourHeight, 16)
+    /// Where the blocks of these times, in order, are in the Day's column of `width`: side by side where they would cover
+    /// each other.
+    func frames(of intervals: [DateInterval], on day: Date, width: CGFloat) -> [CGRect] {
+        let extents = intervals.map {
+            calendar.blockRange(from: $0.start, to: $0.end, on: day, minimum: Double(Self.minimumBlockHeight / hourHeight))
+        }
+        return zip(extents, TimelineColumn.sideBySide(extents)).map { extent, column in
+            let columnWidth = (width - 4) / CGFloat(column.count)
+            let gap: CGFloat = column.index + column.span < column.count ? 1 : 0
+            return CGRect(x: 2 + CGFloat(column.index) * columnWidth, y: CGFloat(extent.lowerBound) * hourHeight,
+                          width: max(CGFloat(column.span) * columnWidth - gap, 0),
+                          height: CGFloat(extent.upperBound - extent.lowerBound) * hourHeight)
+        }
     }
+
+    /// The place of one more block among `others`, which are in order, and the places they get beside it.
+    func frames(adding interval: DateInterval, to others: [DateInterval], on day: Date, width: CGFloat) -> (added: CGRect, others: [CGRect]) {
+        let index = others.firstIndex { interval.start < $0.start } ?? others.count
+        var intervals = others
+        intervals.insert(interval, at: index)
+        var frames = frames(of: intervals, on: day, width: width)
+        let added = frames.remove(at: index)
+        return (added, frames)
+    }
+
+    /// One line of text.
+    private static let minimumBlockHeight: CGFloat = 16
 
     /// Two in the hour the clocks repeat, the earlier first.
     func moments(at y: CGFloat, on day: Date) -> [Date] {
@@ -41,23 +64,19 @@ struct TimelineGrid {
         calendar.moment(atClockHours: Double(y / hourHeight), on: day, sameSideAs: reference)
     }
 
-    /// Whether the block gets only the right half of the Day's column: in the hour the clocks repeat, it would cover an
-    /// earlier one.
-    func isHalfWidth(_ segment: EntrySegment, among segments: [EntrySegment], on day: Date) -> Bool {
-        guard calendar.nextDay(after: day).timeIntervalSince(day) > 24 * 3600 else { return false }
-        let start = calendar.clockHours(of: segment.start, on: day)
-        return segments.contains {
-            $0.end <= segment.start && calendar.clockRange(from: $0.start, to: $0.end, on: day).upperBound > start
-        }
-    }
-
-    func isInRightHalf(_ point: CGPoint) -> Bool {
-        let column = (width - gutterWidth) / CGFloat(days.count)
-        return (point.x - gutterWidth).truncatingRemainder(dividingBy: column) >= column / 2
+    /// The block at a point on the Day.
+    func block(at point: CGPoint, of segments: [EntrySegment], on day: Date) -> (segment: EntrySegment, frame: CGRect)? {
+        guard let column = days.firstIndex(of: day) else { return nil }
+        let width = (width - gutterWidth) / CGFloat(days.count)
+        let local = CGPoint(x: point.x - gutterWidth - CGFloat(column) * width, y: point.y)
+        return zip(segments, frames(of: segments.map(\.interval), on: day, width: width))
+            .first { $1.contains(local) }.map { (segment: $0, frame: $1) }
     }
 }
 
 extension EntrySegment {
+    var interval: DateInterval { DateInterval(start: start, end: end) }
+
     /// The edge grabbed at `y` in this segment's block of `height`; `nil` for its inside, for a cut at midnight and for
     /// the end of the running Time Entry.
     func edge(at y: CGFloat, height: CGFloat) -> TimeEntryEdge? {
@@ -126,22 +145,14 @@ final class TimelineDragging {
 
     private func begin(at point: CGPoint, grid: TimelineGrid, model: ReportPrototypeModel, editing: ReportEditing) {
         guard let day = grid.day(at: point) else { return }
-        // The last one is drawn on top.
-        let segments = model.segments(on: day)
-        let grabbed = segments.last { segment in
-            let top = grid.offset(of: segment.start, on: day)
-            return top <= point.y && point.y <= top + grid.height(from: segment.start, to: segment.end, on: day)
-                && (grid.isInRightHalf(point) || !grid.isHalfWidth(segment, among: segments, on: day))
-        }
-        if let grabbed {
-            let y = point.y - grid.offset(of: grabbed.start, on: day)
-            if let edge = grabbed.edge(at: y, height: grid.height(from: grabbed.start, to: grabbed.end, on: day)) {
+        if let (grabbed, frame) = grid.block(at: point, of: model.segments(on: day), on: day) {
+            if let edge = grabbed.edge(at: point.y - frame.minY, height: frame.height) {
                 guard editing.store.requestEdit() else { return }
                 beginResizing(grabbed, edge, at: point, grid: grid, model: model, editing: editing)
             } else {
                 guard let entry = model.book.timeEntry(grabbed.entry.id), model.book.canMove(entry, calendar: grid.calendar),
                       editing.store.requestEdit() else { return }
-                beginMoving(grabbed, grabbedAt: y, grid: grid, model: model, editing: editing)
+                beginMoving(grabbed, grabbedAt: point.y - grid.offset(of: grabbed.start, on: day), grid: grid, model: model, editing: editing)
             }
             segment = grabbed
         } else {
