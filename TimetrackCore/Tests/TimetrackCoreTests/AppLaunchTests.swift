@@ -108,7 +108,7 @@ struct AppLaunchTests {
         #expect(book.timeEntries.first?.end == at(30))
     }
 
-    @Test func aRunningTimeEntryStartedAfterTheLastHeartbeatEndsAtItsStartAndIsDiscarded() throws {
+    @Test func aRunningTimeEntryStartedAfterTheLastHeartbeatIsAskedAboutFromItsStart() throws {
         try runThatCrashes(lastHeartbeat: 42)
         let first = try openBook()
         setClock(50)
@@ -120,9 +120,14 @@ struct AppLaunchTests {
         book.appLaunched()
 
         #expect(book.runningTimeEntry == nil)
-        #expect(book.pendingAwayTime == nil)
-        #expect(discarded?.activityDescription == "Review PR")
-        #expect(book.timeEntries.count == 1)
+        #expect(discarded == nil)
+        let away = try #require(book.pendingAwayTime)
+        #expect(away.start == at(50))
+        #expect(away.end == at(80))
+        #expect(away.lastActivity.descriptionText == "Review PR")
+        try book.resolveAwayTime(.lastActivity, thenTracking: false)
+        #expect(book.timeEntries.last?.start == at(50))
+        #expect(book.timeEntries.last?.end == at(80))
     }
 
     @Test func theHeartbeatOfTheNewRunCountsForTheNextLaunch() throws {

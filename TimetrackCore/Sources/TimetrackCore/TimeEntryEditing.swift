@@ -186,7 +186,12 @@ extension ProjectBook {
         try save()
         guard let away else { return }
         let stillEndsThere = timeEntries.contains { $0 == away.lastEntry && $0.end == away.start }
-        if !stillEndsThere || timeEntries.contains(where: { $0.end ?? .distantFuture > away.start }) { self.away = nil }
+        if !stillEndsThere {
+            self.away = nil
+        } else if timeEntries.contains(where: { $0.end ?? .distantFuture > away.start }) {
+            discardAway()
+            try save()
+        }
     }
 
     private func deleting(_ change: () -> Void) throws {

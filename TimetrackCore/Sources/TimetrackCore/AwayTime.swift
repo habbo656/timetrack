@@ -42,6 +42,9 @@ struct AwayState {
     var returnedAt: Date?
     /// The user was asked about it and left again without an answer: it is asked about however short it is.
     var wasAsked = false
+    /// Tracking stopped within the minute `lastEntry` started. It is kept without any length until the user has
+    /// decided about the Away Time, and discarded then unless it got the Away Time.
+    var endedWithinFirstMinute = false
 }
 
 /// Away Time (spec #5, stories 17–23): system events end the running Time Entry when the user leaves; on return,
@@ -122,7 +125,7 @@ extension ProjectBook {
         case .discard:
             if thenTracking { context.insert(TimeEntry(activity: lastActivity, start: end)) }
         }
-        self.away = nil
+        discardAway()
         try save()
     }
 
@@ -152,7 +155,7 @@ extension ProjectBook {
 
     /// Ends the running Time Entry at `moment` and waits for the user's return. While a question about Away Time waits,
     /// the user leaves again: the Away Time goes on until the next return. Nothing happens while idle,
-    /// while already away, or when the Time Entry is discarded for lasting under a minute.
+    /// and while already away.
     private func leave(at moment: Date, cause: AwayCause) {
         if var again = away {
             guard again.returnedAt != nil else { return }
@@ -164,10 +167,26 @@ extension ProjectBook {
             return
         }
         guard let running = runningTimeEntry else { return }
-        endRunningTimeEntry(at: Self.minute(of: moment))
+        away = endRunningTimeEntryForAway(running, at: Self.minute(of: moment), since: moment, cause: cause)
         try? save()
-        guard !running.isDeleted, running.activity != nil, let end = running.end else { return }
-        away = AwayState(start: end, since: moment, lastEntry: running, cause: cause)
+    }
+
+    /// Ends the running Time Entry, which nobody stopped by hand: one ended within the minute it started is kept for
+    /// the question about the Away Time (ticket #100). Does not save. `nil` without an Activity to ask about.
+    func endRunningTimeEntryForAway(_ running: TimeEntry, at moment: Date, since: Date, cause: AwayCause,
+                                    returnedAt: Date? = nil) -> AwayState? {
+        let end = max(moment, running.start)
+        running.end = end
+        guard running.activity != nil else { return nil }
+        return AwayState(start: end, since: since, lastEntry: running, cause: cause, returnedAt: returnedAt,
+                         endedWithinFirstMinute: moment == running.start)
+    }
+
+    /// Forgets the Away Time, and discards the Time Entry the user left when it still has no length. Does not save.
+    func discardAway() {
+        guard let away else { return }
+        self.away = nil
+        if away.endedWithinFirstMinute, away.lastEntry.end == away.lastEntry.start { discard(away.lastEntry) }
     }
 
     /// Short Away Time after a lock or sleep resumes the last Time Entry; any other waits for the user's answer.
