@@ -39,7 +39,7 @@ struct InputLineView: View {
                         .padding(.horizontal, 10)
                         .padding(.vertical, 4)
                     ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
-                        RowView(row: row, isSelected: index == model.selection)
+                        InputLineRow(row: row, isSelected: index == model.selection)
                             .contentShape(Rectangle())
                             .onTapGesture { model.choose(row) }
                     }
@@ -53,7 +53,8 @@ struct InputLineView: View {
     }
 }
 
-private struct RowView: View {
+/// Also a row of the `ProjectTextField` list.
+struct InputLineRow: View {
     let row: InputLineModel.Row
     let isSelected: Bool
 

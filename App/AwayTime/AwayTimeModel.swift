@@ -18,6 +18,7 @@ final class AwayTimeModel {
     var choice: Choice
     /// Input line syntax: description with optional `@Name`.
     var newActivityText: String
+    let completion = ProjectCompletion()
     var existingActivityID: UUID?
     var keepsTracking = true
 
@@ -57,9 +58,9 @@ final class AwayTimeModel {
         }
     }
 
-    /// Notice under the new Activity field.
+    /// Notice under the new Activity field; none while a Project is still being completed.
     var newActivityNotice: String? {
-        guard choice == .newActivity, case let .failure(error) = store.parseInputLine(newActivityText) else { return nil }
+        guard choice == .newActivity, !completion.isOpen, case let .failure(error) = store.parseInputLine(newActivityText) else { return nil }
         return error.notice
     }
 

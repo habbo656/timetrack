@@ -24,8 +24,8 @@ struct AwayTimeView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         HStack {
                             Text("New Activity:")
-                            TextField("Description @Project", text: $model.newActivityText)
-                                .textFieldStyle(.roundedBorder)
+                            ProjectTextField(placeholder: String(localized: "Description @Project"), text: $model.newActivityText,
+                                             data: model.data, completion: model.completion)
                                 .disabled(model.choice != .newActivity)
                         }
                         if let notice = model.newActivityNotice {
