@@ -21,15 +21,40 @@ struct TimelineGrid {
         return days[min(max(column, 0), days.count - 1)]
     }
 
-    func offset(of moment: Date, from dayStart: Date) -> CGFloat {
-        CGFloat(moment.timeIntervalSince(dayStart) / 3600) * hourHeight
+    /// `day` is the start of the Day, here and below.
+    func offset(of moment: Date, on day: Date) -> CGFloat {
+        CGFloat(calendar.clockHours(of: moment, on: day)) * hourHeight
     }
 
-    func height(from start: Date, to end: Date) -> CGFloat {
-        max(offset(of: end, from: start), 16)
+    func height(from start: Date, to end: Date, on day: Date) -> CGFloat {
+        let hours = calendar.clockRange(from: start, to: end, on: day)
+        return max(CGFloat(hours.upperBound - hours.lowerBound) * hourHeight, 16)
     }
 
-    func duration(of height: CGFloat) -> TimeInterval { Double(height / hourHeight) * 3600 }
+    /// Two in the hour the clocks repeat, the earlier first.
+    func moments(at y: CGFloat, on day: Date) -> [Date] {
+        calendar.moments(atClockHours: Double(y / hourHeight), on: day)
+    }
+
+    /// In the hour the clocks repeat, the one on the same side of the change as `reference`.
+    func moment(at y: CGFloat, on day: Date, sameSideAs reference: Date) -> Date {
+        calendar.moment(atClockHours: Double(y / hourHeight), on: day, sameSideAs: reference)
+    }
+
+    /// Whether the block gets only the right half of the Day's column: in the hour the clocks repeat, it would cover an
+    /// earlier one.
+    func isHalfWidth(_ segment: EntrySegment, among segments: [EntrySegment], on day: Date) -> Bool {
+        guard calendar.nextDay(after: day).timeIntervalSince(day) > 24 * 3600 else { return false }
+        let start = calendar.clockHours(of: segment.start, on: day)
+        return segments.contains {
+            $0.end <= segment.start && calendar.clockRange(from: $0.start, to: $0.end, on: day).upperBound > start
+        }
+    }
+
+    func isInRightHalf(_ point: CGPoint) -> Bool {
+        let column = (width - gutterWidth) / CGFloat(days.count)
+        return (point.x - gutterWidth).truncatingRemainder(dividingBy: column) >= column / 2
+    }
 }
 
 extension EntrySegment {
@@ -102,13 +127,15 @@ final class TimelineDragging {
     private func begin(at point: CGPoint, grid: TimelineGrid, model: ReportPrototypeModel, editing: ReportEditing) {
         guard let day = grid.day(at: point) else { return }
         // The last one is drawn on top.
-        let grabbed = model.segments(on: day).last { segment in
-            let top = grid.offset(of: segment.start, from: day)
-            return top <= point.y && point.y <= top + grid.height(from: segment.start, to: segment.end)
+        let segments = model.segments(on: day)
+        let grabbed = segments.last { segment in
+            let top = grid.offset(of: segment.start, on: day)
+            return top <= point.y && point.y <= top + grid.height(from: segment.start, to: segment.end, on: day)
+                && (grid.isInRightHalf(point) || !grid.isHalfWidth(segment, among: segments, on: day))
         }
         if let grabbed {
-            let y = point.y - grid.offset(of: grabbed.start, from: day)
-            if let edge = grabbed.edge(at: y, height: grid.height(from: grabbed.start, to: grabbed.end)) {
+            let y = point.y - grid.offset(of: grabbed.start, on: day)
+            if let edge = grabbed.edge(at: y, height: grid.height(from: grabbed.start, to: grabbed.end, on: day)) {
                 guard editing.store.requestEdit() else { return }
                 beginResizing(grabbed, edge, at: point, grid: grid, model: model, editing: editing)
             } else {
@@ -132,11 +159,12 @@ final class TimelineDragging {
     private func beginResizing(_ segment: EntrySegment, _ edge: TimeEntryEdge, at point: CGPoint, grid: TimelineGrid,
                                model: ReportPrototypeModel, editing: ReportEditing) {
         let id = segment.entry.id, book = model.book
-        let dayEnd = grid.calendar.nextDay(after: segment.day), edgeTime = edge == .start ? segment.start : segment.end
+        let edgeTime = edge == .start ? segment.start : segment.end
+        let edgeOffset = grid.offset(of: edgeTime, on: segment.day)
         intervalAt = { location in
             guard let entry = book.timeEntry(id) else { return nil }
-            let moment = edgeTime.addingTimeInterval(grid.duration(of: location.y - point.y))
-            let time = book.draggedTime(of: edge, of: entry, to: min(max(moment, segment.day), dayEnd))
+            let moment = grid.moment(at: edgeOffset + location.y - point.y, on: segment.day, sameSideAs: edgeTime)
+            let time = book.draggedTime(of: edge, of: entry, to: moment)
             return switch edge {
             // Not up to `model.openedAt`: the Report may have been open for hours, and the start may lie after that.
             case .start: DateInterval(start: time, end: entry.end ?? max(LaunchOptions.now, time))
@@ -155,8 +183,8 @@ final class TimelineDragging {
         var last = DateInterval(start: segment.start, end: segment.end)
         intervalAt = { location in
             guard let entry = book.timeEntry(id), let day = grid.nearestDay(to: location) else { return nil }
-            last = book.movedInterval(of: entry, toStart: day.addingTimeInterval(grid.duration(of: location.y - y)), on: day,
-                                      last: last, calendar: grid.calendar)
+            let start = grid.moment(at: location.y - y, on: day, sameSideAs: segment.start)
+            last = book.movedInterval(of: entry, toStart: start, on: day, last: last, calendar: grid.calendar)
             return last
         }
         drop = { interval in
@@ -166,13 +194,15 @@ final class TimelineDragging {
     }
 
     private func beginCreating(at point: CGPoint, on day: Date, grid: TimelineGrid, model: ReportPrototypeModel, editing: ReportEditing) {
-        let anchor = day.addingTimeInterval(grid.duration(of: point.y)), book = model.book
-        guard book.newInterval(from: anchor, to: anchor, calendar: grid.calendar) != nil else {
+        let book = model.book
+        guard let anchor = grid.moments(at: point.y, on: day).first(where: {
+            book.newInterval(from: $0, to: $0, calendar: grid.calendar) != nil
+        }) else {
             NSSound.beep()
             return
         }
         intervalAt = { location in
-            book.newInterval(from: anchor, to: day.addingTimeInterval(grid.duration(of: location.y)), calendar: grid.calendar)
+            book.newInterval(from: anchor, to: grid.moment(at: location.y, on: day, sameSideAs: anchor), calendar: grid.calendar)
         }
         drop = { editing.open(.create($0)) }
     }

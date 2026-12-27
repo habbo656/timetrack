@@ -140,7 +140,7 @@ struct ReportView: View {
             // Before applying: changing the text clears the refusal.
             if !LaunchOptions.inputText.isEmpty { editing.sheet?.text = LaunchOptions.inputText }
             editing.sheet?.apply()
-        case "create": _ = editing.create(at: model.calendar.startOfDay(for: openedAt).addingTimeInterval(12.5 * 3600))
+        case "create": _ = editing.create(at: model.calendar.moments(atClockHours: 12.5, on: model.calendar.startOfDay(for: openedAt))[0])
         default: return
         }
         let editor = editing.sheet ?? editing.creating
