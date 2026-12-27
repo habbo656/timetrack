@@ -72,6 +72,17 @@
         }
       }
     },
+    "%lld more": {
+      "comment": "Projects that do not fit into the widget",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld weitere"
+          }
+        }
+      }
+    },
     "A Day cannot have more than 24 hours.": {
       "localizations": {
         "de": {
@@ -1288,6 +1299,17 @@
         }
       }
     },
+    "Now": {
+      "comment": "Widget name",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jetzt"
+          }
+        }
+      }
+    },
     "One bullet point per line": {
       "localizations": {
         "de": {
@@ -2389,6 +2411,17 @@
         }
       }
     },
+    "of %@": {
+      "comment": "Target Hours below the tracked time, as in 5:15 of 8:00",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "von %@"
+          }
+        }
+      }
+    },
     "reminder.action.start": {
       "extractionState": "manual",
       "localizations": {
@@ -2471,12 +2504,34 @@
         }
       }
     },
+    "The running Activity and its duration.": {
+      "comment": "Widget description",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die laufende Aktivität und ihre Dauer."
+          }
+        }
+      }
+    },
     "This changes %lld Days.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Das ändert %lld Tage."
+          }
+        }
+      }
+    },
+    "Tracked time against your Target Hours.": {
+      "comment": "Widget description",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erfasste Zeit im Vergleich zu deinen Sollstunden."
           }
         }
       }

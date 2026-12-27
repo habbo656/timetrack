@@ -39,6 +39,12 @@ final class ReportWindowController {
     /// The open sheet or popup, for the `report-editor` snapshot.
     var editorWindow: NSWindow? { window?.attachedSheet ?? window?.childWindows?.first }
 
+    /// Opens the Report's Day at today, also when the Report shows another period.
+    func showToday() {
+        show()
+        store.showTodayInReport()
+    }
+
     @discardableResult
     func show() -> NSWindow? {
         // Already open: keep the period, open editors and drafts.

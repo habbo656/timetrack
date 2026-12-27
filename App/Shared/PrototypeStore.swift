@@ -124,6 +124,10 @@ final class PrototypeStore {
     /// Time Entry as of then.
     private(set) var refreshedAt = LaunchOptions.now
 
+    /// Counts the requests to show today in the open Report (a click on the "Today" widget).
+    private(set) var todayRequests = 0
+    func showTodayInReport() { todayRequests += 1 }
+
     @ObservationIgnored var onChange: (() -> Void)?
     /// The user switched the no-timer reminder on: the app asks for notification permission.
     @ObservationIgnored var onReminderSwitchedOn: (() -> Void)?

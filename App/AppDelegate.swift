@@ -112,6 +112,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if heartbeatTimer != nil { store.projectBook.recordHeartbeat() }
     }
 
+    /// A click on a widget.
+    func application(_ application: NSApplication, open urls: [URL]) {
+        switch urls.last.flatMap(WidgetLink.init(url:)) {
+        case .inputLine: inputLine.show()
+        case .today: reportWindow.showToday()
+        case nil: break
+        }
+    }
+
     /// For the main menu, shown while a window is open.
     func openSettings() {
         settingsWindow.show()
@@ -195,6 +204,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case "menubar": menuBar?.statusItem.button
         case "menu-header": DebugSnapshot.host(MenuBarHeader(status: status))
         case "discard-hint": showDiscardHint()
+        case "widgets": DebugSnapshot.host(WidgetGallery())
         case "input-line": inputLine.show(text: LaunchOptions.inputText).contentView?.superview
         case "away-time":
             simulateAwayTime(choice: LaunchOptions.awayChoice ?? .lastActivity, newActivityText: LaunchOptions.inputText)?
