@@ -79,6 +79,14 @@ struct MockDataTests {
         }
     }
 
+    /// The Timeline must place them beside the next one (#97).
+    @Test(arguments: moments)
+    func hasShortTimeEntriesFollowedAtOnce(now: Date) {
+        let data = MockData.make(now: now)
+        let short = data.timeEntries.filter { entry in entry.end.map { $0.timeIntervalSince(entry.start) <= 5 * 60 } ?? false }
+        #expect(short.contains { entry in data.timeEntries.contains { $0.start == entry.end } })
+    }
+
     @Test(arguments: moments)
     func projectSummariesIncludeEditedAndOutdated(now: Date) {
         let data = MockData.make(now: now)

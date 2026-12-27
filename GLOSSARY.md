@@ -42,7 +42,7 @@ The view of tracked time over a period (Day, Week or Month), grouped by Day and,
 _Avoid_: Timesheet, overview, Auswertung
 
 **Timeline**:
-The in-app time grid of a Report's Day or Week, showing each Time Entry as a block. It always has 24 clock hours: when the clocks change, the skipped hour stays empty and the repeated hour is shown once.
+The in-app time grid of a Report's Day or Week, showing each Time Entry as a block. It always has 24 clock hours: when the clocks change, the skipped hour stays empty and the repeated hour is shown once. Blocks that would cover each other, such as a short Time Entry and the next one, are side by side.
 _Avoid_: Calendar (reserved for macOS Calendar events), schedule
 
 **Regular Working Hours**:

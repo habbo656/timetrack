@@ -177,7 +177,8 @@ private struct Builder {
         }
     }
 
-    /// Daily patterns, rotated by day so the Week looks varied.
+    /// Daily patterns, rotated by day so the Week looks varied. The phone calls are too short for a block of
+    /// their own height in the Timeline.
     func pattern(_ index: Int) -> [Slot] {
         let patterns: [[Slot]] = [
             [Slot((8, 30), (9, 15), "Sprint planning", acme),
@@ -185,14 +186,16 @@ private struct Builder {
              Slot((13, 0), (14, 30), "Support tickets", internalProject),
              Slot((14, 30), (16, 45), "Landing page layout", website),
              Slot((16, 45), (17, 20), "Sort emails", nil)],
-            [Slot((8, 0), (10, 30), "Checkout API", acme),
+            [Slot((8, 0), (10, 25), "Checkout API", acme),
+             Slot((10, 25), (10, 30), "Phone call", acme),
              Slot((10, 30), (11, 0), "Team standup", internalProject),
              Slot((11, 0), (12, 30), "Checkout API", acme),
              Slot((13, 15), (15, 0), "Content migration", website),
              Slot((15, 0), (16, 30), "Code review PR 42", acme)],
             [Slot((9, 0), (9, 30), "Sort emails", nil),
              Slot((9, 30), (12, 15), "Landing page layout", website),
-             Slot((13, 0), (15, 30), "Checkout API", acme),
+             Slot((13, 0), (15, 20), "Checkout API", acme),
+             Slot((15, 20), (15, 30), "Phone call", acme),
              Slot((15, 30), (17, 45), "Support tickets", internalProject)],
         ]
         return patterns[index % patterns.count]
