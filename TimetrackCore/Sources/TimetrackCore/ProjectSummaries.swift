@@ -115,8 +115,7 @@ extension ProjectBook {
     static func summarySource(_ activities: [ReportActivity]) -> String {
         activities.flatMap { activity in
             activity.segments.map { segment in
-                let isOpen = segment.isRunning && !segment.reachesEndOfDay
-                let end = isOpen ? "running" : "\(Int(segment.end.timeIntervalSince1970))"
+                let end = segment.isRunning ? "running" : "\(Int(segment.end.timeIntervalSince1970))"
                 return "\(Int(segment.start.timeIntervalSince1970))-\(end) \(activity.activity.descriptionText)"
             }
         }

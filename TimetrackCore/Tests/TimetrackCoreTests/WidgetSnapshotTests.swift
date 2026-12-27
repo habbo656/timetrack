@@ -69,6 +69,14 @@ struct WidgetSnapshotTests {
         #expect(state.trackedMinutes == book.trackedMinutes(onDayOf: later, calendar: calendar, roundingGridMinutes: 15))
     }
 
+    @Test func aTimeEntryRunningSinceYesterdayCountsOnceFromMidnight() throws {
+        try track("Deploy @Beta", from: at(23), to: nil)
+
+        let state = try snapshot(at: at(day: 1, 0, 30)).state(at: at(day: 1, 0, 45), calendar: calendar)
+
+        #expect(state.projects.map(\.minutes) == [45])
+    }
+
     @Test func aNewDayStartsWithTheRunningTimeEntrysPartOnly() throws {
         try track("Login @Acme", from: at(9), to: at(11))
         try track("Deploy @Beta", from: at(23), to: nil)

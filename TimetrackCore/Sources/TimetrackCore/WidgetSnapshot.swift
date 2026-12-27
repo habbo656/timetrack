@@ -154,7 +154,7 @@ extension ProjectBook {
         let today = calendar.startOfDay(for: now)
         let finished = report(days: [today], calendar: calendar, roundingGridMinutes: 1, runningUntil: currentMinute)[0].projects
             .compactMap { project -> WidgetSnapshot.ProjectTime? in
-                let minutes = project.activities.flatMap(\.segments).filter { !$0.isRunning }.reduce(0) { $0 + $1.minutes }
+                let minutes = project.activities.flatMap(\.segments).filter { $0.timeEntry.end != nil }.reduce(0) { $0 + $1.minutes }
                 return minutes > 0 ? WidgetSnapshot.ProjectTime(project: value(project.project), minutes: minutes) : nil
             }
         let targetHours = targetHours(calendar: calendar)
