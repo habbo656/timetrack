@@ -34,7 +34,7 @@ struct WorkingHoursTests {
     }
 
     /// Runs `change` on a store on disk, then `check` on the same store opened again.
-    func reopening(_ change: (ProjectBook) throws -> Void, _ check: (ProjectBook) throws -> Void) throws {
+    static func reopening(_ change: (ProjectBook) throws -> Void, _ check: (ProjectBook) throws -> Void) throws {
         let url = URL.temporaryDirectory.appending(path: "WorkingHoursTests-\(UUID().uuidString).store")
         defer { try? FileManager.default.removeItem(at: url) }
         do { try change(ProjectBook(url: url)) }
@@ -44,26 +44,7 @@ struct WorkingHoursTests {
     // MARK: Target Hours
 
     @Test func targetHoursDefaultToEightOnWorkdaysAndNoneOnTheWeekend() {
-        #expect(Weekday.allCases.map(book.targetMinutes(for:)) == [480, 480, 480, 480, 480, 0, 0])
         #expect(report((0..<7).map { at(day: $0) }).map(\.targetMinutes) == [480, 480, 480, 480, 480, 0, 0])
-    }
-
-    @Test func changedTargetHoursApplyToTheirWeekdayAndPersist() throws {
-        try reopening {
-            try $0.setTargetMinutes(360, for: .friday)
-            try $0.setTargetMinutes(120, for: .sunday)
-        } _: { book in
-            #expect(Weekday.allCases.map(book.targetMinutes(for:)) == [480, 480, 480, 480, 360, 0, 120])
-            let days = book.report(days: [at(day: 4), at(day: 6)], calendar: calendar, roundingGridMinutes: 15, runningUntil: at())
-            #expect(days.map(\.targetMinutes) == [360, 120])
-        }
-    }
-
-    @Test func targetHoursStayWithinADay() throws {
-        try book.setTargetMinutes(-15, for: .monday)
-        try book.setTargetMinutes(25 * 60, for: .tuesday)
-        #expect(book.targetMinutes(for: .monday) == 0)
-        #expect(book.targetMinutes(for: .tuesday) == 1440)
     }
 
     // MARK: Days Off
@@ -92,7 +73,7 @@ struct WorkingHoursTests {
     }
 
     @Test func periodsPersistAndAreListedByDate() throws {
-        try reopening {
+        try Self.reopening {
             try $0.addDaysOff(from: at(day: 20), to: at(day: 24), calendar: calendar)
             try $0.addDaysOff(from: at(day: 7), to: at(day: 7), calendar: calendar)
         } _: { book in
@@ -200,7 +181,7 @@ struct WorkingHoursTests {
     }
 
     @Test func theStartDatePersists() throws {
-        try reopening {
+        try Self.reopening {
             try $0.setOvertimeStartDate(at(day: -30, 12), calendar: calendar)
         } _: { book in
             #expect(book.overtimeStartDate(calendar: calendar) == at(day: -30))

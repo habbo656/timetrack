@@ -202,7 +202,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(1.5))
-            DebugSnapshot.capture(view, to: path)
+            // Settings' dialog for Target Hours is a sheet.
+            let sheet = name == "settings" ? view?.window?.attachedSheet?.contentView?.superview : nil
+            DebugSnapshot.capture(sheet ?? view, to: path)
         }
     }
 

@@ -31,6 +31,16 @@
         }
       }
     },
+    "A Day cannot have more than 24 hours.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Tag kann nicht mehr als 24 Stunden haben."
+          }
+        }
+      }
+    },
     "Activities": {
       "localizations": {
         "de": {
@@ -223,12 +233,42 @@
         }
       }
     },
+    "Change Target Hours": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sollstunden ändern"
+          }
+        }
+      }
+    },
     "Changes this Time Entry only.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Ändert nur diesen Zeiteintrag."
+          }
+        }
+      }
+    },
+    "Change…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ändern …"
+          }
+        }
+      }
+    },
+    "Choose at least one working day.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähle mindestens einen Arbeitstag."
           }
         }
       }
@@ -264,12 +304,32 @@
         }
       }
     },
+    "Edit Planned Target Hours": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geplante Sollstunden bearbeiten"
+          }
+        }
+      }
+    },
     "Enter Days Off, such as vacation, holidays and sick leave, in the Report.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Freie Tage wie Urlaub, Feiertage und Krankheit trägst du im Bericht ein."
+          }
+        }
+      }
+    },
+    "Enter the hours as 38:30 or 38.5.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gib die Stunden als 38:30 oder 38,5 ein."
           }
         }
       }
@@ -638,6 +698,16 @@
         }
       }
     },
+    "From %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ab %@"
+          }
+        }
+      }
+    },
     "Gaps of %lld min or more stay.": {
       "localizations": {
         "de": {
@@ -674,6 +744,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hilfe"
+          }
+        }
+      }
+    },
+    "Hours per week": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stunden pro Woche"
           }
         }
       }
@@ -1327,6 +1407,16 @@
         }
       }
     },
+    "Remove": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entfernen"
+          }
+        }
+      }
+    },
     "Repeat every": {
       "localizations": {
         "de": {
@@ -1423,6 +1513,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bearbeitete Projektzusammenfassung ersetzen?"
+          }
+        }
+      }
+    },
+    "Replaces the planned change from %@: %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ersetzt die geplante Änderung ab %@: %@."
+          }
+        }
+      }
+    },
+    "Replaces the Target Hours valid from %@: %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ersetzt die ab %@ gültigen Sollstunden: %@."
           }
         }
       }
@@ -1838,6 +1948,16 @@
         }
       }
     },
+    "The Report and the Overtime Balance are recalculated from this Day on.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Bericht und der Überstundensaldo werden ab diesem Tag neu berechnet."
+          }
+        }
+      }
+    },
     "The split time must be between start and end.": {
       "localizations": {
         "de": {
@@ -2058,6 +2178,16 @@
         }
       }
     },
+    "Valid from": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gültig ab"
+          }
+        }
+      }
+    },
     "Version": {
       "localizations": {
         "de": {
@@ -2104,6 +2234,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Woran arbeitest du?"
+          }
+        }
+      }
+    },
+    "Working days": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arbeitstage"
           }
         }
       }

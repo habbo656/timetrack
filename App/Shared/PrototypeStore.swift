@@ -292,9 +292,21 @@ final class PrototypeStore {
 
     // MARK: Working hours
 
-    func targetMinutes(for weekday: Weekday) -> Int {
+    /// The Target Hours valid today.
+    var currentTargetHours: TargetHoursPeriod {
         _ = historyRevision
-        return projectBook.targetMinutes(for: weekday)
+        return projectBook.currentTargetHours(calendar: data.calendar)
+    }
+
+    var plannedTargetHours: TargetHoursPeriod? {
+        _ = historyRevision
+        return projectBook.plannedTargetHours(calendar: data.calendar)
+    }
+
+    /// What new Target Hours from this Day on would replace.
+    func targetHoursReplaced(from validFrom: Date) -> [TargetHoursPeriod] {
+        _ = historyRevision
+        return projectBook.targetHoursReplaced(from: validFrom, calendar: data.calendar)
     }
 
     var overtimeStartDate: Date {
