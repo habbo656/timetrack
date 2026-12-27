@@ -48,6 +48,7 @@ struct ReportView: View {
                     }
                 }
                 .frame(minWidth: 420, maxWidth: .infinity, maxHeight: .infinity)
+                .onPeriodSwipe(isEnabled: editing.creating == nil, perform: movePeriod)
                 .focusable(interactions: .edit)
                 .focusEffectDisabled()
                 .focused($isCalendarFocused)
@@ -129,6 +130,10 @@ struct ReportView: View {
         if !LaunchOptions.inputText.isEmpty { editor?.text = LaunchOptions.inputText }
     }
 
+    private func movePeriod(by step: Int) {
+        anchor = model.shifted(anchor, period: period, by: step)
+    }
+
     private var toolbar: some View {
         HStack(spacing: 12) {
             Picker("Period", selection: $period) {
@@ -139,12 +144,12 @@ struct ReportView: View {
             .fixedSize()
 
             HStack(spacing: 2) {
-                Button { anchor = model.shifted(anchor, period: period, by: -1) } label: {
+                Button { movePeriod(by: -1) } label: {
                     Image(systemName: "chevron.left")
                 }
                 .help("Previous")
                 Button("Today") { anchor = model.openedAt }
-                Button { anchor = model.shifted(anchor, period: period, by: 1) } label: {
+                Button { movePeriod(by: 1) } label: {
                     Image(systemName: "chevron.right")
                 }
                 .help("Next")
