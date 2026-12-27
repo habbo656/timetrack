@@ -133,7 +133,7 @@ struct SettingsView: View {
     }
 }
 
-/// Target Hours per weekday and the Overtime Balance's start date.
+/// Target Hours and the Overtime Balance's start date.
 private struct WorkingHoursSettings: View {
     let store: PrototypeStore
 
@@ -141,25 +141,7 @@ private struct WorkingHoursSettings: View {
 
     var body: some View {
         Form {
-            Section {
-                ForEach(Weekday.allCases, id: \.self) { weekday in
-                    let minutes = Binding(
-                        get: { store.targetMinutes(for: weekday) },
-                        set: { minutes in store.editWorkingHours { try $0.setTargetMinutes(minutes, for: weekday) } })
-                    LabeledContent {
-                        Text(verbatim: Format.duration(minutes: minutes.wrappedValue)).monospacedDigit()
-                        Stepper(value: minutes, in: 0...(24 * 60), step: 15) { Text(verbatim: name(of: weekday)) }
-                            .labelsHidden()
-                    } label: {
-                        Text(verbatim: name(of: weekday))
-                    }
-                }
-            } header: {
-                Text("Target Hours")
-            } footer: {
-                Text("Enter Days Off, such as vacation, holidays and sick leave, in the Report.")
-                    .font(.callout).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
-            }
+            TargetHoursSection(store: store)
             Section("Overtime Balance") {
                 let startDate = Binding(
                     get: { store.overtimeStartDate },
@@ -172,13 +154,6 @@ private struct WorkingHoursSettings: View {
     /// The lower bound keeps a mistyped year from making the balance count centuries of Days.
     private var startDates: PartialRangeFrom<Date> {
         calendar.date(from: DateComponents(year: 2000))!...
-    }
-
-    private func name(of weekday: Weekday) -> String {
-        // Calendar's symbols start with Sunday, in the UI's language.
-        var calendar = calendar
-        calendar.locale = .current
-        return calendar.standaloneWeekdaySymbols[(weekday.rawValue + 1) % 7]
     }
 }
 

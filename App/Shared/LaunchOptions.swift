@@ -45,6 +45,14 @@ enum LaunchOptions {
         value(after: "--settings-tab").flatMap(SettingsView.Tab.init(rawValue:))
     }
 
+    enum TargetHoursSnapshot: String { case planned, change, edit }
+
+    /// `--target-hours planned|change|edit` plans a change of the Target Hours in Settings; `change` also opens the dialog
+    /// for new ones (valid from a month ago), `edit` the one for the planned change. Only in isolated runs.
+    static var targetHours: TargetHoursSnapshot? {
+        usesIsolatedStore ? value(after: "--target-hours").flatMap(TargetHoursSnapshot.init(rawValue:)) : nil
+    }
+
     /// `--away-choice last|new|existing|discard` pre-selects the Away Time option, for the `away-time` snapshot.
     static var awayChoice: AwayTimeModel.Choice? {
         value(after: "--away-choice").flatMap(AwayTimeModel.Choice.init(rawValue:))

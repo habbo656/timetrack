@@ -22,7 +22,7 @@ It has no team features, no invoicing and no sync between devices. If you need t
 - **Easy to correct.** Change, add, split or delete entries in the report, and close short gaps between them in one go.
 - **Summaries written on your Mac.** Apple's on-device language model turns your activities into bullet points per project and day. You can edit them and adjust the prompt.
 - **Copy as Markdown.** Paste the report into a timesheet, wiki or email, in a format you define with a template.
-- **Target hours and overtime.** Set your hours per weekday, enter vacation and holidays, and see your overtime balance.
+- **Target hours and overtime.** Set your hours per week and from when they apply, enter vacation and holidays, and see your overtime balance.
 
 The app is available in English and German.
 

@@ -84,7 +84,7 @@ _Avoid_: Format, layout, Copy template
 ## Working hours
 
 **Target Hours**:
-The working time the user intends to work on a Day, set per weekday (default Monday to Friday 8 h, the weekend none).
+The working time the user intends to work on a Day. Entered as hours per week with working days (default 40 h, Monday to Friday), over which the hours are spread evenly, and a "valid from" date: they apply from that Day on, earlier Days keep the Target Hours valid then. New ones replace those with the same or a later date. At most one change lies in the future, the planned change.
 _Avoid_: Soll, quota, expected hours
 
 **Day Off**:
@@ -114,7 +114,7 @@ The UI's German translation (String Catalog `App/Localizable.xcstrings`) uses th
 | Tracked / Target / Difference | Erfasst / Soll / Differenz |
 | Overtime Balance | Überstundensaldo |
 | Day Off | Freier Tag |
-| Target Hours | Sollstunden |
+| Target Hours | Sollstunden ("valid from": gültig ab) |
 | Summary Prompt | Prompt für Zusammenfassungen |
 | Export Template | Exportvorlage |
 | Fill Gaps | Lücken füllen |

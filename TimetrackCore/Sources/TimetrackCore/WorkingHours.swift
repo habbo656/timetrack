@@ -37,11 +37,56 @@ public struct DaysOffPeriod: Identifiable, Equatable, Sendable {
     public let last: Date
 }
 
+/// Target Hours as the user enters them.
+public struct TargetHoursPeriod: Equatable, Sendable {
+    /// The start of the first Day they are valid on; `nil` when valid for all Days before the first change.
+    public let validFrom: Date?
+    public let weekMinutes: Int
+    /// The weekdays above 0.
+    public let workingDays: Set<Weekday>
+
+    public init(validFrom: Date?, weekMinutes: Int, workingDays: Set<Weekday>) {
+        self.validFrom = validFrom
+        self.weekMinutes = weekMinutes
+        self.workingDays = workingDays
+    }
+
+    init(validFrom: Date?, minutesByWeekday: [Int]) {
+        self.init(validFrom: validFrom, weekMinutes: minutesByWeekday.reduce(0, +),
+                  workingDays: Set(Weekday.allCases.filter { minutesByWeekday[$0.rawValue] > 0 }))
+    }
+}
+
+/// Why Target Hours are refused.
+public enum TargetHoursError: Error, Equatable, Sendable {
+    case negative
+    /// Hours above 0 need a working day.
+    case noWorkingDay
+    /// A Day would get more than 24 hours.
+    case moreThanADay
+}
+
+/// Target Hours as stored, in force from their first Day until the next ones. A Day is kept as in `StoredDaysOff`.
+/// For all Days before the first of them, `StoredSettings.targetMinutes` is valid.
+@Model
+final class StoredTargetHours {
+    var validFromDay: Int
+    /// By `Weekday.rawValue`.
+    var minutesByWeekday: [Int]
+
+    init(validFromDay: Int, minutesByWeekday: [Int]) {
+        self.validFromDay = validFromDay
+        self.minutesByWeekday = minutesByWeekday
+    }
+}
+
 /// The Target Hours and Days Off in force, read from the store once for a query over many Days.
 struct TargetHours {
     let calendar: Calendar
-    /// By `Weekday.rawValue`.
-    let minutesByWeekday: [Int]
+    /// By `Weekday.rawValue`, for the Days before the first of `periods`.
+    let initialMinutes: [Int]
+    /// By date.
+    let periods: [StoredTargetHours]
     let daysOff: [StoredDaysOff]
 
     func isDayOff(_ moment: Date) -> Bool {
@@ -51,7 +96,10 @@ struct TargetHours {
 
     /// 0 on a Day Off.
     func minutes(on moment: Date) -> Int {
-        isDayOff(moment) ? 0 : minutesByWeekday[Weekday(moment, calendar: calendar).rawValue]
+        guard !isDayOff(moment) else { return 0 }
+        let day = calendar.dayNumber(moment)
+        let minutes = periods.last { $0.validFromDay <= day }?.minutesByWeekday ?? initialMinutes
+        return minutes[Weekday(moment, calendar: calendar).rawValue]
     }
 }
 
@@ -80,25 +128,77 @@ extension ProjectBook {
     /// By `Weekday.rawValue`: Monday to Friday 8 h, the weekend none (spec #5).
     private static let defaultTargetMinutes = [480, 480, 480, 480, 480, 0, 0]
 
-    private var targetMinutesByWeekday: [Int] {
+    /// Valid before the first stored "valid from" date; the user's own values from before there were such dates.
+    private var initialTargetMinutes: [Int] {
         storedSettings?.targetMinutes ?? Self.defaultTargetMinutes
     }
 
+    private var storedTargetHours: [StoredTargetHours] {
+        (try? context.fetch(FetchDescriptor<StoredTargetHours>(sortBy: [SortDescriptor(\.validFromDay)]))) ?? []
+    }
+
     func targetHours(calendar: Calendar) -> TargetHours {
-        TargetHours(calendar: calendar, minutesByWeekday: targetMinutesByWeekday, daysOff: storedDaysOff)
+        TargetHours(calendar: calendar, initialMinutes: initialTargetMinutes, periods: storedTargetHours, daysOff: storedDaysOff)
     }
 
-    /// The Target Hours of a weekday, in minutes.
-    public func targetMinutes(for weekday: Weekday) -> Int {
-        targetMinutesByWeekday[weekday.rawValue]
+    /// The Target Hours valid today.
+    public func currentTargetHours(calendar: Calendar) -> TargetHoursPeriod {
+        let today = calendar.dayNumber(clock())
+        return storedTargetHours.last { $0.validFromDay <= today }.map { Self.period($0, calendar: calendar) }
+            ?? TargetHoursPeriod(validFrom: nil, minutesByWeekday: initialTargetMinutes)
     }
 
-    /// Limited to 0 to 24 hours.
-    public func setTargetMinutes(_ minutes: Int, for weekday: Weekday) throws {
-        var targets = targetMinutesByWeekday
-        targets[weekday.rawValue] = min(max(minutes, 0), 24 * 60)
-        settingsForChange.targetMinutes = targets
+    /// The change on a later Day; there is at most one.
+    public func plannedTargetHours(calendar: Calendar) -> TargetHoursPeriod? {
+        let today = calendar.dayNumber(clock())
+        return storedTargetHours.first { $0.validFromDay > today }.map { Self.period($0, calendar: calendar) }
+    }
+
+    public func removePlannedTargetHours(calendar: Calendar) throws {
+        let today = calendar.dayNumber(clock())
+        for planned in storedTargetHours where planned.validFromDay > today { context.delete(planned) }
         try save()
+    }
+
+    /// What `setTargetHours` with this date replaces, by date.
+    public func targetHoursReplaced(from validFrom: Date, calendar: Calendar) -> [TargetHoursPeriod] {
+        storedTargetHoursReplaced(from: validFrom, calendar: calendar).map { Self.period($0, calendar: calendar) }
+    }
+
+    private func storedTargetHoursReplaced(from validFrom: Date, calendar: Calendar) -> [StoredTargetHours] {
+        let day = calendar.dayNumber(validFrom), today = calendar.dayNumber(clock())
+        return storedTargetHours.filter { $0.validFromDay >= day || (day > today && $0.validFromDay > today) }
+    }
+
+    private static func period(_ stored: StoredTargetHours, calendar: Calendar) -> TargetHoursPeriod {
+        TargetHoursPeriod(validFrom: calendar.day(number: stored.validFromDay), minutesByWeekday: stored.minutesByWeekday)
+    }
+
+    /// Why these cannot be Target Hours; `nil` when they can.
+    public static func targetHoursError(weekMinutes: Int, workingDays: Set<Weekday>) -> TargetHoursError? {
+        if weekMinutes < 0 { return .negative }
+        if weekMinutes > 0, workingDays.isEmpty { return .noWorkingDay }
+        return weekMinutes > workingDays.count * 24 * 60 ? .moreThanADay : nil
+    }
+
+    /// Spreads the hours evenly over the working days, from the Day containing `validFrom` on. Replaces the Target Hours
+    /// with the same or a later date, and a planned change by a new one, also when that is later.
+    public func setTargetHours(weekMinutes: Int, workingDays: Set<Weekday>, validFrom: Date, calendar: Calendar) throws {
+        if let error = Self.targetHoursError(weekMinutes: weekMinutes, workingDays: workingDays) { throw error }
+        for replaced in storedTargetHoursReplaced(from: validFrom, calendar: calendar) { context.delete(replaced) }
+        context.insert(StoredTargetHours(validFromDay: calendar.dayNumber(validFrom),
+                                         minutesByWeekday: Self.spread(weekMinutes, over: workingDays)))
+        try save()
+    }
+
+    /// Whole minutes by `Weekday.rawValue`; leftover ones go to the first working days, so the sum is exact.
+    private static func spread(_ weekMinutes: Int, over workingDays: Set<Weekday>) -> [Int] {
+        var minutes = Weekday.allCases.map { _ in 0 }
+        for (index, weekday) in Weekday.allCases.filter(workingDays.contains).enumerated() {
+            let (share, leftover) = weekMinutes.quotientAndRemainder(dividingBy: workingDays.count)
+            minutes[weekday.rawValue] = share + (index < leftover ? 1 : 0)
+        }
+        return minutes
     }
 
     // MARK: Days Off

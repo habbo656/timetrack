@@ -20,7 +20,8 @@ final class StoredSettings {
     var roundingGridMinutes: Int?
     /// Filling gaps (GapFilling.swift).
     var gapLimitMinutes: Int?
-    /// Target Hours in minutes, Monday first (WorkingHours.swift).
+    /// Target Hours in minutes, Monday first, valid before the first `StoredTargetHours` (WorkingHours.swift). Written only
+    /// by versions in which Target Hours had no "valid from" date.
     var targetMinutes: [Int]?
     /// The Overtime Balance's first Day, as `Calendar.dayNumber`.
     var overtimeStartDay: Int?
