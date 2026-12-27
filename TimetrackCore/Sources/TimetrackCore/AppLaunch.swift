@@ -17,11 +17,12 @@ final class Heartbeat {
 /// restart, quit): the Time Entry ends at the last heartbeat and the gap until the launch becomes pending Away Time.
 extension ProjectBook {
     /// The app runs now; persisted, so that the next launch knows when a crash or shutdown happened.
-    /// The app calls it about once a minute while it runs, and when it quits.
+    /// The app calls it about once a minute while it runs, and when it quits. It follows the clock back, too: one that
+    /// was ahead once must not leave a heartbeat in the future (ticket #99).
     public func recordHeartbeat() {
         let now = clock()
         if let heartbeat = storedHeartbeat {
-            heartbeat.lastAliveAt = max(heartbeat.lastAliveAt, now)
+            heartbeat.lastAliveAt = now
         } else {
             context.insert(Heartbeat(lastAliveAt: now))
         }
@@ -30,14 +31,19 @@ extension ProjectBook {
 
     /// The app launched now. A running Time Entry left by the previous run ends at its last heartbeat (never
     /// before its start); the gap until now becomes pending Away Time, which the user resolves as after a lock.
+    /// A heartbeat in the future, from a clock that was ahead, tells nothing: the gap then starts with the Time Entry.
     /// Without a gap of a whole minute, or without any heartbeat, the Time Entry keeps running.
     public func appLaunched() {
         defer { recordHeartbeat() }
         guard away == nil, let running = runningTimeEntry, let lastAliveAt = storedHeartbeat?.lastAliveAt else { return }
-        let end = max(Self.minute(of: lastAliveAt), running.start)
+        // Up to a minute ahead is a clock adjusted slightly, with the app running until now.
+        let isHeartbeatUnknown = lastAliveAt.timeIntervalSince(clock()) > 60
+        let end = isHeartbeatUnknown ? running.start : max(Self.minute(of: lastAliveAt), running.start)
         let now = currentMinute
         guard now > end else { return }
         away = endRunningTimeEntryForAway(running, at: end, since: end, cause: .appNotRunning, returnedAt: now)
+        // Its real length is unknown, so it is not one that ended within its first minute.
+        if isHeartbeatUnknown { away?.endedWithinFirstMinute = false }
         try? save()
     }
 

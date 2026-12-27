@@ -146,5 +146,49 @@ struct AppLaunchTests {
         #expect(away.start == at(75))
         #expect(away.end == at(100))
     }
-}
 
+    // MARK: A clock that was ahead
+
+    /// A run whose clock is years ahead records a heartbeat.
+    func recordHeartbeatInTheFuture() throws {
+        setClock(4 * 365 * 24 * 60)
+        try openBook().recordHeartbeat()
+        setClock(0)
+    }
+
+    @Test func afterTheClockIsCorrectedTheNextHeartbeatHoldsTheCurrentTime() throws {
+        try recordHeartbeatInTheFuture()
+        try runThatCrashes(lastHeartbeat: 60)
+        setClock(24 * 60)
+        let book = try openBook()
+        book.appLaunched()
+
+        #expect(book.runningTimeEntry == nil)
+        #expect(book.pendingAwayTime?.start == at(60))
+        #expect(book.pendingAwayTime?.end == at(24 * 60))
+    }
+
+    @Test func aHeartbeatInTheFutureDoesNotSuppressTheQuestion() throws {
+        setClock(0)
+        try openBook().submitInputLine("Fix login")
+        try recordHeartbeatInTheFuture()
+        setClock(24 * 60)
+        let book = try openBook()
+        book.appLaunched()
+
+        #expect(book.runningTimeEntry == nil)
+        let away = try #require(book.pendingAwayTime)
+        #expect(away.start == at(0)) // when the app last ran is unknown
+        #expect(away.end == at(24 * 60))
+        try book.resolveAwayTime(.lastActivity, thenTracking: false)
+        #expect(book.timeEntries.map(\.end) == [at(24 * 60)])
+    }
+
+    @Test func aHeartbeatSecondsAheadKeepsTracking() throws {
+        try runThatCrashes(lastHeartbeat: 42)
+        setClock(41.5)
+        let book = try openBook()
+        book.appLaunched()
+        #expect(book.runningTimeEntry?.start == at(0))
+    }
+}
