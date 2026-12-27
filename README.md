@@ -16,8 +16,8 @@ It has no team features, no invoicing and no sync between devices. If you need t
 
   ![The Input Line with project suggestions after typing @](docs/images/input-line.png)
 
-- **Notices when you are away.** Tracking stops when you are inactive, lock the screen or let the Mac sleep. When you return, you decide what the time was: work or a break.
-- **Reminds you when nothing is running**, so that working time does not get lost.
+- **Notices when you are away.** Tracking stops when you are inactive, lock the screen or let the Mac sleep. When you return, you decide what the time was: work or a break. And when you work without anything running, it reminds you.
+- **Widgets for your desktop.** *Now* shows the running activity and its duration, *Today* your tracked time against your target hours and, in the medium size, the time per project. To add them, right-click the desktop and choose **Edit Widgets**.
 - **Report by day, week and month.** A calendar shows your day at a glance, next to it the time per project, rounded to the step you choose (15 minutes by default).
 - **Easy to correct.** Change, add, split or delete entries in the report, and close short gaps between them in one go.
 - **Summaries written on your Mac.** Apple's on-device language model turns your activities into bullet points per project and day. You can edit them and adjust the prompt, or turn the language model off and have your activities listed instead.
@@ -49,7 +49,7 @@ macOS remembers this for the installed version. After an update, you have to all
 ### Updating and uninstalling
 
 - **Update:** quit Timetrack from its menu, then install the new version over the old one. Your data stays.
-- **Uninstall:** quit Timetrack and move it to the Trash. Your data is in `~/Library/Application Support/Timetrack`; delete that folder too if you no longer need it.
+- **Uninstall:** quit Timetrack and move it to the Trash. Your data is in `~/Library/Application Support/Timetrack`; delete that folder too if you no longer need it. If you used the widgets, macOS also keeps their last content in `~/Library/Containers/de.habbo656.timetrack.widgets`.
 
 ## Permissions
 
