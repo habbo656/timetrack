@@ -24,6 +24,10 @@ final class HostedWindowController {
         return window
     }
 
+    func close() {
+        window?.close()
+    }
+
     private func makeWindow() -> NSWindow {
         let window = NSWindow(contentViewController: NSHostingController(rootView: content()))
         window.title = title

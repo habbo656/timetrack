@@ -11,7 +11,7 @@ extension ProjectBook {
         let book: ProjectBook
         if LaunchOptions.usesIsolatedStore {
             book = try! ProjectBook(inMemory: true, clock: { LaunchOptions.now })
-            book.seedDemoProjects()
+            if !LaunchOptions.startsEmpty { book.seedDemoProjects() }
         } else {
             do {
                 book = try ProjectBook(url: storeURL())

@@ -101,16 +101,13 @@ private struct ProjectForm: View {
     @State private var description: String
     @State private var colorHex: String
 
-    private static let palette = ["#3B82F6", "#10B981", "#F59E0B", "#8B5CF6", "#EF4444", "#EC4899", "#14B8A6", "#84CC16"]
-
     init(store: PrototypeStore, project: MockProject?, didSave: @escaping (MockProject.ID) -> Void) {
         self.store = store
         self.project = project
         self.didSave = didSave
-        let used = Set(store.data.projects.map(\.colorHex))
         _name = State(initialValue: project?.name ?? "")
         _description = State(initialValue: project?.description ?? "")
-        _colorHex = State(initialValue: project?.colorHex ?? Self.palette.first { !used.contains($0) } ?? Self.palette[0])
+        _colorHex = State(initialValue: project?.colorHex ?? ProjectPalette.next(in: store.data.projects))
     }
 
     private var nameError: ProjectError? { store.projectNameError(name, for: project?.id) }
@@ -164,7 +161,7 @@ private struct ProjectForm: View {
 
     private var colorChoice: some View {
         HStack(spacing: 8) {
-            ForEach(Self.palette, id: \.self) { hex in
+            ForEach(ProjectPalette.colors, id: \.self) { hex in
                 Button { colorHex = hex } label: {
                     Circle().fill(Color(hex: hex)).frame(width: 18, height: 18)
                         .padding(3)
@@ -228,7 +225,18 @@ private struct ProjectForm: View {
     }
 }
 
-private extension ProjectError {
+/// The colours offered for Projects.
+enum ProjectPalette {
+    static let colors = ["#3B82F6", "#10B981", "#F59E0B", "#8B5CF6", "#EF4444", "#EC4899", "#14B8A6", "#84CC16"]
+
+    /// The first colour no Project has yet.
+    static func next(in projects: [MockProject]) -> String {
+        let used = Set(projects.map(\.colorHex))
+        return colors.first { !used.contains($0) } ?? colors[0]
+    }
+}
+
+extension ProjectError {
     var notice: String {
         switch self {
         case .emptyName: String(localized: "Type a name.", comment: "Project name notice")

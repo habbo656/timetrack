@@ -28,12 +28,26 @@ final class ReminderNotifier: NSObject, UNUserNotificationCenterDelegate {
 
     /// Asks the user once for permission to show notifications; later calls do nothing.
     func requestAuthorization() {
-        Task {
-            do {
-                _ = try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
-            } catch {
-                NSLog("Timetrack: cannot ask for notification permission: \(error)")
-            }
+        Task { await askForAuthorization() }
+    }
+
+    /// The same, returning whether notifications are allowed.
+    @discardableResult
+    func askForAuthorization() async -> Bool {
+        do {
+            return try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
+        } catch {
+            NSLog("Timetrack: cannot ask for notification permission: \(error)")
+            return false
+        }
+    }
+
+    /// What the user has answered so far, without asking.
+    func permission() async -> IntroductionModel.Notifications {
+        switch await UNUserNotificationCenter.current().notificationSettings().authorizationStatus {
+        case .notDetermined: .notAsked
+        case .denied: .denied
+        default: .allowed
         }
     }
 

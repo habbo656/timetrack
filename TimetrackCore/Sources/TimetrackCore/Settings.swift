@@ -34,6 +34,8 @@ final class StoredSettings {
     var summaryPrompt: String?
     /// The Markdown export (MarkdownExport.swift).
     var exportTemplate: String?
+    /// Whether the introduction opened by itself.
+    var wasIntroductionShown: Bool?
 
     init() {}
 }
@@ -56,6 +58,17 @@ extension ProjectBook {
 
     public func setLaunchesAtLogin(_ launches: Bool) throws {
         settingsForChange.launchesAtLogin = launches
+        try save()
+    }
+
+    /// Whether the introduction should open by itself: once, and only for a new user, who has neither Projects nor Time Entries.
+    public var isIntroductionDue: Bool {
+        storedSettings?.wasIntroductionShown != true && projects.isEmpty && timeEntries.isEmpty
+    }
+
+    /// The introduction opened; it does not open by itself again, even if the user skips it.
+    public func introductionShown() throws {
+        settingsForChange.wasIntroductionShown = true
         try save()
     }
 
