@@ -234,6 +234,105 @@ struct SummarizerTests {
         #expect(summarizer.notice == .failed(count: 2))
     }
 
+    // MARK: A single one
+
+    func regenerate(_ project: Project?) async {
+        await summarizer.regenerate(day: at(), projectID: project?.id, calendar: calendar)
+    }
+
+    @Test func aSingleMissingSummaryIsCreatedWithoutTheOthers() async throws {
+        try track("Fix login @Acme", from: at(9), to: at(10))
+        try track("Read mail", from: at(10), to: at(11))
+        await regenerate(acme)
+        #expect(summary(acme) == ProjectSummary(bullets: ["Generated"], isEdited: false, isPlainList: false, isOutdated: false))
+        #expect(summary(nil) == nil)
+    }
+
+    @Test(arguments: [nil, SummaryAvailability.UnavailableReason.deviceNotEligible])
+    func withoutTheModelASingleMissingSummaryIsCreatedAsThePlainList(unavailable: SummaryAvailability.UnavailableReason?) async throws {
+        try track("Fix login @Acme", from: at(9), to: at(10))
+        try track("Read mail", from: at(10), to: at(11))
+        try leaveOutModel(unavailable)
+        await regenerate(acme)
+        #expect(summary(acme) == ProjectSummary(bullets: ["Fix login"], isEdited: false, isPlainList: true, isOutdated: false))
+        #expect(summary(nil) == nil)
+        #expect(summarizer.notice == unavailable.map { .unavailable($0) })
+        #expect(generator.requests.isEmpty)
+    }
+
+    /// The app has asked the user about the edited one.
+    @Test(arguments: [nil, SummaryAvailability.UnavailableReason.deviceNotEligible])
+    func withoutTheModelASingleSummaryIsReplacedByThePlainListEvenWhenEdited(unavailable: SummaryAvailability.UnavailableReason?) async throws {
+        try track("Fix login @Acme", from: at(9), to: at(10))
+        try track("Read mail", from: at(10), to: at(11))
+        await regenerate(acme)
+        try write("Mine", nil)
+        try leaveOutModel(unavailable)
+        await regenerate(acme)
+        await regenerate(nil)
+        #expect(summary(acme) == ProjectSummary(bullets: ["Fix login"], isEdited: false, isPlainList: true, isOutdated: false))
+        #expect(summary(nil) == ProjectSummary(bullets: ["Read mail"], isEdited: false, isPlainList: true, isOutdated: false))
+        #expect(summarizer.notice == unavailable.map { .unavailable($0) })
+        #expect(generator.requests.count == 1)
+    }
+
+    /// Makes the language model unavailable for this reason; `nil`: turned off by the user.
+    func leaveOutModel(_ reason: SummaryAvailability.UnavailableReason?) throws {
+        if let reason { generator.availability = .unavailable(reason) } else { try summarizer.setSummarizesWithModel(false) }
+    }
+
+    // MARK: Model turned off
+
+    @Test func theModelIsTurnedOnByDefaultAndTurningItOffPersists() throws {
+        let url = URL.temporaryDirectory.appending(path: "SummarizerTests-\(UUID().uuidString).store")
+        defer { try? FileManager.default.removeItem(at: url) }
+        do {
+            let book = try ProjectBook(url: url)
+            #expect(book.summarizesWithModel)
+            try Summarizer(book: book, generator: generator).setSummarizesWithModel(false)
+        }
+        #expect(try !ProjectBook(url: url).summarizesWithModel)
+    }
+
+    @Test(arguments: [SummaryAvailability.available, .preparing, .unavailable(.appleIntelligenceOff)])
+    func whileTurnedOffSummarizeListsTheActivitiesWhereASummaryIsMissingOrOutdated(availability: SummaryAvailability) async throws {
+        try track("Fix login @Acme", from: at(9), to: at(10))
+        try track("Read mail", from: at(10), to: at(11))
+        try track("Read news", from: at(day: 1, 9), to: at(day: 1, 10))
+        try write("Mine", nil)
+        await summarizer.regenerate(day: at(), projectID: acme.id, calendar: calendar)
+        try track("Review @Acme", from: at(12), to: at(14))
+        try track("Read more mail", from: at(14), to: at(15))
+        generator.availability = availability
+        try summarizer.setSummarizesWithModel(false)
+
+        await summarize(days: 0...1)
+
+        #expect(summary(acme) == ProjectSummary(bullets: ["Review", "Fix login"], isEdited: false, isPlainList: true, isOutdated: false))
+        #expect(summary(day: 1, nil)?.bullets == ["Read news"])
+        #expect(summary(nil)?.bullets == ["Mine"])
+        #expect(summary(nil)?.isOutdated == true)
+        #expect(summarizer.notice == nil)
+        #expect(generator.requests.count == 1) // before it was turned off
+    }
+
+    @Test func turningTheModelOffAndOnChangesNoSummaryUntilSummarizeReplacesThePlainLists() async throws {
+        try track("Fix login @Acme", from: at(9), to: at(10))
+        try track("Read mail", from: at(10), to: at(11))
+        await summarizer.regenerate(day: at(), projectID: acme.id, calendar: calendar)
+        try summarizer.setSummarizesWithModel(false)
+        #expect(summary(acme)?.bullets == ["Generated"])
+
+        await summarize()
+        #expect(summary(acme)?.bullets == ["Generated"])
+        #expect(summary(nil)?.bullets == ["Read mail"])
+
+        try summarizer.setSummarizesWithModel(true)
+        #expect(summary(nil)?.bullets == ["Read mail"])
+        await summarize()
+        #expect(summary(nil) == ProjectSummary(bullets: ["Generated"], isEdited: false, isPlainList: false, isOutdated: false))
+    }
+
     // MARK: Model preparing
 
     @Test func generationStartsByItselfOnceTheModelIsPrepared() async throws {
@@ -302,15 +401,6 @@ struct SummarizerTests {
         #expect(summarizer.notice == nil)
     }
 
-    @Test func withoutTheModelRegeneratingKeepsTheTextAndNotesTheReason() async throws {
-        try track("Fix login @Acme", from: at(9), to: at(10))
-        try write("Mine", acme)
-        generator.availability = .unavailable(.deviceNotEligible)
-        await summarizer.regenerate(day: at(), projectID: acme.id, calendar: calendar)
-        #expect(summary(acme) == ProjectSummary(bullets: ["Mine"], isEdited: true, isPlainList: false, isOutdated: false))
-        #expect(summarizer.notice == .kept(.deviceNotEligible))
-    }
-
     @Test func cancellingThePreparationOfARegenerationKeepsTheText() async throws {
         try track("Fix login @Acme", from: at(9), to: at(10))
         await summarize()
@@ -321,6 +411,108 @@ struct SummarizerTests {
         await run.value
         #expect(summary(acme)?.bullets == ["Generated"])
         #expect(summary(acme)?.isPlainList == false)
+        #expect(summarizer.notice == nil)
+    }
+
+    @Test func cancellingThePreparationForASingleMissingSummaryLeavesItMissing() async throws {
+        try track("Fix login @Acme", from: at(9), to: at(10))
+        generator.availability = .preparing
+        let run = Task { await regenerate(acme) }
+        await waitUntilPreparing()
+        summarizer.cancelPreparing()
+        await run.value
+        #expect(summary(acme) == nil)
+        #expect(summarizer.notice == nil)
+        #expect(summarizer.phase == .idle)
+    }
+
+    /// The model's state is only looked at now and then while waiting, so it may have changed unnoticed.
+    @Test func cancellingThePreparationForASingleSummaryKeepsTheTextEvenWhenTheModelHasBecomeUnavailable() async throws {
+        try track("Fix login @Acme", from: at(9), to: at(10))
+        await summarize()
+        generator.availability = .preparing
+        let run = Task { await regenerate(acme) }
+        await waitUntilPreparing()
+        generator.availability = .unavailable(.appleIntelligenceOff)
+        summarizer.cancelPreparing()
+        await run.value
+        #expect(summary(acme)?.bullets == ["Generated"])
+        #expect(summarizer.notice == nil)
+    }
+
+    @Test func aHandEditMadeWhileTheModelIsPreparedIsKeptWithoutANoticeWhenItTurnsOutUnavailable() async throws {
+        try track("Fix login @Acme", from: at(9), to: at(10))
+        generator.availability = .preparing
+        let run = Task { await regenerate(acme) }
+        await waitUntilPreparing()
+        try write("Mine", acme)
+        generator.availability = .unavailable(.appleIntelligenceOff)
+        await run.value
+        #expect(summary(acme)?.bullets == ["Mine"])
+        #expect(summarizer.notice == nil)
+    }
+
+    @Test func cancellingThePreparationListsTheActivitiesEvenWhenTheModelHasBecomeAvailable() async throws {
+        try track("Fix login @Acme", from: at(9), to: at(10))
+        generator.availability = .preparing
+        let run = Task { await summarize() }
+        await waitUntilPreparing()
+        generator.availability = .available
+        summarizer.cancelPreparing()
+        await run.value
+        #expect(summary(acme)?.bullets == ["Fix login"])
+        #expect(generator.requests.isEmpty)
+    }
+
+    @Test func turningTheModelOffRemovesTheNoticeAboutTheMissingModel() async throws {
+        try track("Fix login @Acme", from: at(9), to: at(10))
+        generator.availability = .unavailable(.appleIntelligenceOff)
+        await summarize()
+        try summarizer.setSummarizesWithModel(false)
+        #expect(summarizer.notice == nil)
+    }
+
+    // MARK: Turning the model off during a run
+
+    @Test func aRunThatIsGeneratingFinishesWithTheModelWhenItIsTurnedOff() async throws {
+        try track("Fix login @Acme", from: at(9), to: at(10))
+        try track("Read mail", from: at(10), to: at(11))
+        try track("Read news", from: at(day: 1, 9), to: at(day: 1, 10))
+        generator.answer = { _ in
+            try self.summarizer.setSummarizesWithModel(false)
+            return ["Generated"]
+        }
+        await summarize()
+        #expect(summary(acme)?.bullets == ["Generated"])
+        #expect(summary(nil)?.bullets == ["Generated"])
+
+        await summarize(days: 1...1)
+        #expect(summary(day: 1, nil)?.bullets == ["Read news"])
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func turningTheModelOffEndsTheWaitAndTheActivitiesAreListed() async throws {
+        try track("Fix login @Acme", from: at(9), to: at(10))
+        generator.availability = .preparing
+        let run = Task { await summarize() }
+        await waitUntilPreparing()
+        try summarizer.setSummarizesWithModel(false)
+        await run.value
+        #expect(summary(acme) == ProjectSummary(bullets: ["Fix login"], isEdited: false, isPlainList: true, isOutdated: false))
+        #expect(summarizer.notice == nil)
+        #expect(generator.requests.isEmpty)
+    }
+
+    @Test(.timeLimit(.minutes(1)), arguments: [true, false])
+    func turningTheModelOffEndsTheWaitForASingleSummaryWhichBecomesThePlainList(exists: Bool) async throws {
+        try track("Fix login @Acme", from: at(9), to: at(10))
+        if exists { await summarize() }
+        generator.availability = .preparing
+        let run = Task { await regenerate(acme) }
+        await waitUntilPreparing()
+        try summarizer.setSummarizesWithModel(false)
+        await run.value
+        #expect(summary(acme) == ProjectSummary(bullets: ["Fix login"], isEdited: false, isPlainList: true, isOutdated: false))
         #expect(summarizer.notice == nil)
     }
 }

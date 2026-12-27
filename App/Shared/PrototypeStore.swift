@@ -76,6 +76,16 @@ final class PrototypeStore {
             onChange?()
         }
     }
+    /// Whether the language model writes the Project Summaries; changed through the Summarizer, since it may be waiting for it.
+    var summarizesWithModel: Bool {
+        didSet {
+            do {
+                try summarizer.setSummarizesWithModel(summarizesWithModel)
+            } catch {
+                NSLog("Timetrack: cannot store Summarize with AI: \(error)")
+            }
+        }
+    }
     /// The Project Summaries' language and Summary Prompt. Changing them leaves existing summaries as they are.
     var summaryLanguage: SummaryLanguage {
         didSet {
@@ -131,6 +141,8 @@ final class PrototypeStore {
     init(data: MockDataSet, projectBook: ProjectBook, summaryGenerator: any SummaryGenerator) {
         self.projectBook = projectBook
         summarizer = Summarizer(book: projectBook, generator: summaryGenerator)
+        if let usesModel = LaunchOptions.summarizesWithModel { try? summarizer.setSummarizesWithModel(usesModel) }
+        summarizesWithModel = projectBook.summarizesWithModel
         summaryLanguage = projectBook.summaryLanguage
         summaryPrompt = projectBook.summaryPrompt
         if let template = LaunchOptions.exportTemplate { try? projectBook.setExportTemplate(template) }
@@ -285,7 +297,7 @@ final class PrototypeStore {
         Task { await summarizer.summarize(days: days, calendar: data.calendar) }
     }
 
-    /// Generates this one again, even when it was edited by hand.
+    /// Creates this one or generates it again, even when it was edited by hand.
     func regenerateSummary(day: Date, projectID: MockProject.ID?) {
         Task { await summarizer.regenerate(day: day, projectID: projectID, calendar: data.calendar) }
     }

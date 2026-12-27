@@ -15,7 +15,7 @@ final class StoredProjectSummary {
     private(set) var projectID: UUID?
     var bullets: [String]
     var isEdited: Bool
-    /// The Plain List (GLOSSARY.md), stored while the language model was not available.
+    /// The Plain List (GLOSSARY.md), stored while the language model was unavailable or turned off.
     var isPlainList: Bool
     /// `ProjectBook.summarySource` when the summary was written; it is outdated once that differs.
     var source: String
@@ -156,6 +156,17 @@ extension ProjectBook {
         - Do not mention durations.
         - Change only the wording: do not interpret the activities and do not add anything that is not in them.
         """
+
+    /// Whether the language model writes Project Summaries (default on); otherwise they are Plain Lists. Changed through
+    /// `Summarizer.setSummarizesWithModel`, since it affects a run.
+    public var summarizesWithModel: Bool {
+        storedSettings?.summarizesWithModel ?? true
+    }
+
+    func setSummarizesWithModel(_ usesModel: Bool) throws {
+        settingsForChange.summarizesWithModel = usesModel
+        try save()
+    }
 
     /// Default English.
     public var summaryLanguage: SummaryLanguage {
