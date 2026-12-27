@@ -201,12 +201,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// Shows the Away Time dialog once the user is back from Away Time that needs an answer.
+    /// Shows the Away Time dialog once the user is back from Away Time that needs an answer. One already open shows
+    /// the current Away Time, which grows when the user leaves again without answering.
     @discardableResult
     private func showPendingAwayTime(choice: AwayTimeModel.Choice = .lastActivity, newActivityText: String = "") -> NSWindow? {
-        guard pendingAwayTime == nil, let awayTime = store.projectBook.pendingAwayTime else { return nil }
+        guard let awayTime = store.projectBook.pendingAwayTime else { return nil }
+        if let pendingAwayTime {
+            if pendingAwayTime.awayTime != awayTime { pendingAwayTime.awayTime = awayTime }
+            return nil
+        }
         let model = AwayTimeModel(store: store, awayTime: awayTime, choice: choice, newActivityText: newActivityText) {
             [unowned self] assignment, thenTracking in
+            // The user may just be back from leaving again: then the dialog shows a longer Away Time than the one answered.
+            let answered = pendingAwayTime?.awayTime
+            awayMonitor.pollIdleTime()
+            if let current = store.projectBook.pendingAwayTime, current != answered {
+                NSSound.beep()
+                return
+            }
             store.resolveAwayTime(assignment, thenTracking: thenTracking)
             menuBar?.refresh()
             pendingAwayTime = nil

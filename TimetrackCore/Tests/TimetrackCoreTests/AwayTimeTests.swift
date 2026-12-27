@@ -194,6 +194,79 @@ struct AwayTimeTests {
         #expect(away.end == at(47))
     }
 
+    @Test func pollingTheSameInputAgainIsNoReturn() throws {
+        _ = try startFixLogin()
+        setClock(40)
+        book.userInputObserved(lastInputAt: at(29.5))
+        setClock(40.25)
+        book.userInputObserved(lastInputAt: at(29.5).addingTimeInterval(0.000_001)) // measured microseconds later
+        #expect(book.pendingAwayTime == nil)
+    }
+
+    // MARK: Leaving again before answering
+
+    @Test func lockWhileTheQuestionWaitsExtendsTheAwayTimeToTheLatestReturn() throws {
+        let entry = try awayHalfAnHour()
+        book.screenLocked()
+        #expect(book.pendingAwayTime == nil) // away again
+        setClock(240)
+        book.screenUnlocked()
+
+        let away = try #require(book.pendingAwayTime)
+        #expect(away.start == at(30))
+        #expect(away.end == at(240))
+        try book.resolveAwayTime(.discard, thenTracking: true)
+        #expect(entry.end == at(30))
+        #expect(book.runningTimeEntry?.start == at(240))
+    }
+
+    @Test func sleepWhileTheQuestionWaitsExtendsTheAwayTimeToTheLatestReturn() throws {
+        _ = try awayHalfAnHour()
+        book.systemWillSleep()
+        setClock(240)
+        book.systemDidWake()
+        #expect(book.pendingAwayTime?.start == at(30))
+        #expect(book.pendingAwayTime?.end == at(240))
+    }
+
+    @Test func inactivityWhileTheQuestionWaitsExtendsTheAwayTimeToTheLatestReturn() throws {
+        _ = try awayHalfAnHour()
+        book.userInputObserved(lastInputAt: at(61))
+        #expect(book.pendingAwayTime?.end == at(60)) // still there
+        setClock(71)
+        book.userInputObserved(lastInputAt: at(61))
+        #expect(book.pendingAwayTime == nil)
+        setClock(240)
+        book.userInputObserved(lastInputAt: at(239.9))
+        #expect(book.pendingAwayTime?.start == at(30))
+        #expect(book.pendingAwayTime?.end == at(239))
+    }
+
+    @Test func leavingAgainBrieflyIsAskedAboutToo() throws {
+        try book.setInactivityMinutes(1)
+        _ = try startFixLogin()
+        setClock(31)
+        book.userInputObserved(lastInputAt: at(30))
+        setClock(32)
+        book.userInputObserved(lastInputAt: at(32)) // two minutes of inactivity: asked
+        book.screenLocked()
+        setClock(33)
+        book.screenUnlocked()
+        #expect(book.pendingAwayTime?.minutes == 3) // under the short threshold, but not extended without asking
+        #expect(book.runningTimeEntry == nil)
+    }
+
+    @Test func leavingRepeatedlyKeepsTheStartOfTheAwayTime() throws {
+        _ = try awayHalfAnHour()
+        for minutes in [90.0, 120, 150] {
+            book.screenLocked()
+            setClock(minutes)
+            book.screenUnlocked()
+        }
+        #expect(book.pendingAwayTime?.start == at(30))
+        #expect(book.pendingAwayTime?.end == at(150))
+    }
+
     // MARK: Resolving
 
     /// Locked from 09:30 to 10:00, back at 10:00, answering at 10:02.

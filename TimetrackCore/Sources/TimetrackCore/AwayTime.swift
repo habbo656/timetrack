@@ -33,20 +33,24 @@ enum AwayCause {
 struct AwayState {
     /// The stored end of `lastEntry`, to the minute.
     let start: Date
-    /// The exact moment it stopped (the last input for inactivity); later input means the user is back.
-    let since: Date
+    /// The exact moment the user last left (the last input for inactivity); later input means the user is back.
+    var since: Date
     let lastEntry: TimeEntry
-    let cause: AwayCause
-    /// Set when the user is back: then it is the pending Away Time.
+    /// Why the user last left.
+    var cause: AwayCause
+    /// Set while the user is back: then it is the pending Away Time.
     var returnedAt: Date?
+    /// The user was asked about it and left again without an answer: it is asked about however short it is.
+    var wasAsked = false
 }
 
 /// Away Time (spec #5, stories 17–23): system events end the running Time Entry when the user leaves; on return,
-/// short Away Time after a lock or sleep extends it, any other becomes pending Away Time to resolve.
+/// short Away Time after a lock or sleep extends it, any other becomes pending Away Time to resolve. Leaving again
+/// before answering extends it to the latest return (ticket #92).
 /// Not persisted: a quit while away loses only the question; a quit while tracking is recovered at the next
 /// launch (AppLaunch.swift).
 extension ProjectBook {
-    /// Away Time awaiting the user's answer: set once the user is back.
+    /// Away Time awaiting the user's answer: set once the user is back, `nil` while they are away again.
     public var pendingAwayTime: AwayTime? {
         guard let away, let end = away.returnedAt, let activity = away.lastEntry.activity else { return nil }
         return AwayTime(start: away.start, end: end, lastActivity: activity)
@@ -55,16 +59,18 @@ extension ProjectBook {
     // MARK: System events
 
     /// The system's last user input, polled by the app. Input `inactivityMinutes` or more ago ends the running
-    /// Time Entry at that input; input after tracking stopped for inactivity is the user's return.
+    /// Time Entry at that input, or means that the user left again without answering the question about the Away Time;
+    /// later input is then the user's return.
     /// Ignored while the screen is locked or the Mac sleeps (typing the password is no return).
     public func userInputObserved(lastInputAt lastInput: Date) {
         guard !isScreenLocked, !isAsleep else { return }
         defer { observeActivityForReminder(lastInputAt: lastInput) }
         if let away, away.returnedAt == nil {
-            if away.cause == .inactivity, lastInput > away.since { userReturned(at: Self.minute(of: lastInput)) }
+            // The app derives the moment from the idle time, so the same input varies by microseconds between polls.
+            if away.cause == .inactivity, lastInput.timeIntervalSince(away.since) > 1 { userReturned(at: Self.minute(of: lastInput)) }
             return
         }
-        guard runningTimeEntry != nil, clock().timeIntervalSince(lastInput) >= Double(inactivityMinutes) * 60 else { return }
+        guard away != nil || runningTimeEntry != nil, clock().timeIntervalSince(lastInput) >= Double(inactivityMinutes) * 60 else { return }
         leave(at: lastInput, cause: .inactivity)
     }
 
@@ -144,10 +150,20 @@ extension ProjectBook {
 
     // MARK: Internals
 
-    /// Ends the running Time Entry at `moment` and waits for the user's return. Nothing happens while idle,
+    /// Ends the running Time Entry at `moment` and waits for the user's return. While a question about Away Time waits,
+    /// the user leaves again: the Away Time goes on until the next return. Nothing happens while idle,
     /// while already away, or when the Time Entry is discarded for lasting under a minute.
     private func leave(at moment: Date, cause: AwayCause) {
-        guard away == nil, let running = runningTimeEntry else { return }
+        if var again = away {
+            guard again.returnedAt != nil else { return }
+            again.returnedAt = nil
+            again.since = moment
+            again.cause = cause
+            again.wasAsked = true
+            away = again
+            return
+        }
+        guard let running = runningTimeEntry else { return }
         endRunningTimeEntry(at: Self.minute(of: moment))
         try? save()
         guard !running.isDeleted, running.activity != nil, let end = running.end else { return }
@@ -158,7 +174,7 @@ extension ProjectBook {
     private func userReturned(at moment: Date) {
         guard var away, away.returnedAt == nil else { return }
         let moment = max(moment, away.start)
-        if away.cause != .inactivity, moment.timeIntervalSince(away.start) < Double(shortAwayMinutes) * 60 {
+        if !away.wasAsked, away.cause != .inactivity, moment.timeIntervalSince(away.start) < Double(shortAwayMinutes) * 60 {
             away.lastEntry.end = nil
             self.away = nil
             try? save()
