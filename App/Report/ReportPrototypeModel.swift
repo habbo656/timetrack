@@ -33,6 +33,8 @@ struct EntrySegment: Identifiable {
 
     var minutes: Int { Int(end.timeIntervalSince(start) / 60) }
     var isRunning: Bool { entry.isRunning }
+    /// This part selected in the calendar.
+    var selection: ReportEditing.Selection { .timeEntry(entry.id, day: day) }
 
     /// "09:15–12:00", or "14:40–now" while running.
     var timeRange: String {

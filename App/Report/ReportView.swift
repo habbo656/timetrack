@@ -74,8 +74,7 @@ struct ReportView: View {
                 }
 
                 ReportSidePanel(model: model, period: period, days: days.map(model.dayGroup(for:)),
-                                periodDays: periodDays.map(model.dayGroup(for:)),
-                                projectTotals: period == .day ? [] : model.projectTotals(days: periodDays))
+                                periodDays: periodDays.map(model.dayGroup(for:)))
                     .frame(minWidth: 340, idealWidth: 400, maxWidth: 560, maxHeight: .infinity)
             }
         }

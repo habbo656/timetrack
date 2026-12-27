@@ -259,8 +259,7 @@ private struct TimelineBlock: View {
 
     var body: some View {
         let color = Color.project(segment.project)
-        let selection = ReportEditing.Selection.timeEntry(segment.entry.id, day: segment.day)
-        let isSelected = editing.selection == selection
+        let isSelected = editing.selection == segment.selection
         // Two lines do not fit into a short block, which must not grow: its edges are where the times are.
         let isShort = height < 29
         let layout = isShort ? AnyLayout(HStackLayout(spacing: 4)) : AnyLayout(VStackLayout(alignment: .leading, spacing: 1))

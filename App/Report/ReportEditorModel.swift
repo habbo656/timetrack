@@ -127,7 +127,7 @@ final class ReportEditing {
 
     /// Selects the Time Entry's part on its Day.
     func click(_ segment: EntrySegment) {
-        select(.timeEntry(segment.entry.id, day: segment.day))
+        select(segment.selection)
         reveal(day: segment.day, card: .init(day: segment.day, projectID: segment.activity.projectID))
     }
 

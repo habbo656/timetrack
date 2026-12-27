@@ -10,8 +10,6 @@ struct ReportSidePanel: View {
     let days: [DayGroup]
     /// All Days of the period: totals count every Time Entry, whether or not its Day is shown.
     let periodDays: [DayGroup]
-    /// Over `periodDays`; empty in the Day view, which does not show them.
-    let projectTotals: [ProjectTotalRow]
     @Environment(ReportEditing.self) private var editing
     /// Why the last "Copy" copied nothing.
     @State private var exportNotice: String?
@@ -20,8 +18,9 @@ struct ReportSidePanel: View {
         VStack(spacing: 0) {
             totals
             Divider()
-            // Days without tracked time would only fill the list.
-            ReportList(days: period == .day ? days : days.filter { !$0.projects.isEmpty }, projectTotals: projectTotals)
+            // The Day view shows its Day in any case, and no totals, which would repeat its cards.
+            ReportList(days: period == .day ? days : days.filter { !$0.projects.isEmpty },
+                       projectTotals: period == .day ? [] : model.projectTotals(days: periodDays.map(\.day)))
                 // Another period starts at the top, with the initial cards expanded.
                 .id(PeriodID(period: period, start: periodDays.first?.day))
         }
@@ -205,8 +204,11 @@ private struct ProjectTotals: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            ProjectShareBar(shares: rows.map { ($0.project, $0.share) })
-                .accessibilityHidden(true)
+            // Nothing to draw when all times round to zero.
+            if rows.contains(where: { $0.share > 0 }) {
+                ProjectShareBar(shares: rows.map { ($0.project, $0.share) })
+                    .accessibilityHidden(true)
+            }
             ForEach(rows) { row in
                 ProjectHeading(project: row.project, minutes: row.minutes)
                     .accessibilityElement(children: .combine)
