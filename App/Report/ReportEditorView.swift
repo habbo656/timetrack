@@ -18,8 +18,7 @@ struct ReportEditorView: View {
                 } else {
                     GridRow {
                         label("Activity")
-                        ProjectTextField(placeholder: String(localized: "Description @Project"), text: $model.text, data: model.data,
-                                         completion: model.completion, focusesOnAppear: true)
+                        ProjectTextField(text: $model.text, data: model.data, completion: model.completion, focusesOnAppear: true)
                     }
                 }
                 if model.showsTimes {

@@ -81,6 +81,7 @@ extension MockDataSet {
 
     /// `text` with the `@` word at `cursor` replaced by `@Name` of `project`, and the cursor right after it. Other words
     /// naming a Project disappear, since an Activity has only one; archived ones too, which stay valid while editing.
+    /// Adds no space, unlike the Input Line's completion at the end of the text: here the rest of the text may follow.
     public func completingProject(_ project: MockProject, in text: String, at cursor: String.Index) -> (text: String, cursor: String.Index) {
         let word = wordRange(in: text, at: cursor)
         let before = removingProjects(from: text[..<word.lowerBound])

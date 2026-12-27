@@ -183,8 +183,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             reportWindow.show()
             Task { @MainActor in
                 try? await Task.sleep(for: .seconds(1.5))
-                DebugSnapshot.typeText(in: reportWindow.editorWindow)
-                try? await Task.sleep(for: .seconds(0.5))
+                await DebugSnapshot.typeText(in: reportWindow.editorWindow)
                 DebugSnapshot.capture(reportWindow.editorWindow?.contentView?.superview, to: path)
             }
             return
@@ -205,8 +204,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(1.5))
             if name == "away-time" {
-                DebugSnapshot.typeText(in: view?.window)
-                try? await Task.sleep(for: .seconds(0.5))
+                await DebugSnapshot.typeText(in: view?.window)
             }
             // Settings' dialog for Target Hours is a sheet.
             let sheet = name == "settings" ? view?.window?.attachedSheet?.contentView?.superview : nil

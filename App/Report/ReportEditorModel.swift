@@ -347,10 +347,10 @@ final class ReportEditorModel: Identifiable {
 
     var canApply: Bool { isSplit || (try? input.get()) != nil }
 
-    /// Why the edit was refused, or what is wrong with the typed Activity, unless a Project is still being completed.
+    /// Why the edit was refused, or what is wrong with the typed Activity.
     var notice: String? {
         if let refusal { return refusal }
-        if !isSplit, !completion.isOpen, case let .failure(error) = input { return error.notice }
+        if !isSplit, case let .failure(error) = input { return completion.notice(for: error) }
         return nil
     }
 

@@ -20,6 +20,12 @@ final class ProjectCompletion {
         selection = 0
     }
 
+    /// The notice for the typed text; none about an unknown `@Name` that is still being completed.
+    func notice(for error: InputLineError) -> String? {
+        if isOpen, case .unknownProject = error { return nil }
+        return error.notice
+    }
+
     fileprivate func close() {
         // Assigning also notifies the views when nothing changes.
         if isOpen { projects = [] }
@@ -34,7 +40,6 @@ final class ProjectCompletion {
 /// in a window of its own over the form, so it neither resizes the form nor ends at its edge. An `NSTextField` for the
 /// same reason as the Input Line's `InputField`.
 struct ProjectTextField: NSViewRepresentable {
-    let placeholder: String
     @Binding var text: String
     let data: MockDataSet
     /// Owned by the form's model, which holds back its notice about an incomplete `@Name` while the list is open.
@@ -48,7 +53,7 @@ struct ProjectTextField: NSViewRepresentable {
         field.font = .systemFont(ofSize: NSFont.systemFontSize)
         field.cell?.isScrollable = true
         field.cell?.wraps = false
-        field.placeholderString = placeholder
+        field.placeholderString = String(localized: "Description @Project")
         field.stringValue = text
         field.delegate = context.coordinator
         field.setContentHuggingPriority(.defaultLow, for: .horizontal)
@@ -58,7 +63,11 @@ struct ProjectTextField: NSViewRepresentable {
 
     func updateNSView(_ field: NSTextField, context: Context) {
         context.coordinator.parent = self
-        if field.isEnabled != context.environment.isEnabled { field.isEnabled = context.environment.isEnabled }
+        if !context.environment.isEnabled {
+            // SwiftUI has disabled the field, which drops its editor without `controlTextDidEndEditing`. Closed later,
+            // as this is a view update.
+            Task { [coordinator = context.coordinator] in coordinator.close() }
+        }
         if field.stringValue != text { field.stringValue = text }
     }
 
@@ -153,7 +162,13 @@ final class CompletingTextField: NSTextField {
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        if focusesOnAppear { window?.makeFirstResponder(self) }
+        guard focusesOnAppear, window != nil else { return }
+        // A popover sets its first responder itself while it opens; focusing before leaves a second editor in the field,
+        // drawn over the first.
+        DispatchQueue.main.async { [weak self] in
+            guard let self, currentEditor() == nil else { return }
+            window?.makeFirstResponder(self)
+        }
     }
 }
 

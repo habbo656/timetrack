@@ -58,10 +58,10 @@ final class AwayTimeModel {
         }
     }
 
-    /// Notice under the new Activity field; none while a Project is still being completed.
+    /// Notice under the new Activity field.
     var newActivityNotice: String? {
-        guard choice == .newActivity, !completion.isOpen, case let .failure(error) = store.parseInputLine(newActivityText) else { return nil }
-        return error.notice
+        guard choice == .newActivity, case let .failure(error) = store.parseInputLine(newActivityText) else { return nil }
+        return completion.notice(for: error)
     }
 
     /// What "keep tracking" would track: the assigned Activity, or the last one on discard.

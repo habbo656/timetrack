@@ -54,14 +54,15 @@ enum DebugSnapshot {
         return bitmap
     }
 
-    /// Types `--type-text` at the end of the window's completing text field.
+    /// Types `--type-text` at the end of the window's completing text field and waits for the list.
     @MainActor
-    static func typeText(in window: NSWindow?) {
+    static func typeText(in window: NSWindow?) async {
         guard let text = LaunchOptions.typeText, let window, let content = window.contentView,
               let field = completingField(in: content), window.makeFirstResponder(field), let editor = field.currentEditor()
         else { return }
         editor.selectedRange = NSRange(location: (editor.string as NSString).length, length: 0)
         editor.insertText(text)
+        try? await Task.sleep(for: .seconds(0.5))
     }
 
     @MainActor
