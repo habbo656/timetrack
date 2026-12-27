@@ -2863,6 +2863,17 @@
         }
       }
     },
+    "Your data from before the update is in this folder: %@": {
+      "comment": "Added to the alert when the store of an earlier version cannot be migrated; the argument is a path",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Daten von vor dem Update liegen in diesem Ordner: %@"
+          }
+        }
+      }
+    },
     "Your own text will be lost.": {
       "localizations": {
         "de": {

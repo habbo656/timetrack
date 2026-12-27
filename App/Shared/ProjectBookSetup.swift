@@ -79,6 +79,11 @@ extension ProjectBook {
         alert.informativeText = String(
             localized: "Timetrack quits so that no changes are lost. Details: \(error.localizedDescription)",
             comment: "Alert text when the store cannot be opened; the argument is the system's error message")
+        if let error = error as? StoreMigrationError {
+            alert.informativeText += "\n\n" + String(
+                localized: "Your data from before the update is in this folder: \(error.copy.path(percentEncoded: false))",
+                comment: "Added to the alert when the store of an earlier version cannot be migrated; the argument is a path")
+        }
         alert.addButton(withTitle: String(localized: "Quit", comment: "Button that quits Timetrack"))
         alert.runModal()
         exit(1)
