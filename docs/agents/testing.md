@@ -1,6 +1,6 @@
 # Testing
 
-The commands for the core's and the app layer's tests are in `AGENTS.md`. Pictures of single windows: `docs/agents/snapshots.md`.
+The commands for the core's and the app layer's tests are in `AGENTS.md`. Pictures of single windows: `docs/agents/snapshots.md`. What only a person can check is in `docs/manual-test-plan.md`: add a step there when a change needs one.
 
 ## Swift Testing
 
