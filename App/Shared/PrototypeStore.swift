@@ -348,9 +348,9 @@ final class PrototypeStore {
 
     /// Passes a system event (AwayMonitor) to the core.
     func handleSystemEvent(_ event: (ProjectBook) -> Void) {
-        let before = historyFingerprint
+        let before = projectBook.historyRevision
         event(projectBook)
-        if historyFingerprint != before { historyChanged() }
+        if projectBook.historyRevision != before { historyChanged() }
     }
 
     /// Resolves the pending Away Time in the core.
@@ -421,17 +421,6 @@ final class PrototypeStore {
         defer { syncProjects() }
         try projectBook.delete(project)
         data = data.deletingProject(id)
-    }
-
-    /// A Time Entry's id and end (`nil` while running).
-    private struct TimeEntryEnd: Equatable {
-        let id: UUID
-        let end: Date?
-    }
-
-    /// Changes when a Time Entry is added, removed or ends differently: then the views need updating.
-    private var historyFingerprint: [TimeEntryEnd] {
-        projectBook.timeEntries.map { TimeEntryEnd(id: $0.id, end: $0.end) }
     }
 
     private func historyChanged() {

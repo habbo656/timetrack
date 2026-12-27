@@ -191,9 +191,7 @@ extension ProjectBook {
         let daysOff: [UUID: EditUndo.DaysOffState]
 
         @MainActor init(_ book: ProjectBook) {
-            entries = Dictionary(uniqueKeysWithValues: book.timeEntries.map {
-                ($0.id, .init(id: $0.id, activityID: $0.activity?.id, start: $0.start, end: $0.end))
-            })
+            entries = book.historyIndex.entries.mapValues { .init(id: $0.id, activityID: $0.activityID, start: $0.start, end: $0.end) }
             activities = Dictionary(uniqueKeysWithValues: book.activities.map {
                 ($0.id, .init(id: $0.id, description: $0.descriptionText, projectID: $0.project?.id))
             })

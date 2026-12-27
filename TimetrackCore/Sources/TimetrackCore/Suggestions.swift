@@ -39,9 +39,11 @@ extension ProjectBook {
     /// the running one counted as now.
     public var activitiesByRecentUse: [Activity] {
         let now = currentMinute
-        let lastUse = Dictionary(uniqueKeysWithValues: activities.map { activity in
-            (activity.id, activity.timeEntries.map { $0.end ?? max(now, $0.start) }.max() ?? .distantPast)
-        })
+        var lastUse: [UUID: Date] = [:]
+        for entry in historyIndex.entries.values {
+            guard let activityID = entry.activityID else { continue }
+            lastUse[activityID] = max(lastUse[activityID] ?? .distantPast, entry.end ?? max(now, entry.start))
+        }
         return activities.sorted { lastUse[$0.id, default: .distantPast] > lastUse[$1.id, default: .distantPast] }
     }
 }

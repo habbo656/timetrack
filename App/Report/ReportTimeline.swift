@@ -9,6 +9,8 @@ import TimetrackMockData
 struct ReportTimeline: View {
     let model: ReportPrototypeModel
     let days: [Date]
+    /// The Days by their start.
+    let groups: [Date: DayGroup]
     /// Each change centres the Timeline again, as on opening; otherwise it keeps its scroll position.
     let centringRequests: Int
 
@@ -151,7 +153,7 @@ struct ReportTimeline: View {
                     Spacer(minLength: 0).frame(height: hourHeight - 0.5)
                 }
             }
-            if model.isDayOff(dayStart) {
+            if groups[dayStart]?.isDayOff == true {
                 Rectangle().fill(.quaternary.opacity(0.4))
             }
             GeometryReader { geometry in
@@ -163,7 +165,7 @@ struct ReportTimeline: View {
                     })
                     // At once, not only when no second click follows.
                     .simultaneousGesture(TapGesture().onEnded { editing.deselect() })
-                ForEach(model.segments(on: dayStart)) { segment in
+                ForEach(groups[dayStart]?.segments ?? []) { segment in
                     let height = grid.height(from: segment.start, to: segment.end)
                     TimelineBlock(segment: segment, height: height)
                         .frame(width: geometry.size.width - 4, height: height)

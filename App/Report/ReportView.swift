@@ -37,6 +37,8 @@ struct ReportView: View {
     private var periodDays: [Date] { model.days(period: period, anchor: anchor, showWeekend: true) }
 
     var body: some View {
+        // Queried once per update.
+        let model = model, days = days, report = model.periodReport(days: periodDays)
         VStack(spacing: 0) {
             toolbar
             Divider()
@@ -44,12 +46,12 @@ struct ReportView: View {
                 Group {
                     if period == .month {
                         ReportMonthGrid(model: model, weeks: model.monthWeeks(anchor: anchor, showWeekend: showWeekend),
-                                        groups: model.monthGroups(anchor: anchor)) { day in
+                                        groups: report.groups) { day in
                             anchor = day
                             period = .day
                         }
                     } else {
-                        ReportTimeline(model: model, days: days, centringRequests: centringRequests)
+                        ReportTimeline(model: model, days: days, groups: report.groups, centringRequests: centringRequests)
                     }
                 }
                 .frame(minWidth: 420, maxWidth: .infinity, maxHeight: .infinity)
@@ -76,8 +78,8 @@ struct ReportView: View {
                     if !isVisible { editing.deselect() }
                 }
 
-                ReportSidePanel(model: model, period: period, days: days.map(model.dayGroup(for:)),
-                                periodDays: periodDays.map(model.dayGroup(for:)))
+                ReportSidePanel(model: model, period: period, days: days.compactMap { report.groups[model.calendar.startOfDay(for: $0)] },
+                                periodReport: report)
                     .frame(minWidth: 340, idealWidth: 400, maxWidth: 560, maxHeight: .infinity)
             }
         }

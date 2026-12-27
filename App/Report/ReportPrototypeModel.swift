@@ -77,12 +77,28 @@ struct ProjectTotalRow: Identifiable {
 }
 
 struct DayGroup: Identifiable {
+    var segments: [EntrySegment] { projects.flatMap { $0.activities.flatMap(\.segments) } }
     var id: Date { day }
     let day: Date
     let isDayOff: Bool
     let targetMinutes: Int
     let projects: [ProjectGroup]
     var trackedMinutes: Int { projects.reduce(0) { $0 + $1.roundedMinutes } }
+}
+
+/// What the Report shows for its period, a hidden weekend included.
+struct PeriodReport {
+    let days: [DayGroup]
+    /// The Projects' times over all Days, longest first.
+    let projectTotals: [ProjectTotalRow]
+    /// By the Day's start.
+    let groups: [Date: DayGroup]
+
+    init(days: [DayGroup], projectTotals: [ProjectTotalRow]) {
+        self.days = days
+        self.projectTotals = projectTotals
+        groups = Dictionary(uniqueKeysWithValues: days.map { ($0.day, $0) })
+    }
 }
 
 @MainActor
@@ -144,22 +160,14 @@ struct ReportPrototypeModel {
 
     // MARK: Grouping
 
-    func dayGroup(for day: Date) -> DayGroup {
-        dayGroup(reportDay(for: day))
-    }
-
-    /// The Month view's Days from one core query, by the Day's start.
-    func monthGroups(anchor: Date) -> [Date: DayGroup] {
-        let days = book.report(monthOf: anchor, calendar: calendar, roundingGridMinutes: roundingGridMinutes, runningUntil: openedAt)
-        return Dictionary(uniqueKeysWithValues: days.map { ($0.day, dayGroup($0)) })
-    }
-
-    /// The Projects' times over all these Days, longest first.
-    func projectTotals(days: [Date]) -> [ProjectTotalRow] {
-        book.report(days: days, calendar: calendar, roundingGridMinutes: roundingGridMinutes, runningUntil: openedAt)
-            .projectTotals.map {
+    /// All these Days from one core query: calendar, side panel and totals show the same period.
+    func periodReport(days: [Date]) -> PeriodReport {
+        let report = book.report(days: days, calendar: calendar, roundingGridMinutes: roundingGridMinutes, runningUntil: openedAt)
+        return PeriodReport(
+            days: report.map(dayGroup),
+            projectTotals: report.projectTotals.map {
                 ProjectTotalRow(id: $0.project?.id, project: data.project($0.project?.id), minutes: $0.minutes, share: $0.share)
-            }
+            })
     }
 
     private func dayGroup(_ report: ReportDay) -> DayGroup {
@@ -179,10 +187,6 @@ struct ReportPrototypeModel {
     }
 
     // MARK: Working hours
-
-    func isDayOff(_ day: Date) -> Bool {
-        book.isDayOff(day, calendar: calendar)
-    }
 
     /// The periods of Days Off across a row of visible Days; `nil` as in `monthWeeks`.
     func daysOffBars(on days: [Date?]) -> [DaysOffBar] {

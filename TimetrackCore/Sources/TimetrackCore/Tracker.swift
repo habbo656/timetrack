@@ -130,6 +130,11 @@ extension ProjectBook {
         (try? context.fetch(FetchDescriptor<TimeEntry>(sortBy: [SortDescriptor(\.start)]))) ?? []
     }
 
+    /// The earliest Time Entry.
+    var firstTimeEntry: TimeEntry? {
+        fetchTimeEntries(#Predicate { _ in true }, by: SortDescriptor(\.start), limit: 1).first
+    }
+
     /// The Activity with this id.
     public func activity(_ id: UUID) -> Activity? {
         (try? context.fetch(FetchDescriptor<Activity>(predicate: #Predicate { $0.id == id })))?.first
