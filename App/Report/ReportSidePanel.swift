@@ -282,13 +282,14 @@ private struct ProjectCard: View {
     @State private var isHovered = false
     /// The Activities whose Time Entries are shown.
     @State private var expandedActivities: Set<MockActivity.ID> = []
-    /// The Project Summary's text while it is edited in place, one bullet per line.
-    @State private var draft: String?
+    @FocusState private var isEditorFocused: Bool
+    /// The Project Summary while it is edited in place.
+    private var draft: SummaryDraft? { editing.store.summaryDrafts[group.id] }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             ProjectHeading(project: group.project, minutes: group.roundedMinutes)
-            if draft != nil { summaryEditor } else { summary }
+            if let draft { summaryEditor(draft) } else { summary }
             Divider()
             DisclosureGroup(isExpanded: $showsActivities) {
                 VStack(alignment: .leading, spacing: 4) {
@@ -388,12 +389,15 @@ private struct ProjectCard: View {
     }
 
     private func beginEditing() {
-        draft = group.summary?.bullets.joined(separator: "\n") ?? ""
+        editing.store.editSummary(group.id, text: group.summary?.bullets.joined(separator: "\n") ?? "")
+        // Once the editor is there.
+        Task { isEditorFocused = true }
     }
 
-    private var summaryEditor: some View {
+    private func summaryEditor(_ draft: SummaryDraft) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            TextEditor(text: Binding(get: { draft ?? "" }, set: { draft = $0 }))
+            TextEditor(text: Bindable(draft).text)
+                .focused($isEditorFocused)
                 .font(.callout)
                 .scrollContentBackground(.hidden)
                 .padding(4)
@@ -403,12 +407,11 @@ private struct ProjectCard: View {
             HStack {
                 Text("One bullet point per line").font(.caption).foregroundStyle(.secondary)
                 Spacer()
-                Button("Cancel") { draft = nil }
-                    .keyboardShortcut(.cancelAction)
-                Button("Save") {
-                    if editing.saveSummary(draft ?? "", day: day, project: group.project) { draft = nil }
-                }
-                .buttonStyle(.borderedProminent)
+                Button("Cancel") { editing.store.discardSummaryDraft(group.id) }
+                    // Pressed elsewhere in the Report, Esc must not discard a draft left open.
+                    .keyboardShortcut(isEditorFocused ? .cancelAction : nil)
+                Button("Save") { editing.store.saveSummaryDraft(group.id) }
+                    .buttonStyle(.borderedProminent)
             }
             .controlSize(.small)
         }

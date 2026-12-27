@@ -284,6 +284,47 @@ final class PrototypeStore {
 
     // MARK: Project Summaries
 
+    /// The Project Summaries being edited. They live as long as the app, so neither another period nor closing the Report
+    /// loses one; "Save" and "Cancel" end them.
+    private(set) var summaryDrafts: [ProjectGroup.ID: SummaryDraft] = [:]
+
+    var hasUnsavedSummaries: Bool { summaryDrafts.values.contains { $0.isChanged } }
+
+    /// Project and Day of each unsaved one, for the question before quitting; a draft's card may be out of sight.
+    var unsavedSummaryNames: [String] {
+        summaryDrafts.filter(\.value.isChanged).keys.sorted { $0.day < $1.day }.map { id in
+            let project = Format.projectName(id.projectID.flatMap(data.project))
+            return "\(project), \(id.day.formatted(date: .abbreviated, time: .omitted))"
+        }
+    }
+
+    func editSummary(_ id: ProjectGroup.ID, text: String) {
+        summaryDrafts[id] = SummaryDraft(text: text)
+    }
+
+    func discardSummaryDraft(_ id: ProjectGroup.ID) {
+        summaryDrafts[id] = nil
+    }
+
+    /// Returns whether it was saved; otherwise the draft stays.
+    @discardableResult
+    func saveSummaryDraft(_ id: ProjectGroup.ID) -> Bool {
+        guard let draft = summaryDrafts[id] else { return true }
+        // Unchanged, it must not replace a Project Summary generated since.
+        let isSaved = !draft.isChanged || attempt {
+            try editHistory(undoName: nil) { book in
+                try book.setProjectSummary(draft.text, day: id.day, project: id.projectID.flatMap(book.project), calendar: data.calendar)
+            }
+        }
+        if isSaved { summaryDrafts[id] = nil }
+        return isSaved
+    }
+
+    /// Returns whether all were saved.
+    func saveSummaryDrafts() -> Bool {
+        summaryDrafts.keys.allSatisfy { saveSummaryDraft($0) }
+    }
+
     /// Fills the missing and outdated Project Summaries of these Days.
     func summarize(days: [Date]) {
         Task { await summarizer.summarize(days: days, calendar: data.calendar) }
@@ -403,6 +444,8 @@ final class PrototypeStore {
         defer { syncProjects() }
         try projectBook.delete(project)
         data = data.deletingProject(id)
+        // Like its stored Project Summaries.
+        summaryDrafts = summaryDrafts.filter { $0.key.projectID != id }
     }
 
     private func historyChanged() {
@@ -419,6 +462,20 @@ final class PrototypeStore {
         book.projects.map {
             MockProject(id: $0.id, name: $0.name, description: $0.descriptionText, colorHex: $0.colorHex, isArchived: $0.isArchived)
         }
+    }
+}
+
+/// A Project Summary's text while it is edited, one bullet per line.
+@MainActor
+@Observable
+final class SummaryDraft {
+    var text: String
+    private let original: String
+    var isChanged: Bool { text != original }
+
+    init(text: String) {
+        self.text = text
+        original = text
     }
 }
 

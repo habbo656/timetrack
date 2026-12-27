@@ -35,8 +35,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
     private var menuBar: MenuBarController?
     private lazy var reportWindow = ReportWindowController(store: store)
-    private lazy var projectsWindow = HostedWindowController(
-        title: String(localized: "Projects"), name: "ProjectsWindow") { [store] in ProjectsView(store: store) }
+    private lazy var projects = ProjectsModel(store: store) { [unowned self] in projectsWindow.window }
+    private lazy var projectsWindow: HostedWindowController = HostedWindowController(
+        title: String(localized: "Projects"), name: "ProjectsWindow", mayClose: { [unowned self] in projects.mayClose() }) {
+            [unowned self] in ProjectsView(model: projects)
+        }
     private lazy var settingsWindow: HostedWindowController = HostedWindowController(
         title: String(localized: "Settings"), name: "SettingsWindow") { [unowned self] in
             SettingsView(store: store) { [unowned self] in showIntroduction() }
@@ -135,6 +138,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         if let snapshot = LaunchOptions.snapshot {
             takeSnapshot(window: snapshot.window, path: snapshot.path)
+        }
+    }
+
+    /// Asks about unsaved text first.
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        // Without a window, the Projects window has no unsaved changes, since closing it asks.
+        if let window = projectsWindow.window, window.isVisible || window.isMiniaturized {
+            if projects.hasUnsavedChanges { projectsWindow.show() }
+            guard projects.mayQuit() else { return .terminateCancel }
+        }
+        return mayQuitWithSummaryDrafts() ? .terminateNow : .terminateCancel
+    }
+
+    private func mayQuitWithSummaryDrafts() -> Bool {
+        guard store.hasUnsavedSummaries else { return true }
+        NSApp.activate(ignoringOtherApps: true)
+        let alert = UnsavedChanges.alert(
+            String(localized: "Save your changes to Project Summaries?", comment: "Question before quitting"),
+            info: store.unsavedSummaryNames.joined(separator: "\n"))
+        switch UnsavedChanges.answer(alert.runModal()) {
+        case .save: return store.saveSummaryDrafts()
+        case .discard: return true
+        case .cancel: return false
         }
     }
 

@@ -20,6 +20,10 @@ final class InputLineController: NSObject, NSWindowDelegate {
     private let running: () -> InputLineModel.Running?
     private let submit: (InputLineCommand) -> Void
     private lazy var panel = InputLinePanel(delegate: self)
+    private var model: InputLineModel?
+    /// The text of an input line closed by a click elsewhere. That click may be the one that opens it again (on the reminder
+    /// or a widget), so an opening within a few seconds brings the text back.
+    private var closedText: (text: String, at: Date)?
     private var clickMonitor: Any?
     /// Ordering the panel out resigns its key status, which would close it again.
     private var isClosing = false
@@ -39,8 +43,16 @@ final class InputLineController: NSObject, NSWindowDelegate {
         if panel.isVisible { close() } else { show() }
     }
 
+    /// Leaves an input line that is already open as it is, with the text typed so far.
     @discardableResult
     func show(text: String = "") -> NSPanel {
+        if panel.isVisible {
+            panel.makeKeyAndOrderFront(nil)
+            return panel
+        }
+        var text = text
+        if text.isEmpty, let closedText, Date.now.timeIntervalSince(closedText.at) < 5 { text = closedText.text }
+        closedText = nil
         let model = InputLineModel(
             data: data(), running: running(), text: text, parse: parse, suggest: suggest,
             submit: { [unowned self] command in
@@ -48,6 +60,7 @@ final class InputLineController: NSObject, NSWindowDelegate {
                 submit(command)
             },
             close: { [unowned self] in close() })
+        self.model = model
         let hosting = NSHostingController(rootView: InputLineView(model: model))
         hosting.sizingOptions = .preferredContentSize
         panel.contentViewController = hosting
@@ -64,7 +77,7 @@ final class InputLineController: NSObject, NSWindowDelegate {
         panel.makeKeyAndOrderFront(nil)
 
         clickMonitor = clickMonitor ?? NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
-            MainActor.assumeIsolated { self?.close() }
+            MainActor.assumeIsolated { self?.closeAfterClick() }
         }
         return panel
     }
@@ -77,11 +90,19 @@ final class InputLineController: NSObject, NSWindowDelegate {
         defer { isClosing = false }
         panel.orderOut(nil)
         panel.contentViewController = nil
+        model = nil
+    }
+
+    private func closeAfterClick() {
+        guard panel.isVisible, !isClosing else { return }
+        let text = model?.text ?? ""
+        close()
+        closedText = (text, .now)
     }
 
     // A click into another window of this app (e.g. the Report) takes the key status away.
     func windowDidResignKey(_ notification: Notification) {
-        close()
+        closeAfterClick()
     }
 }
 

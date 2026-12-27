@@ -1,18 +1,28 @@
 import AppKit
 import SwiftUI
 
+/// Asks before the user closes it. AppKit asks the window itself, since it has no delegate.
+private final class HostedWindow: NSWindow {
+    var mayClose: () -> Bool = { true }
+
+    @objc func windowShouldClose(_ sender: NSWindow) -> Bool { mayClose() }
+}
+
 /// A titled window opened on demand from the menu bar; it keeps its content and position while closed.
 @MainActor
 final class HostedWindowController {
     private let title: String
     private let name: String
     private let content: () -> AnyView
-    private var window: NSWindow?
+    private let mayClose: () -> Bool
+    private(set) var window: NSWindow?
 
-    /// `name` identifies the window's saved position.
-    init(title: String, name: String, content: @escaping () -> some View) {
+    /// `name` identifies the window's saved position. `mayClose` is asked when the user closes the window; `close()` does
+    /// not ask.
+    init(title: String, name: String, mayClose: @escaping () -> Bool = { true }, content: @escaping () -> some View) {
         self.title = title
         self.name = name
+        self.mayClose = mayClose
         self.content = { AnyView(content()) }
     }
 
@@ -29,7 +39,8 @@ final class HostedWindowController {
     }
 
     private func makeWindow() -> NSWindow {
-        let window = NSWindow(contentViewController: NSHostingController(rootView: content()))
+        let window = HostedWindow(contentViewController: NSHostingController(rootView: content()))
+        window.mayClose = mayClose
         window.title = title
         window.styleMask = [.titled, .closable, .miniaturizable]
         window.isReleasedWhenClosed = false
