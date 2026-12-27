@@ -73,6 +73,21 @@ public final class Summarizer {
         let projectID: UUID?
     }
 
+    /// What a run is for.
+    private enum Purpose {
+        /// "Summarize".
+        case fill
+        /// One Project Summary, with its present text, if any.
+        case single(replacing: ProjectSummary?)
+
+        /// Written by hand, unless it is the one to replace.
+        func protects(_ summary: ProjectSummary?) -> Bool {
+            guard let summary, summary.isEdited else { return false }
+            if case let .single(replaced?) = self { return summary.bullets != replaced.bullets }
+            return true
+        }
+    }
+
     public init(book: ProjectBook, generator: any SummaryGenerator) {
         self.book = book
         self.generator = generator
@@ -82,13 +97,15 @@ public final class Summarizer {
     /// waits for the model goes on without it at once, while one that generates finishes with it.
     public func setSummarizesWithModel(_ usesModel: Bool) throws {
         try book.setSummarizesWithModel(usesModel)
-        if !usesModel { preparation?.cancel() }
+        guard !usesModel else { return }
+        preparation?.cancel()
+        if case .unavailable = notice { notice = nil }
     }
 
     /// Fills every missing or outdated Project Summary of these Days that was not edited by hand. A Plain List counts as
-    /// missing once the language model is available.
+    /// missing once the language model is available and turned on.
     public func summarize(days: [Date], calendar: Calendar) async {
-        await run(calendar: calendar) { [book] usesModel in
+        await run(.fill, calendar: calendar) { [book] usesModel in
             book.report(days: days, calendar: calendar, roundingGridMinutes: 1, runningUntil: book.currentMinute).flatMap { day in
                 day.projects.filter { project in
                     guard let summary = project.summary else { return true }
@@ -104,9 +121,9 @@ public final class Summarizer {
     public func regenerate(day: Date, projectID: UUID?, calendar: Calendar) async {
         func current() -> ReportProject? { book.summaryGroup(day: day, projectID: projectID, calendar: calendar) }
         // As it is now: an edit made while the run waits or generates is a newer one and stays.
-        let replaced = current()?.summary
-        await run(calendar: calendar, isSingle: true, replacing: replaced) { _ in
-            guard let group = current(), !Self.isProtected(group.summary, replacing: replaced) else { return [] }
+        let purpose = Purpose.single(replacing: current()?.summary)
+        await run(purpose, calendar: calendar) { _ in
+            guard let group = current(), !purpose.protects(group.summary) else { return [] }
             return [Target(day: day, projectID: projectID)]
         }
     }
@@ -119,10 +136,8 @@ public final class Summarizer {
     }
 
     /// `targets` is asked again after waiting, since the history may have changed; its argument tells whether the
-    /// language model writes the summaries. `isSingle`: for one Project Summary instead of "Summarize"; `replaced` is its
-    /// present text, if any.
-    private func run(calendar: Calendar, isSingle: Bool = false, replacing replaced: ProjectSummary? = nil,
-                     targets: (_ usesModel: Bool) -> [Target]) async {
+    /// language model writes the summaries.
+    private func run(_ purpose: Purpose, calendar: Calendar, targets: (_ usesModel: Bool) -> [Target]) async {
         guard phase == .idle else { return }
         defer { phase = .idle }
         notice = nil
@@ -135,9 +150,9 @@ public final class Summarizer {
             try? await preparation.value
             self.preparation = nil
         }
-        // Still preparing: the user cancelled or turned the model off.
-        let usesModel = book.summarizesWithModel && generator.availability == .available
-        if isWaitCancelled, isSingle { return }
+        // Cancelled, the model stays out even when it has become available unnoticed.
+        let usesModel = book.summarizesWithModel && !isWaitCancelled && generator.availability == .available
+        if isWaitCancelled, case .single = purpose { return }
         let targets = targets(usesModel)
         // Turned off, the user knows why.
         if book.summarizesWithModel, case let .unavailable(reason) = generator.availability, !targets.isEmpty { notice = .unavailable(reason) }
@@ -145,7 +160,7 @@ public final class Summarizer {
         for (index, target) in targets.enumerated() {
             phase = .generating(done: index, total: targets.count)
             do {
-                try await write(target, usesModel: usesModel, replacing: replaced, calendar: calendar)
+                try await write(target, usesModel: usesModel, purpose: purpose, calendar: calendar)
             } catch {
                 NSLog("Timetrack: cannot generate a Project Summary: \(error)")
                 failures += 1
@@ -154,18 +169,13 @@ public final class Summarizer {
         if failures > 0 { notice = .failed(count: failures) }
     }
 
-    /// Written by hand, unless it is the one to replace.
-    private static func isProtected(_ summary: ProjectSummary?, replacing replaced: ProjectSummary?) -> Bool {
-        summary?.isEdited == true && summary?.bullets != replaced?.bullets
-    }
-
     private struct EmptyAnswer: Error {}
 
-    private func write(_ target: Target, usesModel: Bool, replacing replaced: ProjectSummary?, calendar: Calendar) async throws {
+    private func write(_ target: Target, usesModel: Bool, purpose: Purpose, calendar: Calendar) async throws {
         func group() -> ReportProject? {
             book.summaryGroup(day: target.day, projectID: target.projectID, calendar: calendar)
         }
-        guard let before = group(), !Self.isProtected(before.summary, replacing: replaced) else { return }
+        guard let before = group(), !purpose.protects(before.summary) else { return }
         let source = ProjectBook.summarySource(before.activities)
         var bullets = before.activities.map(\.activity.descriptionText)
         if usesModel {
@@ -174,7 +184,7 @@ public final class Summarizer {
             bullets = Array(answer.prefix(before.activities.count))
             if bullets.isEmpty { throw EmptyAnswer() }
             // Meanwhile the user may have deleted the time or written a summary by hand, which wins.
-            guard let now = group(), !Self.isProtected(now.summary, replacing: replaced) else { return }
+            guard let now = group(), !purpose.protects(now.summary) else { return }
         }
         try book.storeSummary(bullets, day: target.day, projectID: target.projectID, isPlainList: !usesModel,
                               source: source, calendar: calendar)

@@ -452,6 +452,26 @@ struct SummarizerTests {
         #expect(summarizer.notice == nil)
     }
 
+    @Test func cancellingThePreparationListsTheActivitiesEvenWhenTheModelHasBecomeAvailable() async throws {
+        try track("Fix login @Acme", from: at(9), to: at(10))
+        generator.availability = .preparing
+        let run = Task { await summarize() }
+        await waitUntilPreparing()
+        generator.availability = .available
+        summarizer.cancelPreparing()
+        await run.value
+        #expect(summary(acme)?.bullets == ["Fix login"])
+        #expect(generator.requests.isEmpty)
+    }
+
+    @Test func turningTheModelOffRemovesTheNoticeAboutTheMissingModel() async throws {
+        try track("Fix login @Acme", from: at(9), to: at(10))
+        generator.availability = .unavailable(.appleIntelligenceOff)
+        await summarize()
+        try summarizer.setSummarizesWithModel(false)
+        #expect(summarizer.notice == nil)
+    }
+
     // MARK: Turning the model off during a run
 
     @Test func aRunThatIsGeneratingFinishesWithTheModelWhenItIsTurnedOff() async throws {
