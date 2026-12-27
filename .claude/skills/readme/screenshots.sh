@@ -27,7 +27,8 @@ unregister=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchSe
 trap 'forget; "$unregister" -u "$tmp/Timetrack.app" || true; rm -rf "$tmp/Timetrack.app"' EXIT
 
 mkdir -p "$out"
-# Friday noon: the Timeline scrolls to two hours before the clock, so the week's blocks fill it.
+# Friday noon: the week has blocks on every working day, and the Timeline centres on the regular working hours, the Time
+# Entries and the current time, so they fill it.
 render() { # <window> <file> [options…]
   local window=$1 file=$2
   shift 2

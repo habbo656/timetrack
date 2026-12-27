@@ -4,7 +4,7 @@ import TimetrackMockData
 
 extension ProjectBook {
     /// The Project store the app runs on (docs/adr/0006): the persistent one in Application Support,
-    /// or an isolated in-memory one for snapshot and `--now` runs, seeded with the demo Projects.
+    /// or an in-memory one for isolated runs (`LaunchOptions.usesIsolatedStore`), seeded with the demo Projects.
     /// The isolated store's clock is pinned by `--now`; the persistent one runs on the exact time, not `LaunchOptions.now`,
     /// which is cut to the minute and would make the reminder and inactivity up to a minute late.
     static func openForApp() -> ProjectBook {

@@ -1,0 +1,103 @@
+# Snapshots and launch options
+
+The agent has no screen-recording permission; instead the app renders a window into a PNG from inside and quits:
+
+```sh
+timeout 20 build/Build/Products/Debug/Timetrack.app/Contents/MacOS/Timetrack --now 2026-12-17T15:20:00 --snapshot report <png>
+```
+
+The menu cannot be snapshotted. The only way to check it is `--describe-menubar`, which prints icon, title, tooltip and the menu as text and quits.
+
+The options are read in `App/Shared/LaunchOptions.swift`. Add new window names to `AppDelegate.takeSnapshot` as UI tickets add windows.
+
+## Isolated runs
+
+Runs with `--snapshot`, `--describe-menubar`, `--introduction` or `--now` are isolated: they use an in-memory store with mock data. A plain run reads and writes the real store in Application Support (`docs/adr/0006-project-store-location-and-demo-seeding.md`). Isolated runs also
+
+- do not watch idle time, lock or sleep (`AwayMonitor`), since the pinned clock does not match the system idle time
+- show no no-timer reminder notifications (the app asks for notification permission in the introduction or when the first reminder is due, not at launch)
+- record no heartbeat and skip crash recovery at launch
+- do not update the widgets
+- never change the system login items
+
+**Window frames are not isolated.** The Report, Projects, Settings and introduction windows restore and save their position and size under their autosave names (`HostedWindowController`, `ReportWindowController`) in the preferences of the app's bundle id. A run of the normal build therefore opens them where the user last left them, and saves their frames to the user's real preferences (`de.habbo656.timetrack`). For default sizes and untouched preferences, run a copy of the app with a bundle id of its own, as `.claude/skills/readme/screenshots.sh` does.
+
+## Snapshot targets
+
+`--snapshot <target> <png>`. The options in the second column apply to that target.
+
+| Target | Shows | Options |
+| --- | --- | --- |
+| `report` | The Report | `--report-period`, `--report-date`, `--activities`, `--summarize`, `--summarize-with-ai` |
+| `report-editor` | The Report's sheet or popup | `--report-editor`, `--input-text`, `--type-text` |
+| `menubar` | The status item button | `--menu-bar-display` |
+| `menu-header` | The menu's top item, rendered in a window of its own | |
+| `input-line` | The Input Line panel | `--input-text` |
+| `away-time` | The Away Time dialog after a simulated 25-minute screen lock, sent to the core as lock and unlock events on the pinned clock | `--away-choice`, `--away-cause`, `--input-text`, `--type-text` |
+| `discard-hint` | The hint after a Time Entry under a minute was discarded: starts the `--input-text` Activity, default "Fix login", and stops it in the same pinned minute | `--input-text` |
+| `projects` | The Projects window | `--project` |
+| `settings` | The Settings window or one of its dialogs | `--settings-tab`, `--export-template`, `--target-hours`, `--overtime-balance`, `--input-text`, `--shortcut-conflict` |
+| `introduction` | The introduction | `--introduction`, `--shortcut-conflict` |
+| `widgets` | All widgets in all their states, in one picture | |
+
+## Options
+
+### Every run
+
+| Option | Effect |
+| --- | --- |
+| `--now 2026-12-17T15:20:00` | Pins the clock for reproducible mock data |
+| `--tracking on\|off` | Starts with the mock Time Entry running or stopped. The mock history is seeded into the isolated store, so the menu bar shows the running Time Entry and the Input Line suggests its Activities |
+| `--submit "<text>"` | Submits that text to the Input Line at launch (`--submit stop` stops), before the snapshot or `--describe-menubar` |
+| `--menu-bar-display icon\|duration\|total` | Sets the initial menu bar display |
+| `-AppleLanguages "(de)" -AppleLocale de_DE` | Renders in German. Append it, like the next one |
+| `-AppleICUForce12HourTime '<true/>'`, `-AppleICUForce24HourTime '<true/>'` | Simulates the system's 12/24-hour setting (`YES` and `1` are silently ignored) |
+
+### Report
+
+| Option | Effect |
+| --- | --- |
+| `--report-period day\|week\|month` | Picks the Report period |
+| `--report-date 2026-12-30` | The Day the Report opens at (default: today) |
+| `--activities expanded` | Expands the Activities of all Project cards in its list |
+| `--summarize available\|preparing\|off\|ineligible\|failing` | Presses "Summarize" when the Report opens, with a simulated language model in that state |
+| `--summarize model` | The same with the real model. The snapshot is taken after 1.5 seconds, so it may show a run in progress |
+| `--summarize-with-ai on\|off` | Sets "Summarize with AI" (`off`: "Summarize" writes Plain Lists, whatever the model's state) |
+
+`--report-editor` picks the editor, whose Activity `--input-text` replaces:
+
+| Value | Shows |
+| --- | --- |
+| `edit`, `running`, `create`, `split`, `activity` | That editor |
+| `overlap` | An edit refused for overlapping |
+| `fill-gaps` | The preview of filling gaps with the limit raised to 60 minutes, since the mock history has only long gaps |
+| `day-off` | The dialog for a new Day Off |
+| `days-off` | The dialog for an existing period |
+
+### Input Line, Away Time and Projects
+
+| Option | Effect |
+| --- | --- |
+| `--input-text "Fix @ac"` | Pre-fills the Input Line to show suggestions, `@` completion or the unknown-Project notice. With `away-time` it fills the new Activity field; for other targets see there |
+| `--type-text "@be"` | With `report-editor` or `away-time` (`--away-choice new`): types that at the end of the Activity field, which opens the list of Projects (`App/Shared/ProjectTextField.swift`; a child window, drawn into the picture) |
+| `--away-choice last\|new\|existing\|discard` | Pre-selects an option of the Away Time dialog |
+| `--away-cause crash` | Replaces the lock by a crash: the last heartbeat 25 minutes ago and a launch now |
+| `--project new\|<name>` | Pre-selects in the Projects window |
+
+### Settings and introduction
+
+| Option | Effect |
+| --- | --- |
+| `--settings-tab general\|tracking\|report\|export\|hours` | Picks the tab |
+| `--export-template "<text>"` | Replaces the Export Template, e.g. by a faulty one |
+| `--target-hours planned\|change\|edit` | With the `hours` tab: plans a change of the Target Hours. `change` and `edit` snapshot the dialog for new ones or for the planned change instead of the window |
+| `--overtime-balance set\|change` | With the `hours` tab: sets the Overtime Balance to −3:15 a month ago. `change` snapshots its dialog, whose balance `--input-text` replaces, e.g. by an invalid one |
+| `--introduction welcome\|projects\|start\|tips` | Picks the step. Also without `--snapshot`, to click through it on an isolated store. The store is empty, as for a new user; `--tracking on\|off` fills it with the mock history |
+| `--shortcut-conflict input-source\|other` | With `introduction` (step `start`) or `settings`: pretends that macOS uses the shortcut of the Input Line itself, which shows the notice about it |
+
+## When something goes wrong
+
+- **The binary hangs without writing the PNG** when started directly (seen on the factory runner, whose user does not own the GUI session): launch it through LaunchServices, with an absolute path for the PNG:
+  `timeout 40 open -n -W build/Build/Products/Debug/Timetrack.app --args --now … --snapshot report <absolute png>`
+- **Symbols in the Report's list by accident:** it shows them under the real mouse pointer, also in a snapshot. Render again.
+- **`--now` has no effect:** in zsh, pass the option and its value as two literal words. An unquoted `$VAR` holding both is not split, and the option is silently ignored.
