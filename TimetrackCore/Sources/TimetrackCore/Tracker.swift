@@ -40,6 +40,20 @@ public struct DiscardedTimeEntry: Equatable, Sendable {
         self.activityDescription = activityDescription
         self.projectName = projectName
     }
+
+    /// The same with a long description or Project name cut at its end, so that a sentence naming them
+    /// stays short enough to be shown in full.
+    public var shortened: DiscardedTimeEntry {
+        DiscardedTimeEntry(activityDescription: Self.shorten(activityDescription, to: 100),
+                           projectName: projectName.map { Self.shorten($0, to: 40) })
+    }
+
+    /// `text` on one line, with at most `limit` characters including the ellipsis.
+    private static func shorten(_ text: String, to limit: Int) -> String {
+        let line = text.split(whereSeparator: \.isNewline).joined(separator: " ")
+        guard line.count > limit else { return line }
+        return line.prefix(limit - 1).trimmingCharacters(in: .whitespaces) + "…"
+    }
 }
 
 /// Starting and stopping tracking (spec #5, stories 3–16). At most one Time Entry runs; times are

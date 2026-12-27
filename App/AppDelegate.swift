@@ -90,7 +90,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             menuBar?.refresh()
             if heartbeatTimer != nil { widgets.update() }
         }
-        store.projectBook.onDiscard = { [unowned self] discarded in hint.show(discarded.hint) }
+        store.projectBook.onDiscard = { [unowned self] discarded in
+            hint.show(discarded.shortened.hint, announcing: discarded.hint)
+        }
         store.onSaveFailure = { [unowned self] message in hint.show(message, for: .seconds(8)) }
         store.requestEdit = { [unowned self] in
             awayMonitor.pollIdleTime()

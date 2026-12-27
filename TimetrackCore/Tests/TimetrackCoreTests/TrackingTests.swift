@@ -159,6 +159,19 @@ struct TrackingTests {
                               DiscardedTimeEntry(activityDescription: "Email", projectName: nil)])
     }
 
+    @Test func aDiscardedTimeEntryIsShortenedForTheHint() {
+        let short = DiscardedTimeEntry(activityDescription: String(repeating: "a", count: 100), projectName: "Acme")
+        #expect(short.shortened == short)
+
+        let long = DiscardedTimeEntry(activityDescription: String(repeating: "a", count: 98) + " bcd",
+                                      projectName: String(repeating: "p", count: 41)).shortened
+        #expect(long.activityDescription == String(repeating: "a", count: 98) + "…")
+        #expect(long.projectName == String(repeating: "p", count: 39) + "…")
+
+        let lines = DiscardedTimeEntry(activityDescription: "Fix\nlogin", projectName: nil).shortened
+        #expect(lines == DiscardedTimeEntry(activityDescription: "Fix login", projectName: nil))
+    }
+
     @Test func endingATimeEntryOfAMinuteOrMoreReportsNothing() throws {
         var discarded: [DiscardedTimeEntry] = []
         book.onDiscard = { discarded.append($0) }
