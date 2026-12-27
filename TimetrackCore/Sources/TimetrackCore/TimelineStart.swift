@@ -2,7 +2,7 @@ import Foundation
 
 /// Where the Timeline opens (ticket #72): centred on the regular working hours, the Time Entries and the current time.
 extension ProjectBook {
-    /// In hours since the Day's start, like all times here.
+    /// In clock hours, like all times here.
     private static let regularWorkingHours = 7.0...17.0
 
     /// Kept visible around the current time where not everything fits, so that it is not at the very edge.
@@ -14,11 +14,11 @@ extension ProjectBook {
         var range = Self.regularWorkingHours
         for day in report(days: days, calendar: calendar, roundingGridMinutes: 1, runningUntil: now) {
             for segment in day.projects.flatMap(\.activities).flatMap(\.segments) {
-                range = range.union(Self.hours(segment.start, since: day.day)...Self.hours(segment.end, since: day.day))
+                range = range.union(calendar.clockRange(from: segment.start, to: segment.end, on: day.day))
             }
         }
         let currentTime = days.first { calendar.isDate($0, inSameDayAs: now) }
-            .map { Self.hours(now, since: calendar.startOfDay(for: $0)) }
+            .map { calendar.clockHours(of: now, on: calendar.startOfDay(for: $0)) }
         if let currentTime { range = range.union(currentTime...currentTime) }
 
         var start = (range.lowerBound + range.upperBound - visibleHours) / 2
@@ -36,10 +36,6 @@ extension ProjectBook {
     private static func moved(_ start: Double, toShow range: ClosedRange<Double>, visibleHours: Double) -> Double {
         let first = range.lowerBound, last = range.upperBound - visibleHours
         return min(max(start, min(first, last)), max(first, last))
-    }
-
-    private static func hours(_ moment: Date, since dayStart: Date) -> Double {
-        moment.timeIntervalSince(dayStart) / 3600
     }
 }
 

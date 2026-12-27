@@ -160,29 +160,30 @@ struct ReportTimeline: View {
                 // Below the blocks, so it only receives clicks on empty space.
                 Color.clear.contentShape(Rectangle())
                     .gesture(SpatialTapGesture(count: 2).onEnded { tap in
-                        let moment = dayStart.addingTimeInterval(grid.duration(of: tap.location.y))
-                        if !editing.create(at: moment) { NSSound.beep() }
+                        if !grid.moments(at: tap.location.y, on: dayStart).contains(where: editing.create) { NSSound.beep() }
                     })
                     // At once, not only when no second click follows.
                     .simultaneousGesture(TapGesture().onEnded { editing.deselect() })
-                ForEach(groups[dayStart]?.segments ?? []) { segment in
-                    let height = grid.height(from: segment.start, to: segment.end)
+                let segments = groups[dayStart]?.segments ?? []
+                ForEach(segments) { segment in
+                    let height = grid.height(from: segment.start, to: segment.end, on: dayStart)
+                    let left = grid.isHalfWidth(segment, among: segments, on: dayStart) ? geometry.size.width / 2 : 0
                     TimelineBlock(segment: segment, height: height)
-                        .frame(width: geometry.size.width - 4, height: height)
-                        .offset(x: 2, y: grid.offset(of: segment.start, from: dayStart))
+                        .frame(width: geometry.size.width - left - 4, height: height)
+                        .offset(x: left + 2, y: grid.offset(of: segment.start, on: dayStart))
                 }
                 if let creating = editing.creating, case let .create(interval) = creating.kind,
                    model.calendar.isDate(day, inSameDayAs: interval.start) {
                     NewTimeEntryPlaceholder(model: creating)
-                        .frame(width: geometry.size.width - 4, height: grid.height(from: interval.start, to: interval.end))
-                        .offset(x: 2, y: grid.offset(of: interval.start, from: dayStart))
+                        .frame(width: geometry.size.width - 4, height: grid.height(from: interval.start, to: interval.end, on: dayStart))
+                        .offset(x: 2, y: grid.offset(of: interval.start, on: dayStart))
                 }
                 DragPreview(day: DateInterval(start: dayStart, end: model.calendar.nextDay(after: dayStart)), grid: grid,
                             width: geometry.size.width - 4)
                 if model.calendar.isDate(day, inSameDayAs: model.openedAt) {
                     Rectangle().fill(.red).frame(height: 1.5)
                         .allowsHitTesting(false)
-                        .offset(y: grid.offset(of: model.openedAt, from: dayStart))
+                        .offset(y: grid.offset(of: model.openedAt, on: dayStart))
                 }
             }
         }
@@ -207,7 +208,7 @@ private struct DragPreview: View {
 
     var body: some View {
         if let part = dragging.interval?.intersection(with: day), part.duration > 0 {
-            let height = grid.height(from: part.start, to: part.end)
+            let height = grid.height(from: part.start, to: part.end, on: day.start)
             Group {
                 if let segment = dragging.segment {
                     TimelineBlock(segment: segment.with(part), height: height, isDragPreview: true)
@@ -221,7 +222,7 @@ private struct DragPreview: View {
                 }
             }
             .frame(width: width, height: height)
-            .offset(x: 2, y: grid.offset(of: part.start, from: day.start))
+            .offset(x: 2, y: grid.offset(of: part.start, on: day.start))
             .allowsHitTesting(false)
         }
     }
