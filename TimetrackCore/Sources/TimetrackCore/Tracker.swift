@@ -89,7 +89,6 @@ extension ProjectBook {
     @discardableResult
     public func start(_ description: String, project: Project?) throws -> TimeEntry {
         let now = currentMinute
-        away = nil
         reminder = ReminderState()
         if let running = runningTimeEntry, let activity = running.activity,
            Self.isSame(activity, description: description, project: project) {
@@ -99,14 +98,17 @@ extension ProjectBook {
         let activity = findOrInsertActivity(description: description, project: project)
         let entry = TimeEntry(activity: activity, start: now)
         context.insert(entry)
+        discardAway()
         try save()
         return entry
     }
 
     /// Ends the running Time Entry now; does nothing while idle. Discards Away Time, if any.
     public func stopTracking() throws {
-        away = nil
-        guard runningTimeEntry != nil else { return }
+        guard runningTimeEntry != nil else {
+            discardAway()
+            return try save()
+        }
         // The user is active and nothing runs any more: the reminder's delay starts now.
         reminder = ReminderState(activeSince: clock())
         endRunningTimeEntry(at: currentMinute)
@@ -151,7 +153,7 @@ extension ProjectBook {
         Date(timeIntervalSinceReferenceDate: (clock().timeIntervalSinceReferenceDate / 60).rounded(.down) * 60)
     }
 
-    /// Ends the running Time Entry at `moment`. One ended within the minute it started is discarded, together
+    /// Ends the running Time Entry at `moment`, when the user stops or switches by hand. One ended within the minute it started is discarded, together
     /// with its Activity once that has no Time Entries left, and reported to `onDiscard`. When the clock went back behind its start, it is
     /// kept and ends at its start: its real length is unknown, and deleting it would lose the record. Does not save.
     func endRunningTimeEntry(at moment: Date) {
@@ -160,10 +162,15 @@ extension ProjectBook {
             running.end = max(moment, running.start)
             return
         }
-        let activity = running.activity
+        discard(running)
+    }
+
+    /// Deletes a Time Entry ended within the minute it started, and reports it to `onDiscard`. Does not save.
+    func discard(_ entry: TimeEntry) {
+        let activity = entry.activity
         let discarded = DiscardedTimeEntry(activityDescription: activity?.descriptionText ?? "",
                                            projectName: activity?.project?.name)
-        remove(running)
+        remove(entry)
         onDiscard?(discarded)
     }
 

@@ -37,10 +37,8 @@ extension ProjectBook {
         let end = max(Self.minute(of: lastAliveAt), running.start)
         let now = currentMinute
         guard now > end else { return }
-        endRunningTimeEntry(at: end)
+        away = endRunningTimeEntryForAway(running, at: end, since: end, cause: .appNotRunning, returnedAt: now)
         try? save()
-        guard !running.isDeleted, running.activity != nil, let stored = running.end else { return }
-        away = AwayState(start: stored, since: stored, lastEntry: running, cause: .appNotRunning, returnedAt: now)
     }
 
     private var storedHeartbeat: Heartbeat? {

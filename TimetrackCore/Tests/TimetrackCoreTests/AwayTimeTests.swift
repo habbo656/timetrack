@@ -203,6 +203,74 @@ struct AwayTimeTests {
         #expect(book.pendingAwayTime == nil)
     }
 
+    // MARK: Leaving within the first minute
+
+    /// Tracks "Fix login" from 09:00, leaves 40 seconds later and is back at 10:00.
+    func leaveWithinTheFirstMinute(bySleep: Bool = false) throws {
+        _ = try startFixLogin()
+        setClock(40.0 / 60)
+        if bySleep { book.systemWillSleep() } else { book.screenLocked() }
+        #expect(book.runningTimeEntry == nil)
+        setClock(60)
+        if bySleep { book.systemDidWake() } else { book.screenUnlocked() }
+    }
+
+    @Test(arguments: [false, true]) func leavingWithinTheFirstMinuteIsAskedAbout(bySleep: Bool) throws {
+        var discarded = 0
+        book.onDiscard = { _ in discarded += 1 }
+        try leaveWithinTheFirstMinute(bySleep: bySleep)
+        let away = try #require(book.pendingAwayTime)
+        #expect(away.start == at(0))
+        #expect(away.end == at(60))
+        #expect(away.lastActivity.descriptionText == "Fix login")
+
+        try book.resolveAwayTime(.lastActivity, thenTracking: true)
+        #expect(book.runningTimeEntry?.start == at(0))
+        #expect(discarded == 0)
+    }
+
+    @Test func aShortLockWithinTheFirstMinuteKeepsTracking() throws {
+        let entry = try startFixLogin()
+        setClock(0.5)
+        book.screenLocked()
+        setClock(2)
+        book.screenUnlocked()
+        #expect(book.runningTimeEntry == entry)
+    }
+
+    @Test func discardingTheAwayTimeDiscardsATimeEntryWithoutLength() throws {
+        var discarded: [String] = []
+        book.onDiscard = { discarded.append($0.activityDescription) }
+        try leaveWithinTheFirstMinute()
+        try book.resolveAwayTime(.discard, thenTracking: false)
+        #expect(book.timeEntries.isEmpty)
+        #expect(book.activities.isEmpty)
+        #expect(discarded == ["Fix login"])
+    }
+
+    @Test func discardingTheAwayTimeAndKeepingTrackingKeepsTheActivity() throws {
+        try leaveWithinTheFirstMinute()
+        try book.resolveAwayTime(.discard, thenTracking: true)
+        #expect(book.timeEntries.map(\.start) == [at(60)])
+        #expect(book.runningTimeEntry?.activity?.descriptionText == "Fix login")
+    }
+
+    @Test func anotherActivityReplacesATimeEntryWithoutLength() throws {
+        try leaveWithinTheFirstMinute()
+        try book.resolveAwayTime(.activity(description: "Meeting", project: nil), thenTracking: false)
+        #expect(book.timeEntries.map { $0.activity?.descriptionText } == ["Meeting"])
+        #expect(book.activities.count == 1)
+    }
+
+    @Test(arguments: ["Email", "stop", "Fix login @Acme"])
+    func startingOrStoppingByHandDiscardsATimeEntryWithoutLength(input: String) throws {
+        try leaveWithinTheFirstMinute()
+        try book.submitInputLine(input)
+        #expect(book.pendingAwayTime == nil)
+        #expect(book.timeEntries.map(\.start) == (input == "stop" ? [] : [at(60)]))
+        #expect(book.activities.count == (input == "stop" ? 0 : 1))
+    }
+
     // MARK: Leaving again before answering
 
     @Test func lockWhileTheQuestionWaitsExtendsTheAwayTimeToTheLatestReturn() throws {
