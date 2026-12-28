@@ -9,5 +9,5 @@ The source is public, and anyone may use the app, at work too, and change it for
 ## Consequences
 
 - GitHub's terms let its users view and fork a public repository on GitHub, whatever the license says.
-- The maintainer needs the rights to outside contributions before merging them; there is no contributor agreement yet.
+- Outside pull requests are not accepted (`CONTRIBUTING.md`), and GitHub lets only collaborators open them: the maintainer would need the rights to a contribution before merging it, and there is no contributor agreement. Issues are welcome.
 - Dependencies must allow distribution in a closed license; KeyboardShortcuts (MIT) does, if its license text is included.

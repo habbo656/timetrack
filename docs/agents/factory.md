@@ -16,7 +16,7 @@ GitHub Actions takes one `ready-for-agent` ticket at a time to a reviewed pull r
 | Acceptance test: approved and merged | The ticket closes and the next one starts. |
 | Still failing, or a job failed | `ready-for-human` on the ticket. The open pull request pauses the queue; **Request changes** starts another attempt. |
 
-Only issues written by the owner are implemented, and only the owner's actions start a run. Specs (issues with sub-issues) are skipped. To implement someone else's issue, write your own ticket for it.
+Only issues written by the owner are implemented, and only the owner's actions start a run. Specs (issues with sub-issues) are skipped. To implement someone else's issue, write your own ticket for it. The issue forms in `.github/ISSUE_TEMPLATE/` set only `bug` or `enhancement`: a `needs-triage` set by a stranger's issue would start no triage; apply it yourself.
 
 ## Acceptance test
 

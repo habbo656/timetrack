@@ -1,0 +1,20 @@
+name: Feature request
+description: Something is missing or could work better.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This issue is public.** Do not post customer data, in text or in screenshots.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What do you want to do?
+      description: Describe the situation and what is difficult or impossible today.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How could Timetrack help?
+      description: Your idea, if you have one.

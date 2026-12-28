@@ -1,0 +1,67 @@
+name: Bug report
+description: Something in Timetrack does not work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This issue is public.** Do not post customer data, in text or in screenshots: replace the names of customers, projects and activities with made-up ones.
+
+        Found a security problem? [Report it privately](https://github.com/habbo656/timetrack/security/advisories/new) instead.
+  - type: input
+    id: app-version
+    attributes:
+      label: Timetrack version
+      description: Shown in Timetrack under *Settings › General*, at the bottom.
+      placeholder: 0.3.0 (123)
+    validations:
+      required: true
+  - type: input
+    id: macos-version
+    attributes:
+      label: macOS version
+      description: Shown under *Apple menu › About This Mac*.
+      placeholder: "27.3"
+    validations:
+      required: true
+  - type: dropdown
+    id: language
+    attributes:
+      label: App language
+      description: The language of Timetrack's menus and windows.
+      options:
+        - English
+        - German
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: What did you do, step by step?
+      placeholder: |
+        1. Open …
+        2. Click …
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+      description: What should have happened?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+      description: What happened instead? A screenshot helps, if it shows no customer data.
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Customer data
+      options:
+        - label: My text and screenshots contain no customer data.
+          required: true
