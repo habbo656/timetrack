@@ -8,7 +8,7 @@ struct SettingsTests {
     /// Defaults from spec #5; the app defines none of its own except the menu bar display.
     @Test func aNewStoreHasTheSpecifiedDefaults() throws {
         let book = try ProjectBook(inMemory: true)
-        #expect(book.launchesAtLogin)
+        #expect(!book.launchesAtLogin)
         #expect(book.inactivityMinutes == 10)
         #expect(book.shortAwayMinutes == 5)
         #expect(book.isReminderOn)
@@ -36,16 +36,40 @@ struct SettingsTests {
         #expect(reopened.menuBarDisplay == "total")
     }
 
-    @Test func launchAtLoginIsOnByDefaultAndPersists() throws {
+    @Test func launchAtLoginStaysOffForANewUserWhoDoesNotAgree() throws {
         let url = URL.temporaryDirectory.appending(path: "SettingsTests-\(UUID().uuidString).store")
         defer { try? FileManager.default.removeItem(at: url) }
         do {
             let book = try ProjectBook(url: url)
-            #expect(book.launchesAtLogin)
-            try book.setLaunchesAtLogin(false)
+            try book.introductionShown()
+            #expect(!book.launchesAtLogin)
+            _ = try book.createProject(name: "Acme", description: "", colorHex: "#3B82F6")
+            _ = try book.start("Fix login", project: nil)
+            #expect(!book.launchesAtLogin)
+        }
+        #expect(try !ProjectBook(url: url).launchesAtLogin)
+    }
+
+    @Test func theIntroductionKeepsALoginItemThatIsAlreadyOn() throws {
+        let book = try ProjectBook(inMemory: true)
+        try book.setLaunchesAtLogin(true)
+        #expect(book.isIntroductionDue)
+        try book.introductionShown()
+        #expect(book.launchesAtLogin)
+    }
+
+    @Test func launchAtLoginPersists() throws {
+        let url = URL.temporaryDirectory.appending(path: "SettingsTests-\(UUID().uuidString).store")
+        defer { try? FileManager.default.removeItem(at: url) }
+        do {
+            let book = try ProjectBook(url: url)
+            try book.introductionShown()
+            try book.setLaunchesAtLogin(true)
         }
         let reopened = try ProjectBook(url: url)
-        #expect(!reopened.launchesAtLogin)
+        #expect(reopened.launchesAtLogin)
+        try reopened.setLaunchesAtLogin(false)
+        #expect(try !ProjectBook(url: url).launchesAtLogin)
     }
 }
 

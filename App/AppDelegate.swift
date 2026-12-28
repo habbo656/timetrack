@@ -97,7 +97,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         KeyboardShortcuts.onKeyUp(for: .openInputLine) { [unowned self] in inputLine.toggle() }
         KeyboardShortcuts.onKeyUp(for: .stopTracking) { [unowned self] in perform(.stop) }
         if !LaunchOptions.usesIsolatedStore {
-            LoginItem.apply(store.projectBook.launchesAtLogin)
+            if !store.projectBook.isIntroductionDue {
+                LoginItem.apply(store.projectBook.launchesAtLogin)
+            } else if LoginItem.isEnabled {
+                // An earlier version registered it, but its store is not here (docs/adr/0013): keep it.
+                store.settings.launchesAtLogin = true
+            }
             // A Time Entry left running by a crash or shutdown ends at the last heartbeat; the dialog asks about the gap.
             handleSystemEvent { $0.appLaunched() }
             heartbeatTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in

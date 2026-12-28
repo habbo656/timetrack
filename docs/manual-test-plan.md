@@ -41,8 +41,8 @@ In the account **Timetrack Test**, where everything from here on happens:
   - Expected: macOS blocks it. After *System Settings › Privacy & Security › Open Anyway* it starts, as `README.md` describes.
 - [ ] **1.2** Look at the screen.
   - Expected: the introduction opens by itself, and the menu bar shows Timetrack's icon.
-- [ ] **1.3** Click through the introduction: create the Projects `Acme` and `Beta`, start `Prepare meeting @Acme` with ⌃⌥Space, and on the last page click "Allow Notifications" and allow them.
-  - Expected: "It is running!" appears after the start, "Allowed" after the permission. The menu bar icon changes.
+- [ ] **1.3** Click through the introduction: create the Projects `Acme` and `Beta`, start `Prepare meeting @Acme` with ⌃⌥Space, and on the last page click "Allow Notifications" and allow them. Before you turn on "Launch at login?" there, look at *System Settings › General › Login Items & Extensions*.
+  - Expected: "It is running!" appears after the start, "Allowed" after the permission. The menu bar icon changes. Timetrack is listed under the login items only once you turned it on.
 - [ ] **1.4** Type `stop` in the Input Line, quit Timetrack from its menu and open it again.
   - Expected: no warning by macOS and no introduction.
 - [ ] **1.5** Open *Settings › General*.
@@ -272,7 +272,7 @@ This part deletes the test data. "Remove everything" means the steps under *Unin
 - [ ] **13.5** Check the shortcut, the reminder, the widgets and the login item after the update.
   - Expected: all work; macOS may ask for a permission again. System Settings lists Timetrack once.
 - [ ] **13.6** For the first version after v0.3.0 only, instead of 13.3 to 13.5: install it over v0.3.0 and open it. Then bring the old data over as `README.md` describes under *Updating*.
-  - Expected: it starts empty with the introduction, and `~/Library/Application Support/Timetrack` is unchanged (`docs/adr/0013-sandboxed-app-without-the-app-store.md`). After copying, everything from 13.2 is there.
+  - Expected: it starts empty with the introduction, whose last page shows "Launch at login?" still on, and `~/Library/Application Support/Timetrack` is unchanged (`docs/adr/0013-sandboxed-app-without-the-app-store.md`). After copying, everything from 13.2 is there.
 - [ ] **13.7** Quit Timetrack and move the data as `README.md` describes: on another Mac, or in the account "Timetrack Move" by way of `/Users/Shared`. Open Timetrack there.
   - Expected: Projects, times, Project Summaries, totals and settings are the same; shortcuts you changed are not. Changes can be saved and are there after quitting and opening again. The introduction does not open.
 - [ ] **13.8** In "Timetrack Test", with "Launch at login" on, quit Timetrack and move the app to the Trash **without** turning the setting off. Empty the Trash, log out and in.

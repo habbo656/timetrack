@@ -9,6 +9,11 @@ enum LoginItem {
         SMAppService.mainApp.status == .requiresApproval
     }
 
+    /// Whether the app is registered and starts at login.
+    static var isEnabled: Bool {
+        SMAppService.mainApp.status == .enabled
+    }
+
     /// Registers or unregisters the app. Once registered, a login item the user switched off in System Settings
     /// (`requiresApproval`) is left alone, so the app never fights the user's choice there.
     static func apply(_ launchesAtLogin: Bool) {

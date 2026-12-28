@@ -29,7 +29,7 @@ A notification shown when the user has been active for a while (default 10 minut
 _Avoid_: Nag, alert
 
 **Introduction**:
-The window that guides a new user through the first steps: creating Projects, starting the first Activity, and what the app does by itself. It opens by itself once, at the first start without Projects and Time Entries; it can be skipped, and shown again from Settings.
+The window that guides a new user through the first steps: creating Projects, starting the first Activity, what the app does by itself, and whether it may send reminders and launch at login. It opens by itself once, at the first start without Projects and Time Entries; it can be skipped, and shown again from Settings.
 _Avoid_: Onboarding, tour, wizard
 
 **Day**:

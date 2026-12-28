@@ -1166,6 +1166,16 @@
         }
       }
     },
+    "Launch at login?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bei der Anmeldung starten?"
+          }
+        }
+      }
+    },
     "Lime": {
       "comment": "Project colour",
       "localizations": {
@@ -3088,6 +3098,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Timetrack kann seine Daten nicht öffnen."
+          }
+        }
+      }
+    },
+    "Timetrack is then always ready, and no working time is missed. You can change this in Settings.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Timetrack ist dann immer bereit, und keine Arbeitszeit geht verloren. Du kannst das in den Einstellungen ändern."
           }
         }
       }
