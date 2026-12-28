@@ -18,9 +18,17 @@ rm -rf "$out"
 mkdir -p "$out/dmg"
 xcodegen generate
 xcodebuild -project Timetrack.xcodeproj -scheme Timetrack -configuration Release \
-  -derivedDataPath "$out/DerivedData" MARKETING_VERSION="$version" CURRENT_PROJECT_VERSION="$build" build
+  -derivedDataPath "$out/DerivedData" MARKETING_VERSION="$version" CURRENT_PROJECT_VERSION="$build" \
+  CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO build # without the entitlement that lets debuggers attach
 
 codesign --verify --deep --strict "$app"
+for signed in "$app" "$app/Contents/PlugIns/TimetrackWidgets.appex"; do
+  entitlements=$(codesign -d --entitlements - --xml "$signed" 2> /dev/null)
+  if [[ $entitlements != *com.apple.security.app-sandbox* || $entitlements == *get-task-allow* ]]; then
+    echo "::error::$signed is not sandboxed or can be debugged."
+    exit 1
+  fi
+done
 built=$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")
 built+=" ($(plutil -extract CFBundleVersion raw "$app/Contents/Info.plist"))"
 if [ "$built" != "$version ($build)" ]; then

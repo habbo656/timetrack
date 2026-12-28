@@ -21,14 +21,15 @@ render() { # <name> <language> <snapshot target> [options…]
   local png=$out/$name.png log=$logs/$name.log
   shift 3
   [ ! -s "$png" ] || return 0
-  set -- --now 2026-12-17T15:20:00 --snapshot "$target" "$png" "$@" -AppleLanguages "($language)" \
+  # The sandboxed app cannot write the PNG itself. It ignores `--render`, which names this one instance.
+  set -- --now 2026-12-17T15:20:00 --snapshot "$target" - --render "$name" "$@" -AppleLanguages "($language)" \
     -AppleLocale "$([ "$language" = de ] && echo de_DE || echo en_US)"
   if [ "$launch" = directly ]; then
-    timeout -k 5 20 "$app/Contents/MacOS/Timetrack" "$@" >> "$log" 2>&1 || echo "Exit code $?" >> "$log"
+    timeout -k 5 20 "$app/Contents/MacOS/Timetrack" "$@" > "$png" 2>> "$log" || echo "Exit code $?" >> "$log"
   else
-    timeout -k 5 40 open -n -W --stdout "$log" --stderr "$log" "$app" --args "$@" || echo "Exit code $?" >> "$log"
-    # The timeout ends only `open`. The path of the PNG names this one instance.
-    pkill -f -- "--snapshot $target $png" || true
+    timeout -k 5 40 open -n -W --stdout "$png" --stderr "$log" "$app" --args "$@" || echo "Exit code $?" >> "$log"
+    # The timeout ends only `open`.
+    pkill -f -- "--render $name " || true
   fi
 }
 

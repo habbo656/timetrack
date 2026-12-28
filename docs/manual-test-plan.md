@@ -17,7 +17,7 @@ What a person checks before a release, because it depends on macOS, a real mouse
 In **your own account**:
 
 - [ ] **0.1** In Timetrack, turn off *Settings › General › Launch at login*, then choose *Quit Timetrack*. Do not open it in this account again before the release is decided: the version under test would open your real data.
-- [ ] **0.2** Copy the folder `~/Library/Application Support/Timetrack` to another disk.
+- [ ] **0.2** Copy the folder `~/Library/Containers/de.habbo656.timetrack/Data/Library/Application Support/Timetrack` to another disk (up to v0.3.0: `~/Library/Application Support/Timetrack`).
 - [ ] **0.3** Compress `/Applications/Timetrack.app` in the Finder, keep the ZIP file and delete the app. The version under test takes its place, and widgets and links must not reach another copy.
 - [ ] **0.4** In the repository, on the commit to release, build the DMG with the planned version, then offer it for download until step 0.6 is done. Downloading it makes macOS treat it like one from GitHub.
 
@@ -177,24 +177,24 @@ Leave each text unsaved. Log out with the Apple menu.
 
 ## 9. Full disk
 
-A small disk image takes the place of the data folder, so that only Timetrack runs out of space. Quit Timetrack, then in Terminal (allow access to the volume if macOS asks):
+A small disk image is mounted over the data folder, so that only Timetrack runs out of space. A link to a disk elsewhere would not do: the sandboxed app could not follow it. Quit Timetrack, then in Terminal (allow access to Timetrack's data and the volume if macOS asks):
 
 ```sh
 hdiutil create -size 20m -fs APFS -volname TimetrackTest ~/TimetrackTest.dmg
 hdiutil attach ~/TimetrackTest.dmg
-cd ~/Library/Application\ Support
-cp -R Timetrack /Volumes/TimetrackTest/
-mv Timetrack Timetrack-real
-ln -s /Volumes/TimetrackTest/Timetrack Timetrack
+data="$HOME/Library/Containers/de.habbo656.timetrack/Data/Library/Application Support/Timetrack"
+cp -R "$data/" /Volumes/TimetrackTest/
+hdiutil detach /Volumes/TimetrackTest
+hdiutil attach -mountpoint "$data" ~/TimetrackTest.dmg
 ```
 
 "Fill" and "free" below are:
 
 ```sh
 # Fill ("No space left on device" is right)
-dd if=/dev/zero of=/Volumes/TimetrackTest/fill1 bs=64k; dd if=/dev/zero of=/Volumes/TimetrackTest/fill2 bs=512
+dd if=/dev/zero of="$data/fill1" bs=64k; dd if=/dev/zero of="$data/fill2" bs=512
 # Free
-rm /Volumes/TimetrackTest/fill1 /Volumes/TimetrackTest/fill2
+rm "$data/fill1" "$data/fill2"
 ```
 
 - [ ] **9.1** Open Timetrack and start `Before @Acme`. **Fill**, then start `After @Beta`.
@@ -209,12 +209,10 @@ rm /Volumes/TimetrackTest/fill1 /Volumes/TimetrackTest/fill2
   - Expected: "Timetrack cannot open its data." and it quits; or it opens with all data. It never opens empty.
 - [ ] **9.6** Quit Timetrack if it runs, **free** and open it.
   - Expected: all data is there.
-- [ ] **9.7** Quit Timetrack and put the real folder back. Open Timetrack.
+- [ ] **9.7** Quit Timetrack and eject the disk image, which uncovers the real folder. Open Timetrack.
 
   ```sh
-  cd ~/Library/Application\ Support
-  rm Timetrack && mv Timetrack-real Timetrack
-  hdiutil detach /Volumes/TimetrackTest && rm ~/TimetrackTest.dmg
+  hdiutil detach "$data" && rm ~/TimetrackTest.dmg
   ```
 
   - Expected: the data from before this part.
@@ -264,17 +262,17 @@ VoiceOver's own keys are ⌃⌥ plus another key, so ⌃⌥Space is also its "pr
 This part deletes the test data. "Remove everything" means the steps under *Uninstalling* in `README.md`.
 
 - [ ] **13.1** Uninstall as `README.md` describes, first turning off "Launch at login". Log out and in.
-  - Expected: all four locations in the table can be deleted, Timetrack does not start, and no login item stays behind.
+  - Expected: all locations in the table can be deleted, Timetrack does not start, and no login item stays behind.
 - [ ] **13.2** Install the **previous release** from its DMG. Create two Projects, Time Entries on two Days, a Project Summary edited by hand, a Day Off and other Target Hours. Change the rounding. Note the Week's totals and the Overtime Balance. Start tracking and quit.
   - Expected: it starts empty, with nothing from before.
 - [ ] **13.3** Install the **new version** over it, choosing *Replace*, and open it 3 minutes after quitting.
   - Expected: macOS blocks the new version until you allow it. Then the question about the Away Time since quitting appears; choose "Discard" and "Stop tracking". Everything from 13.2 is there, with the same totals. *Settings › General* shows the new version.
-- [ ] **13.4** Look into `~/Library/Application Support/Timetrack`.
+- [ ] **13.4** Look into `~/Library/Containers/de.habbo656.timetrack/Data/Library/Application Support/Timetrack`.
   - Expected: there is a folder `Backups/Before update …` if the data format changed since the previous release (`docs/adr/0011-versioned-store-schema.md`), otherwise none.
 - [ ] **13.5** Check the shortcut, the reminder, the widgets and the login item after the update.
   - Expected: all work; macOS may ask for a permission again. System Settings lists Timetrack once.
-- [ ] **13.6** For v1 only: remove everything, and repeat 13.2 to 13.4 with v0.2.0, as far as it has these features.
-  - Expected: the data is there, and there is a `Backups` folder.
+- [ ] **13.6** For the first version after v0.3.0 only, instead of 13.3 to 13.5: install it over v0.3.0 and open it. Then bring the old data over as `README.md` describes under *Updating*.
+  - Expected: it starts empty with the introduction, and `~/Library/Application Support/Timetrack` is unchanged (`docs/adr/0013-sandboxed-app-without-the-app-store.md`). After copying, everything from 13.2 is there.
 - [ ] **13.7** Quit Timetrack and move the data as `README.md` describes: on another Mac, or in the account "Timetrack Move" by way of `/Users/Shared`. Open Timetrack there.
   - Expected: Projects, times, Project Summaries, totals and settings are the same; shortcuts you changed are not. Changes can be saved and are there after quitting and opening again. The introduction does not open.
 - [ ] **13.8** In "Timetrack Test", with "Launch at login" on, quit Timetrack and move the app to the Trash **without** turning the setting off. Empty the Trash, log out and in.
@@ -285,7 +283,7 @@ This part deletes the test data. "Remove everything" means the steps under *Unin
 - [ ] **14.1** Every step is ticked, has an issue or says why it was skipped. Decide whether the open issues block the release.
 - [ ] **14.2** Publish as described in `docs/agents/release.md`.
 - [ ] **14.3** Stop the server from step 0.4 if it still runs. In your own account, download the DMG from the release page, install it and open it.
-  - Expected: macOS blocks it until you allow it. Your data is there, and *Settings › General* shows the released version and build number.
+  - Expected: macOS blocks it until you allow it. Your data is there (after v0.3.0 only once you copied it), and *Settings › General* shows the released version and build number.
 - [ ] **14.4** Turn "Launch at login" on again if you use it. Delete the test accounts, copies in `/Users/Shared` and the ZIP file from step 0.3. Keep the copy of your data for a while.
 - [ ] **14.5** If you do **not** release: delete `/Applications/Timetrack.app`, unpack the ZIP file from step 0.3 there, and turn "Launch at login" on again.
 

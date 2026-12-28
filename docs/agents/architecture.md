@@ -86,6 +86,7 @@ Never change a frozen version or a stored fixture.
 
 - `Widgets/` is the WidgetKit extension. Its views, content types and links (`WidgetLink`, the `timetrack://` URLs a click opens) live in `App/Widgets/`, compiled into the app too for the `widgets` snapshot.
 - The app writes their content into a file (`WidgetUpdater`, `docs/adr/0010-widgets-read-a-file-written-by-the-app.md`), not in isolated runs. The widgets compute from it what to show as time passes (`WidgetSnapshot.swift` in the core), so a change to how the Report counts today must be made there too.
+- The file's folder is the only one outside the containers that the app may write and the extension may read: its path is in `WidgetFile` and in both entitlements in `project.yml`.
 - The extension must stay sandboxed, or macOS does not load it.
 - A real widget is offered in the gallery (right-click the Desktop › Edit Widgets) once the app was started. Every build of the app on the Mac registers its own copy under the same bundle id, so delete extra builds, and a click may reach whichever instance is running.
 - Local builds all have the same version, so macOS keeps using the old widget process, and with it the old widget code, until it ends: `pkill -x TimetrackWidgets`.

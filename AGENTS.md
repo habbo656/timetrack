@@ -16,12 +16,12 @@ Mac app for logging working hours and assigning activities to projects. Core out
 
 Homebrew tools (`xcodegen`, `gh`) live in `/opt/homebrew/bin`; add it to `PATH` if the shell lacks it.
 
-- **Generate the Xcode project** (after cloning or editing `project.yml`; the `.xcodeproj`, both `Info.plist` files and the widgets' entitlements are generated and not committed): `xcodegen generate`
+- **Generate the Xcode project** (after cloning or editing `project.yml`; the `.xcodeproj`, the `Info.plist` and `.entitlements` files are generated and not committed): `xcodegen generate`
 - **Build the app:** `xcodebuild -project Timetrack.xcodeproj -scheme Timetrack -configuration Debug -derivedDataPath build build`
 - **Run the app:** `open build/Build/Products/Debug/Timetrack.app` (quit a running instance first: `pkill -x Timetrack; pkill -x TimetrackWidgets`; local builds all have the same version, so macOS keeps using the old widget process, and with it the old widget code, until it ends)
 - **Test the core:** `swift test` inside `TimetrackCore/`
 - **Test the app layer:** `xcodebuild -project Timetrack.xcodeproj -scheme Timetrack -configuration Debug -derivedDataPath build -destination 'platform=macOS,arch=arm64' test`
-- **See the UI:** `timeout 20 build/Build/Products/Debug/Timetrack.app/Contents/MacOS/Timetrack --now 2026-12-17T15:20:00 --snapshot report <png>` renders a window into a PNG on demo data and quits. A run without `--snapshot`, `--describe-menubar`, `--introduction` or `--now` reads and writes the user's real store.
+- **See the UI:** `timeout 20 build/Build/Products/Debug/Timetrack.app/Contents/MacOS/Timetrack --now 2026-12-17T15:20:00 --snapshot report - > <png>` renders a window into a PNG on demo data and quits. A run without `--snapshot`, `--describe-menubar`, `--introduction` or `--now` reads and writes the user's real store.
 
 After adding source files, re-run `xcodegen generate` or the build misses them.
 

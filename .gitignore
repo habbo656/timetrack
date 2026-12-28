@@ -25,6 +25,7 @@ Packages/
 *.xcodeproj/
 App/Info.plist
 Widgets/Info.plist
+App/*.entitlements
 Widgets/*.entitlements
 
 # Software factory: per-run context, tools and snapshots

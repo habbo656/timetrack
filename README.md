@@ -52,13 +52,15 @@ Timetrack does not look for new versions itself. To hear about them, open the [p
 
 To update, quit Timetrack from its menu, then install the new version over the old one. Your data stays.
 
+**From version 0.3.0 or earlier**, the new version starts without your projects and times, because it stores its data in another place. Keyboard shortcuts are kept. To keep your data, open the new version once and quit it. Then copy the content of `~/Library/Application Support/Timetrack` as described under **Restore** below.
+
 ### Backing up and moving to a new Mac
 
-Your data exists only on your Mac, in the folder `~/Library/Application Support/Timetrack`: projects, tracked time, summaries and settings. Time Machine includes it if you use it. To open the folder, choose **Go › Go to Folder…** in the Finder and paste the path.
+Your data exists only on your Mac, in the folder `~/Library/Containers/de.habbo656.timetrack/Data/Library/Application Support/Timetrack`: projects, tracked time, summaries and settings. Time Machine includes it if you use it. To open the folder, choose **Go › Go to Folder…** in the Finder and paste the path.
 
 - **Back up by hand:** quit Timetrack from its menu, then copy the whole `Timetrack` folder to another disk. Always copy the complete folder: the file `Timetrack.store` alone may lack most of your data.
 - **Restore:** quit Timetrack and move the present `Timetrack` folder, if there is one, somewhere else. Put a copy of your backup in its place and open Timetrack. Do not merge the two folders. Use the version of Timetrack that made the backup or a newer one; an older version may not be able to read it.
-- **Move to a new Mac:** back up on the old Mac, install Timetrack on the new one, and restore the folder there. From then on, track on one Mac only, since the two do not sync. Keyboard shortcuts you changed are not in the folder; set them again under *Settings › General*.
+- **Move to a new Mac:** back up on the old Mac, install Timetrack on the new one, open it once and quit it, so that macOS creates the folders, and restore the folder there. From then on, track on one Mac only, since the two do not sync. Keyboard shortcuts you changed are not in the folder; set them again under *Settings › General*.
 
 ### Uninstalling
 
@@ -68,10 +70,13 @@ Your data exists only on your Mac, in the folder `~/Library/Application Support/
 
 | Location | What it is |
 |---|---|
-| `~/Library/Application Support/Timetrack` | All your data and settings, and copies made before an update changed the data format (`Backups`) |
-| `~/Library/Preferences/de.habbo656.timetrack.plist` | Keyboard shortcuts you changed, and window positions |
+| `~/Library/Containers/de.habbo656.timetrack` | All your data and settings, copies made before an update changed the data format (`Backups`), keyboard shortcuts you changed, and window positions. The Finder may show the folder as "Timetrack" |
+| `~/Library/Application Scripts/de.habbo656.timetrack` | An empty folder made by macOS |
+| `~/Library/Application Support/Timetrack Widgets` | What the widgets show |
 | `~/Library/Containers/de.habbo656.timetrack.widgets` | Only if you used the widgets: their last content |
 | `~/Library/Application Scripts/de.habbo656.timetrack.widgets` | Only if you used the widgets: an empty folder made by macOS |
+
+Versions up to 0.3.0 stored their data in `~/Library/Application Support/Timetrack`. Newer versions do not touch that folder.
 
 macOS itself may also keep crash reports, temporary files and your notification setting for Timetrack.
 
@@ -85,6 +90,8 @@ Timetrack needs very little access. Both items are optional, and you can change 
 | **Login item** (on by default; macOS may tell you about it) | Starts Timetrack when you log in, so that it is ready and no working time is missed. Turn it off in Timetrack under *Settings › General*, or in *System Settings › General › Login Items*. | You start Timetrack yourself. |
 
 **What it does not ask for:** Accessibility, Input Monitoring, screen recording, calendar, contacts, camera, microphone or location. To notice that you are away, Timetrack only asks macOS *how long ago* the last keyboard or mouse input was, and whether the screen is locked or the Mac asleep. It does not see what you type or which apps you use.
+
+Timetrack also runs in the *App Sandbox* of macOS: it cannot open your documents or other apps' data, and it has no network access.
 
 ## Privacy
 
