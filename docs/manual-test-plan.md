@@ -226,8 +226,8 @@ VoiceOver's own keys are ⌃⌥ plus another key, so ⌃⌥Space is also its "pr
   - Expected: note whether VoiceOver presses the button, the Input Line opens, or both. If they get in each other's way, file it, and record another shortcut for this part.
 - [ ] **10.2** Input Line: open it, type two letters of an earlier Activity, press ↓ twice, then type `@` in a new text. Submit only `@Acme`.
   - Expected: you hear the prompt or the running Activity, each selected suggestion with its Project, the Projects, and why Return was refused.
-- [ ] **10.3** Away Time: lock for 4 minutes and unlock. Without the mouse, go through the choices with the arrow keys, press Tab to a text field or popup and on to "Afterwards", and apply with Return.
-  - Expected: you hear the dialog, and each choice with its name, e.g. "Last Activity: Desk work, Acme". Nothing needs the mouse.
+- [ ] **10.3** Away Time: lock for 4 minutes and unlock. Without the mouse, press Tab through all choices, choose "New Activity:" with Space, press Tab to its text field and type a text. Go on to "Existing Activity:" in the same way and pick from its popup. Change a choice under "Afterwards" with the arrow keys, and apply with Return.
+  - Expected: you hear the dialog, and each choice with its name, e.g. "Last Activity: Desk work, Acme", and whether it is chosen. Tab alone changes no choice. Nothing needs the mouse.
 - [ ] **10.4** Report, Week: go with VO-arrow keys through the toolbar, the Days, the blocks and the list. Press VO-Space on a block, and open its actions with VO-⌘-Space.
   - Expected: blocks are read Day by Day with Activity, times and Project. VO-Space opens the editor, and "Select" is among the actions. In the Month, a Day tells its date, time and Projects.
 - [ ] **10.5** Projects and Settings: go through all controls, also the colours and every tab of Settings.
