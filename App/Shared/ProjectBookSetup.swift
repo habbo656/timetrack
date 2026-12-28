@@ -62,7 +62,7 @@ extension ProjectBook {
         try? update(entry, start: start, end: nil, description: description, project: project)
     }
 
-    /// `~/Library/Application Support/Timetrack/Timetrack.store`, backed up by Time Machine.
+    /// `Library/Application Support/Timetrack/Timetrack.store` in the app's container (docs/adr/0013), backed up by Time Machine.
     private static func storeURL() throws -> URL {
         let directory = URL.applicationSupportDirectory.appending(path: "Timetrack", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)

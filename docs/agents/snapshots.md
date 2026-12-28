@@ -3,8 +3,10 @@
 The agent has no screen-recording permission; instead the app renders a window into a PNG from inside and quits:
 
 ```sh
-timeout 20 build/Build/Products/Debug/Timetrack.app/Contents/MacOS/Timetrack --now 2026-12-17T15:20:00 --snapshot report <png>
+timeout 20 build/Build/Products/Debug/Timetrack.app/Contents/MacOS/Timetrack --now 2026-12-17T15:20:00 --snapshot report - > <png>
 ```
+
+`-` writes the PNG to the standard output. The app is sandboxed (`docs/adr/0013-sandboxed-app-without-the-app-store.md`) and can create a file by itself only in its container, `~/Library/Containers/de.habbo656.timetrack/Data`; a path elsewhere fails with "no permission".
 
 The menu cannot be snapshotted. The only way to check it is `--describe-menubar`, which prints icon, title, tooltip and the menu as text and quits.
 
@@ -25,7 +27,7 @@ In Terminal, with `app=/Applications/Timetrack.app/Contents/MacOS/Timetrack` (or
 "$app" --now 2026-12-17T15:20:00 --summarize preparing
 
 # A picture of one window, in German
-"$app" --now 2026-12-17T15:20:00 --snapshot report ~/Desktop/report.png --report-period month -AppleLanguages "(de)" -AppleLocale de_DE
+"$app" --now 2026-12-17T15:20:00 --snapshot report - --report-period month -AppleLanguages "(de)" -AppleLocale de_DE > ~/Desktop/report.png
 
 # The menu bar as text, after starting an Activity
 "$app" --now 2026-12-17T15:20:00 --submit "Fix login @Acme" --describe-menubar
@@ -35,7 +37,7 @@ The clock stands still at `--now`: running times do not grow, and a Time Entry s
 
 ## Isolated runs
 
-Runs with `--snapshot`, `--describe-menubar`, `--introduction` or `--now` are isolated: they use an in-memory store with demo data. A plain run reads and writes the real store in Application Support (`docs/adr/0006-project-store-location-and-demo-seeding.md`). So does a run whose only option of these is incomplete or mistyped: `--snapshot` without a path, `--introduction` with an unknown step, `--now` without a value. A `--now` value the app cannot read still isolates and counts as the present time.
+Runs with `--snapshot`, `--describe-menubar`, `--introduction` or `--now` are isolated: they use an in-memory store with demo data. A plain run reads and writes the real store in the app's container (`docs/adr/0006-project-store-location-and-demo-seeding.md`). So does a run whose only option of these is incomplete or mistyped: `--snapshot` without a path, `--introduction` with an unknown step, `--now` without a value. A `--now` value the app cannot read still isolates and counts as the present time.
 
 Isolated runs also
 
@@ -53,7 +55,7 @@ Isolated runs also
 
 ## Snapshot targets
 
-`--snapshot <target> <png>` renders the target and quits; an existing file is replaced. An unknown target, or one with nothing to show (`away-time` with `--tracking off`), prints `snapshot: no view` and exits with code 1. The options in the last column apply to that target.
+`--snapshot <target> <png>` renders the target and quits; an existing file is replaced, and `-` as `<png>` is the standard output. An unknown target, or one with nothing to show (`away-time` with `--tracking off`), prints `snapshot: no view` and exits with code 1. The options in the last column apply to that target.
 
 | Target | Shows | Options |
 | --- | --- | --- |
@@ -128,7 +130,7 @@ Isolated runs also
 
 ## When something goes wrong
 
-- **The binary hangs without writing the PNG** when started directly (seen on the factory runner, whose user does not own the GUI session): launch it through LaunchServices, with an absolute path for the PNG:
-  `timeout 40 open -n -W build/Build/Products/Debug/Timetrack.app --args --now … --snapshot report <absolute png>`
+- **The binary hangs without writing the PNG** when started directly (seen on the factory runner, whose user does not own the GUI session): launch it through LaunchServices, with an absolute path to a PNG that does not exist yet:
+  `timeout 40 open -n -W --stdout <absolute png> build/Build/Products/Debug/Timetrack.app --args --now … --snapshot report -`
 - **Symbols in the Report's list by accident:** it shows them under the real mouse pointer, also in a snapshot. Render again.
 - **`--now` has no effect:** in zsh, pass the option and its value as two literal words. An unquoted `$VAR` holding both is not split, and the option is silently ignored: without another isolating option, the run is on the real store.

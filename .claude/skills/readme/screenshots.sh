@@ -15,7 +15,8 @@ xcodebuild -project Timetrack.xcodeproj -scheme Timetrack -configuration Debug -
   || { tail -30 "$log"; exit 1; }
 
 # A copy with an id of its own: windows open in their default size, not the size the user last gave them, and the user's
-# preferences stay as they are. Without the widgets, which macOS would register.
+# preferences stay as they are. Without the widgets, which macOS would register. Signing it again without entitlements takes
+# it out of the sandbox, so it can write the pictures itself.
 id=de.habbo656.timetrack.screenshots
 ditto build/Build/Products/Debug/Timetrack.app "$tmp/Timetrack.app"
 rm -rf "$tmp/Timetrack.app/Contents/PlugIns"

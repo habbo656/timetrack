@@ -4,7 +4,7 @@ import SwiftUI
 /// Renders a view into a PNG from inside the process (no screen-recording permission needed) and quits.
 /// Triggered by `--snapshot`, see `LaunchOptions`.
 enum DebugSnapshot {
-    /// For a window, pass its frame view (the content view's superview) so the window background is drawn too.
+    /// `path` is `-` for the standard output. For a window, pass its frame view (the content view's superview) so the window background is drawn too.
     @MainActor
     static func capture(_ view: NSView?, to path: String) {
         guard let view else {
@@ -14,7 +14,11 @@ enum DebugSnapshot {
         view.layoutSubtreeIfNeeded()
         guard let bitmap = bitmapWithLists(of: view), let png = bitmap.representation(using: .png, properties: [:]) else { exit(1) }
         do {
-            try png.write(to: URL(fileURLWithPath: path))
+            if path == "-" {
+                try FileHandle.standardOutput.write(contentsOf: png)
+            } else {
+                try png.write(to: URL(fileURLWithPath: path))
+            }
             exit(0)
         } catch {
             FileHandle.standardError.write(Data("snapshot: \(error)\n".utf8))

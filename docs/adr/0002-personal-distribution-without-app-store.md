@@ -13,3 +13,7 @@ GitHub releases carry a DMG that is signed ad hoc and not notarized. macOS block
 ## Offered to other users (2026-12-23)
 
 The app is now offered to others through the public repository, with a README for them. Releases stay ad-hoc signed for now, so the README explains why macOS blocks the app and how to allow it. "While the app has one user" no longer holds as the reason against the Developer Program; joining it stays open.
+
+## App Store considered again and rejected (2026-12-28)
+
+The App Store shows the legal name of an individual developer as the seller, and a Developer ID certificate contains it as well. The maintainer does not want to publish it, so the app stays an ad-hoc signed DMG (#138). It is sandboxed nevertheless (docs/adr/0013).

@@ -142,7 +142,8 @@ enum LaunchOptions {
         arguments.contains("--describe-menubar")
     }
 
-    /// `--snapshot <window> <png-path>`: render the named window into a PNG and quit.
+    /// `--snapshot <window> <png-path>`: render the named window into a PNG and quit. `-` writes it to the standard output,
+    /// since the sandboxed app can create files only in its container.
     static var snapshot: (window: String, path: String)? {
         guard let window = value(after: "--snapshot"), let path = value(after: "--snapshot", offset: 2) else { return nil }
         return (window, path)
