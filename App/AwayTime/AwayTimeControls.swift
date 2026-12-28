@@ -4,7 +4,8 @@ import SwiftUI
 // Native controls that the keyboard reaches also while "Keyboard navigation" is off in System Settings, since the
 // Away Time dialog cannot be closed without an answer.
 
-/// A radio button without a visible title. As in AppKit's groups, Tab goes to the chosen one and the arrow keys choose another.
+/// A radio button without a visible title. Tab goes to each one without choosing it, unlike in AppKit's groups, where it
+/// skips all but the chosen one; the Space bar chooses the one with the focus, the arrow keys its neighbour.
 struct RadioButton: NSViewRepresentable {
     /// What VoiceOver reads.
     let name: String
@@ -37,7 +38,7 @@ private final class GroupedRadioButton: NSButton {
     var focusesOnAppear = false
 
     override var acceptsFirstResponder: Bool { true }
-    override var canBecomeKeyView: Bool { state == .on && !isHiddenOrHasHiddenAncestor }
+    override var canBecomeKeyView: Bool { !isHiddenOrHasHiddenAncestor }
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()

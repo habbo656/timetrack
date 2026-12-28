@@ -11,7 +11,7 @@ Inside `#expect`, write predicates as closures (`contains { $0.isEdited }`), not
 The tests (`AppTests/`) run without the app: their target compiles the sources in `App/` itself, except `TimetrackApp.swift` and `AppDelegate.swift`, with the condition `APP_TESTS`, which makes every run an isolated one at a pinned time (`LaunchOptions.arguments`).
 
 - `TestApp` is the fixture: a `PrototypeStore` on an in-memory store with a small history. `whileSavingFails` simulates failed saves.
-- Test the models, not views or windows; CI checks windows by rendering them.
+- Test the models, not views or windows; CI checks windows by rendering them. Exception: `AwayTimeKeyboardTests` hosts the Away Time dialog to send it keys.
 - Texts are the English source, since the String Catalog is not part of the target; dates follow the Mac's locale and time zone.
 
 ## Windows and translations, as CI checks them
@@ -31,4 +31,6 @@ Check it by posting `NSEvent`s to the Report window from temporary code in `AppD
 
 ## Accessibility
 
-Check it without VoiceOver from temporary code in `AppDelegate.takeSnapshot`: `AXUIElementCreateApplication(getpid())` reads the app's own accessibility tree and performs its actions, without any permission (the in-process `NSAccessibility` children of SwiftUI views stay empty). "Keyboard navigation" from System Settings cannot be simulated.
+Check it without VoiceOver from temporary code in `AppDelegate.takeSnapshot`: `AXUIElementCreateApplication(getpid())` reads the app's own accessibility tree and performs its actions, without any permission (the in-process `NSAccessibility` children of SwiftUI views stay empty).
+
+The Tab key and the Space bar work only in the key window of the active app: call `NSApp.activate(ignoringOtherApps: true)` in the temporary code before posting key events. "Keyboard navigation" from System Settings cannot be set with a launch option. To simulate it for one process, insert a library (`DYLD_INSERT_LIBRARIES`) that interposes `CFPreferencesCopyValue` and returns 2 for `AppleKeyboardUIMode`; it works if `NSApp.isFullKeyboardAccessEnabled` is true.
