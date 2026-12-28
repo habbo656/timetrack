@@ -1,6 +1,6 @@
 # Releases
 
-The maintainer publishes a GitHub release; `.github/workflows/release.yml` tests the core, builds the app and attaches `Timetrack-X.Y.Z.dmg`. Reasons for signing it only ad hoc: `docs/adr/0002-personal-distribution-without-app-store.md`.
+The maintainer publishes a GitHub release; `.github/workflows/release.yml` tests the core, builds the app and attaches `Timetrack-X.Y.Z.dmg` and updates the Homebrew tap. Reasons for signing it only ad hoc: `docs/adr/0002-personal-distribution-without-app-store.md`.
 
 ## Publish
 
@@ -40,6 +40,23 @@ Pull requests from forks are not labelled, since GitHub gives their runs no writ
 ## Install
 
 The app needs Apple Silicon and macOS 27. It is not notarized, so macOS blocks each downloaded version at its first start: allow it under *System Settings › Privacy & Security › Open Anyway*.
+
+## Homebrew tap
+
+`brew install --cask habbo656/timetrack-tap/timetrack` installs from the public repository `habbo656/homebrew-timetrack-tap`. Homebrew's own casks must be notarized, which `docs/adr/0002-personal-distribution-without-app-store.md` rules out.
+
+- **The cask** is `.github/release/timetrack.rb`. Change it here, never in the tap: each release overwrites `Casks/timetrack.rb` there with it.
+- **At a release**, the job *Update Homebrew tap* runs `.github/release/update-tap.sh`, which fills in the version and the checksum of the DMG. It never replaces a newer version. Without the secret `TAP_TOKEN` it only warns.
+- **By hand**, e.g. after a failure: re-run the job, or `GH_REPO=habbo656/timetrack TAP_TOKEN=$(gh auth token) .github/release/update-tap.sh X.Y.Z`. `--print X.Y.Z` only shows the cask.
+- **Data locations** in `zap` must match the table under *Uninstalling* in `README.md`.
+- **Never remove the quarantine attribute** in the cask: that would bypass Gatekeeper without the user knowing.
+- **Check a change** in a local tap: `brew style` and `brew audit --cask` pass; `brew audit --online` also objects to a release marked as pre-release, and `--new` to the missing notarization. Do not try `--zap` with the real cask on a Mac with real data.
+
+Set up once (maintainer):
+
+1. `gh repo create habbo656/homebrew-timetrack-tap --public --add-readme`
+2. Create a [fine-grained token](https://github.com/settings/personal-access-tokens/new) for that repository only, with *Contents: Read and write*, and store it: `gh secret set TAP_TOKEN`. When it has expired, the job fails; the DMG is attached all the same.
+3. Fill the tap by hand (see above), unless a release follows anyway. v0.3.0 is not sandboxed yet.
 
 ## Try it without a release
 

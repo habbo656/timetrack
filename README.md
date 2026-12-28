@@ -35,6 +35,16 @@ The app is available in English and German.
 3. Open Timetrack from Applications. macOS blocks it the first time; allow it as described below.
 4. A short introduction opens and helps you create your first projects and start your first activity. You can skip it and show it again under *Settings › General*. After that, you find Timetrack in the menu bar at the top right; it has no Dock icon while its windows are closed.
 
+### Installing with Homebrew
+
+If you use [Homebrew](https://brew.sh), this replaces steps 1 and 2:
+
+```sh
+brew install --cask habbo656/timetrack-tap/timetrack
+```
+
+macOS blocks the app in the same way, after the installation and after every upgrade; allow it as described below. Homebrew does not do that for you, because it would bypass a protection of macOS.
+
 ### Allowing the app in macOS
 
 At the first start, macOS says that it cannot check Timetrack for malicious software. The reason: Timetrack is not *notarized*. Notarization is an automatic malware scan by Apple, and it requires a paid Apple developer membership, which this free project does not have. The message does not mean that something harmful was found, but it does mean that Apple has not checked the app. Only continue if you downloaded it from the Releases page above and trust this project; the source code is here for you to inspect.
@@ -51,6 +61,8 @@ macOS remembers this for the installed version. After an update, you have to all
 Timetrack does not look for new versions itself. To hear about them, open the [project page](https://github.com/habbo656/timetrack) while signed in to GitHub and choose **Watch › Custom › Releases**; GitHub then notifies you. Without an account, subscribe to the [release feed](https://github.com/habbo656/timetrack/releases.atom) in a feed reader. *Settings › General* shows the version you have.
 
 To update, quit Timetrack from its menu, then install the new version over the old one. Your data stays.
+
+With Homebrew, run `brew update` and `brew upgrade --cask timetrack` instead. It quits Timetrack and tries to open the new version, which macOS blocks until you allow it. If you are asked whether to save changes in Timetrack, answer that first; the terminal may also ask for permission to control Timetrack, so that it can quit it.
 
 **From version 0.3.0 or earlier**, the new version starts without your projects and times, because it stores its data in another place. Keyboard shortcuts are kept. To keep your data, open the new version once and quit it. Then copy the content of `~/Library/Application Support/Timetrack` as described under **Restore** below.
 
@@ -75,6 +87,8 @@ Your data exists only on your Mac, in the folder `~/Library/Containers/de.habbo6
 | `~/Library/Application Support/Timetrack Widgets` | What the widgets show |
 | `~/Library/Containers/de.habbo656.timetrack.widgets` | Only if you used the widgets: their last content |
 | `~/Library/Application Scripts/de.habbo656.timetrack.widgets` | Only if you used the widgets: an empty folder made by macOS |
+
+With Homebrew, `brew uninstall --cask timetrack` replaces step 2. With `--zap`, it also moves all these locations, including your tracked time, to the Trash. If it says that a folder in `Containers` could not be trashed, macOS protected it: your data in it is gone, and you can delete the empty rest in the Finder.
 
 Versions up to 0.3.0 stored their data in `~/Library/Application Support/Timetrack`. Newer versions do not touch that folder.
 
