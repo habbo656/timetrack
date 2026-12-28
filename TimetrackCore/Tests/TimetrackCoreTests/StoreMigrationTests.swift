@@ -59,6 +59,21 @@ struct StoreMigrationTests {
         #expect(book.pendingAwayTime?.start == at(15, 9, 30))
     }
 
+    /// Earlier versions launched at login without asking and stored nothing about it (#143).
+    @Test(arguments: ["v0.2.0", "v0.3.0"]) func launchAtLoginStaysOnForAnEarlierVersionsUser(version: String) throws {
+        defer { removeFolder() }
+        let book = try open(version)
+        #expect(book.storedSettings?.launchesAtLogin == nil)
+        #expect(book.launchesAtLogin)
+    }
+
+    @Test func launchAtLoginStaysOnForAnEarlierVersionsUserWhoOnlySawTheIntroduction() throws {
+        let book = try ProjectBook(inMemory: true)
+        book.settingsForChange.wasIntroductionShown = true
+        try book.save()
+        #expect(book.launchesAtLogin)
+    }
+
     @Test func theStoreOfV020IsMigrated() throws {
         defer { removeFolder() }
         let book = try open("v0.2.0"), calendar = Self.calendar

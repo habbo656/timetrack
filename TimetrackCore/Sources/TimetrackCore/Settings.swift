@@ -10,6 +10,7 @@ final class StoredSettings {
     /// `nil`: the default (AwayTime.swift), as for all settings here.
     var inactivityMinutes: Int?
     var shortAwayMinutes: Int?
+    /// `nil`: not decided. Only versions that turned it on without asking left it like that for a user they had started for.
     var launchesAtLogin: Bool?
     /// The no-timer reminder (Reminder.swift).
     var isReminderOn: Bool?
@@ -51,9 +52,10 @@ extension ProjectBook {
         try save()
     }
 
-    /// Whether the app starts at login (default on); the app applies it to the system's login items.
+    /// Whether the app starts at login; the app applies it to the system's login items. Off for a new user until they agree
+    /// (#143). Earlier versions had it on by default, so it stays on for their users who never touched it.
     public var launchesAtLogin: Bool {
-        storedSettings?.launchesAtLogin ?? true
+        storedSettings?.launchesAtLogin ?? !isIntroductionDue
     }
 
     public func setLaunchesAtLogin(_ launches: Bool) throws {
@@ -66,9 +68,13 @@ extension ProjectBook {
         storedSettings?.wasIntroductionShown != true && projects.isEmpty && firstTimeEntry == nil
     }
 
-    /// The introduction opened; it does not open by itself again, even if the user skips it.
+    /// The introduction opened; it does not open by itself again, even if the user skips it. Skipping its question about
+    /// launching at login means no, so that is stored until the user agrees.
     public func introductionShown() throws {
-        settingsForChange.wasIntroductionShown = true
+        let launches = launchesAtLogin
+        let settings = settingsForChange
+        settings.launchesAtLogin = launches
+        settings.wasIntroductionShown = true
         try save()
     }
 

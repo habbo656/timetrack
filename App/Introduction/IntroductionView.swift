@@ -25,7 +25,7 @@ struct IntroductionView: View {
             Divider()
             footer
         }
-        .frame(width: 640, height: 500)
+        .frame(width: 640, height: 530)
         .onChange(of: model.step) { projectName = "" }
     }
 
@@ -303,7 +303,7 @@ private struct TipsStep: View {
                     SummaryPicture()
                 }
             }
-            notifications
+            questions
         }
     }
 
@@ -321,27 +321,48 @@ private struct TipsStep: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private var notifications: some View {
+    private var questions: some View {
+        VStack(spacing: 10) {
+            question("bell.badge", "Forgot to start?", model.notifications == .denied
+                ? "Notifications are off. You can allow them in System Settings under Notifications."
+                : "Timetrack can remind you when you work and nothing is tracked. It sends no other notifications.") {
+                switch model.notifications {
+                case .notAsked: Button("Allow Notifications") { model.askForNotifications() }
+                case .allowed: Label("Allowed", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                case .denied: EmptyView()
+                }
+            }
+            Divider()
+            question("power", "Launch at login?", needsApproval
+                ? "Allow Timetrack under Login Items in System Settings to launch it at login."
+                : "Timetrack is then always ready, and no working time is missed. You can change this in Settings.") {
+                Toggle("Launch at login", isOn: Bindable(model.store).settings.launchesAtLogin)
+                    .toggleStyle(.switch)
+                    .labelsHidden()
+            }
+        }
+        .padding(12)
+        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.separator))
+    }
+
+    private var needsApproval: Bool {
+        model.store.settings.launchesAtLogin && !LaunchOptions.usesIsolatedStore && LoginItem.needsApproval
+    }
+
+    private func question(_ symbol: String, _ title: LocalizedStringKey, _ text: LocalizedStringKey,
+                          @ViewBuilder answer: () -> some View) -> some View {
         HStack(spacing: 12) {
-            Image(systemName: "bell.badge").font(.system(size: 20)).foregroundStyle(.tint)
+            Image(systemName: symbol).font(.system(size: 20)).foregroundStyle(.tint).frame(width: 24).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text("Forgot to start?").fontWeight(.semibold)
-                Text(model.notifications == .denied
-                    ? "Notifications are off. You can allow them in System Settings under Notifications."
-                    : "Timetrack can remind you when you work and nothing is tracked. It sends no other notifications.")
+                Text(title).fontWeight(.semibold)
+                Text(text)
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 12)
-            switch model.notifications {
-            case .notAsked: Button("Allow Notifications") { model.askForNotifications() }
-            case .allowed: Label("Allowed", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
-            case .denied: EmptyView()
-            }
+            answer()
         }
-        .padding(12)
-        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.separator))
     }
 }
 
