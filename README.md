@@ -40,7 +40,7 @@ The app is available in English and German.
 If you use [Homebrew](https://brew.sh), this replaces steps 1 and 2:
 
 ```sh
-brew install --cask habbo656/timetrack-tap/timetrack
+brew install --cask habbo656/tap/timetrack
 ```
 
 macOS blocks the app in the same way, after the installation and after every upgrade; allow it as described below. Homebrew does not do that for you, because it would bypass a protection of macOS.

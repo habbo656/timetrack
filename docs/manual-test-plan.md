@@ -284,7 +284,7 @@ This part deletes the test data. "Remove everything" means the steps under *Unin
 - [ ] **14.2** Publish as described in `docs/agents/release.md`.
 - [ ] **14.3** Stop the server from step 0.4 if it still runs. In your own account, download the DMG from the release page, install it and open it.
   - Expected: macOS blocks it until you allow it. Your data is there (after v0.3.0 only once you copied it), and *Settings › General* shows the released version and build number.
-- [ ] **14.4** In a test account with Homebrew, once the job *Update Homebrew tap* is done: `brew install --cask habbo656/timetrack-tap/timetrack` (from the second release in the tap on, `brew upgrade` over the previous one while Timetrack runs), open Timetrack, then `brew uninstall --cask --zap timetrack`.
+- [ ] **14.4** In a test account with Homebrew, once the job *Update Homebrew tap* is done: `brew install --cask habbo656/tap/timetrack` (from the second release in the tap on, `brew upgrade` over the previous one while Timetrack runs), open Timetrack, then `brew uninstall --cask --zap timetrack`.
   - Expected: macOS blocks the app after the installation and after the upgrade until you allow it; the upgrade quits the running app. Afterwards, the locations in `README.md` are gone, except perhaps empty folders in `Containers`.
 - [ ] **14.5** Turn "Launch at login" on again if you use it. Delete the test accounts, copies in `/Users/Shared` and the ZIP file from step 0.3. Keep the copy of your data for a while.
 - [ ] **14.6** If you do **not** release: delete `/Applications/Timetrack.app`, unpack the ZIP file from step 0.3 there, and turn "Launch at login" on again.

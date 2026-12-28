@@ -20,4 +20,4 @@ The App Store shows the legal name of an individual developer as the seller, and
 
 ## Also through a Homebrew tap of our own (2026-12-28)
 
-Homebrew's official casks have to be notarized, so the app is offered through the tap `habbo656/homebrew-timetrack-tap` (#149). The cask leaves the quarantine attribute alone, although macOS then blocks the app after every upgrade: removing it would bypass Gatekeeper without the user knowing.
+Homebrew's official casks have to be notarized, so the app is offered through the tap `habbo656/homebrew-tap` (#149). The cask leaves the quarantine attribute alone, although macOS then blocks the app after every upgrade: removing it would bypass Gatekeeper without the user knowing.

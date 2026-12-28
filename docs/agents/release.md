@@ -43,7 +43,7 @@ The app needs Apple Silicon and macOS 27. It is not notarized, so macOS blocks e
 
 ## Homebrew tap
 
-`brew install --cask habbo656/timetrack-tap/timetrack` installs from the public repository `habbo656/homebrew-timetrack-tap`. Homebrew's own casks must be notarized, which `docs/adr/0002-personal-distribution-without-app-store.md` rules out.
+`brew install --cask habbo656/tap/timetrack` installs from the public repository `habbo656/homebrew-tap`. Homebrew's own casks must be notarized, which `docs/adr/0002-personal-distribution-without-app-store.md` rules out.
 
 - **The cask** is `.github/release/timetrack.rb`. Change it here, never in the tap: each release overwrites `Casks/timetrack.rb` there with it.
 - **At a release**, the job *Update Homebrew tap* runs `.github/release/update-tap.sh`, which fills in the version and the checksum of the DMG. It never replaces a newer version. Without the secret `TAP_TOKEN` it only warns.
@@ -54,7 +54,7 @@ The app needs Apple Silicon and macOS 27. It is not notarized, so macOS blocks e
 
 Set up once (maintainer):
 
-1. `gh repo create habbo656/homebrew-timetrack-tap --public --add-readme`
+1. `gh repo create habbo656/homebrew-tap --public --add-readme`
 2. Create a [fine-grained token](https://github.com/settings/personal-access-tokens/new) for that repository only, with *Contents: Read and write*, and store it: `gh secret set TAP_TOKEN`. When it has expired, the job fails; the DMG is attached all the same.
 3. Fill the tap by hand (see above), unless a release follows anyway. v0.3.0 is not sandboxed yet.
 

@@ -11,7 +11,7 @@ if [ "${1:-}" = --print ]; then
   shift
 fi
 version=${1:?usage: update-tap.sh [--print] <X.Y.Z>}
-tap=${TAP_REPO:-habbo656/homebrew-timetrack-tap}
+tap=${TAP_REPO:-habbo656/homebrew-tap}
 file=Casks/timetrack.rb
 
 digest=$(gh api "repos/${GH_REPO:?}/releases/tags/v$version" --jq ".assets[] | select(.name == \"Timetrack-$version.dmg\") | .digest")
