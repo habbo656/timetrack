@@ -94,8 +94,8 @@ enum LaunchOptions {
 
     /// `--report-editor edit|running|create|split|activity|overlap|fill-gaps|day-off|days-off` opens that editor in the Report
     /// (`overlap`: an edit refused for overlapping; `fill-gaps`: the preview of filling gaps; `day-off`: a new Day Off on the
-    /// Report's Day; `days-off`: the latest period), for the `report-editor` snapshot.
-    static var reportEditor: String? { value(after: "--report-editor") }
+    /// Report's Day; `days-off`: the latest period), for the `report-editor` snapshot. Only in isolated runs: `overlap` applies its edit.
+    static var reportEditor: String? { usesIsolatedStore ? value(after: "--report-editor") : nil }
 
     /// `--summarize model|available|preparing|off|ineligible|failing` presses "Summarize" when the Report opens, with
     /// the real language model (`model`) or a simulated one in that state. Only in isolated runs: its texts must not reach the user's store.
@@ -128,8 +128,8 @@ enum LaunchOptions {
     static var typeText: String? { value(after: "--type-text") }
 
     /// `--submit "Fix login @Acme"` submits that text to the Input Line at launch, as if typed and
-    /// confirmed with Enter (e.g. `--submit stop`); before a snapshot or `--describe-menubar`.
-    static var submit: String? { value(after: "--submit") }
+    /// confirmed with Enter (e.g. `--submit stop`); before a snapshot or `--describe-menubar`. Only in isolated runs.
+    static var submit: String? { usesIsolatedStore ? value(after: "--submit") : nil }
 
     /// Snapshot, `--describe-menubar`, `--introduction` and `--now` runs use an in-memory store seeded with the demo
     /// Projects: reproducible, and the user's store is never read or written (docs/adr/0006).
