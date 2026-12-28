@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-import TimetrackMockData
+import TimetrackDemoData
 
 @MainActor
 struct FormatTests {
@@ -30,8 +30,8 @@ struct FormatTests {
     }
 
     @Test func projectNames() {
-        #expect(Format.projectName(MockData.demoProjects[0]) == "Acme · Acme Portal")
-        #expect(Format.projectName(MockData.demoProjects[1]) == "Internal")
+        #expect(Format.projectName(DemoData.demoProjects[0]) == "Acme · Acme Portal")
+        #expect(Format.projectName(DemoData.demoProjects[1]) == "Internal")
         #expect(Format.projectName(nil) == "No Project")
     }
 }

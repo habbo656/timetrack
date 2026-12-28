@@ -31,7 +31,7 @@ targets:
       - package: TimetrackCore
         product: TimetrackCore
       - package: TimetrackCore
-        product: TimetrackMockData
+        product: TimetrackDemoData
       - package: KeyboardShortcuts
       - target: TimetrackWidgets
     info:
@@ -72,7 +72,7 @@ targets:
       - package: TimetrackCore
         product: TimetrackCore
       - package: TimetrackCore
-        product: TimetrackMockData
+        product: TimetrackDemoData
       - sdk: WidgetKit.framework
       - sdk: SwiftUI.framework
     info:
@@ -117,7 +117,7 @@ targets:
       - package: TimetrackCore
         product: TimetrackCore
       - package: TimetrackCore
-        product: TimetrackMockData
+        product: TimetrackDemoData
       - package: KeyboardShortcuts
     settings:
       base:

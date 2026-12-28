@@ -5,7 +5,7 @@ import TimetrackCore
 /// What a submitted Input Line asks for.
 enum InputLineCommand: Equatable {
     /// Start tracking the Activity with this description and Project (`nil`: No Project).
-    case start(description: String, projectID: MockProject.ID?)
+    case start(description: String, projectID: ProjectValue.ID?)
     case stop
 }
 
@@ -17,7 +17,7 @@ enum InputLineCommand: Equatable {
 final class InputLineModel {
     enum Row: Identifiable {
         case activity(Suggestion)
-        case project(MockProject)
+        case project(ProjectValue)
 
         var id: UUID {
             switch self {
@@ -39,17 +39,17 @@ final class InputLineModel {
     struct Suggestion: Identifiable {
         let id: UUID
         let description: String
-        let project: MockProject?
+        let project: ProjectValue?
     }
 
     /// The running Activity, shown as the placeholder.
     struct Running {
         let activity: String
-        let project: MockProject?
+        let project: ProjectValue?
     }
 
     /// The data as it was when the input line opened.
-    let data: MockDataSet
+    let data: ProjectDirectory
     /// The running Activity as it was when the input line opened; `nil` while idle.
     let running: Running?
     private let parse: (String) -> Result<InputLineCommand, InputLineRejection>
@@ -72,7 +72,7 @@ final class InputLineModel {
     /// Set when Enter was refused; cleared on the next edit.
     private var submitError: InputLineRejection?
 
-    init(data: MockDataSet, running: Running?, text: String = "", parse: @escaping (String) -> Result<InputLineCommand, InputLineRejection>,
+    init(data: ProjectDirectory, running: Running?, text: String = "", parse: @escaping (String) -> Result<InputLineCommand, InputLineRejection>,
          suggest: @escaping (String) -> [Suggestion], submit: @escaping (InputLineCommand) -> Void, close: @escaping () -> Void) {
         self.data = data
         self.running = running

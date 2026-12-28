@@ -1,20 +1,20 @@
 import Foundation
 import TimetrackCore
-import TimetrackMockData
+import TimetrackDemoData
 
-extension MockProject {
+extension ProjectValue {
     /// The widget's Project in the UI's terms.
     init(_ project: WidgetSnapshot.Project) {
         self.init(id: project.id, name: project.name, description: nil, colorHex: project.colorHex, isArchived: false)
     }
 }
 
-/// Mock content for the widget gallery and the `widgets` snapshot.
+/// Demo content for the widget gallery and the `widgets` snapshot.
 extension WidgetState {
     /// Nothing known: the app has not run yet.
     static let empty = WidgetState(running: nil, projects: [], targetMinutes: 0, isDayOff: false)
 
-    private static let projects = MockData.demoProjects.map { WidgetSnapshot.Project(id: $0.id, name: $0.name, colorHex: $0.colorHex) }
+    private static let projects = DemoData.demoProjects.map { WidgetSnapshot.Project(id: $0.id, name: $0.name, colorHex: $0.colorHex) }
 
     private static func sample(_ minutes: [Int], running: WidgetSnapshot.Running? = nil, target: Int = 480, isDayOff: Bool = false) -> WidgetState {
         WidgetState(running: running,

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Render the main windows in English and German into PNGs and fail if one is missing or blank. Build the app first.
-# Mock data only: --snapshot uses an isolated store, never the user's.
+# Demo data only: --snapshot uses an isolated store, never the user's.
 # Usage: render-windows.sh [<output folder>, default: build/windows]
 set -euo pipefail
 cd "$(dirname "$0")/../.."

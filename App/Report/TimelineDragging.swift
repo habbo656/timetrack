@@ -104,7 +104,7 @@ final class TimelineDragging {
     @ObservationIgnored private var drop: ((DateInterval) -> Void)?
     @ObservationIgnored private var escapeMonitor: Any?
 
-    func drag(from start: CGPoint, to point: CGPoint, grid: TimelineGrid, model: ReportPrototypeModel, editing: ReportEditing) {
+    func drag(from start: CGPoint, to point: CGPoint, grid: TimelineGrid, model: ReportModel, editing: ReportEditing) {
         if !isPointerDown {
             isPointerDown = true
             begin(at: start, grid: grid, model: model, editing: editing)
@@ -142,7 +142,7 @@ final class TimelineDragging {
 
     private static let escapeKeyCode: UInt16 = 53
 
-    private func begin(at point: CGPoint, grid: TimelineGrid, model: ReportPrototypeModel, editing: ReportEditing) {
+    private func begin(at point: CGPoint, grid: TimelineGrid, model: ReportModel, editing: ReportEditing) {
         guard let day = grid.day(at: point) else { return }
         if let (grabbed, frame) = grid.block(at: point, of: model.segments(on: day), on: day) {
             if let edge = grabbed.edge(at: point.y - frame.minY, height: frame.height) {
@@ -167,7 +167,7 @@ final class TimelineDragging {
     }
 
     private func beginResizing(_ segment: EntrySegment, _ edge: TimeEntryEdge, at point: CGPoint, grid: TimelineGrid,
-                               model: ReportPrototypeModel, editing: ReportEditing) {
+                               model: ReportModel, editing: ReportEditing) {
         let id = segment.entry.id, book = model.book
         let edgeTime = edge == .start ? segment.start : segment.end
         let edgeOffset = grid.offset(of: edgeTime, on: segment.day)
@@ -187,7 +187,7 @@ final class TimelineDragging {
         }
     }
 
-    private func beginMoving(_ segment: EntrySegment, grabbedAt y: CGFloat, grid: TimelineGrid, model: ReportPrototypeModel,
+    private func beginMoving(_ segment: EntrySegment, grabbedAt y: CGFloat, grid: TimelineGrid, model: ReportModel,
                              editing: ReportEditing) {
         let id = segment.entry.id, book = model.book
         var last = DateInterval(start: segment.start, end: segment.end)
@@ -203,7 +203,7 @@ final class TimelineDragging {
         }
     }
 
-    private func beginCreating(at point: CGPoint, on day: Date, grid: TimelineGrid, model: ReportPrototypeModel, editing: ReportEditing) {
+    private func beginCreating(at point: CGPoint, on day: Date, grid: TimelineGrid, model: ReportModel, editing: ReportEditing) {
         let book = model.book
         guard let anchor = grid.moments(at: point.y, on: day).first(where: {
             book.newInterval(from: $0, to: $0, calendar: grid.calendar) != nil

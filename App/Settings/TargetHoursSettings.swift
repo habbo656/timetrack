@@ -3,7 +3,7 @@ import TimetrackCore
 
 /// The current Target Hours, read-only, and the planned change below them.
 struct TargetHoursSection: View {
-    let store: PrototypeStore
+    let store: AppStore
     @State private var edit: TargetHoursEdit?
     /// Read by `body`, so that a planned change becomes the current one at midnight while Settings is open.
     @State private var dayChanges = 0
@@ -77,7 +77,7 @@ struct TargetHoursEdit: Identifiable {
 /// The dialog for new Target Hours or the planned change. Nothing is stored before "Save".
 private struct TargetHoursEditorView: View {
     let edit: TargetHoursEdit
-    let store: PrototypeStore
+    let store: AppStore
     @Environment(\.dismiss) private var dismiss
     @State private var hours: String
     @State private var workingDays: Set<Weekday>
@@ -85,7 +85,7 @@ private struct TargetHoursEditorView: View {
     /// Read by `body`: at midnight a chosen "today" becomes a past Day, which `consequences` must say.
     @State private var dayChanges = 0
 
-    init(edit: TargetHoursEdit, store: PrototypeStore) {
+    init(edit: TargetHoursEdit, store: AppStore) {
         self.edit = edit
         self.store = store
         _hours = State(initialValue: Format.duration(minutes: edit.weekMinutes))

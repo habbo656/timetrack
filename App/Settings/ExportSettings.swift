@@ -3,7 +3,7 @@ import TimetrackCore
 
 /// The Export Template with its error, if it has one, and the help on its variables.
 struct ExportSettings: View {
-    @Bindable var store: PrototypeStore
+    @Bindable var store: AppStore
 
     var body: some View {
         Form {

@@ -6,7 +6,7 @@ import TimetrackCore
 @MainActor
 @Observable
 final class ReportEditing {
-    let store: PrototypeStore
+    let store: AppStore
     /// The editor shown as a sheet.
     var sheet: ReportEditorModel?
     /// The create popup, shown at its place in the Timeline.
@@ -33,7 +33,7 @@ final class ReportEditing {
         case days(ClosedRange<Date>)
         case daysOff(DaysOffPeriod.ID)
         /// A Time Entry's part on one Day, by the Day's start.
-        case timeEntry(MockTimeEntry.ID, day: Date)
+        case timeEntry(TimeEntryValue.ID, day: Date)
     }
 
     struct Reveal: Equatable {
@@ -49,10 +49,10 @@ final class ReportEditing {
     struct SummaryPlace {
         let day: Date
         /// `nil`: No Project.
-        let project: MockProject?
+        let project: ProjectValue?
     }
 
-    init(store: PrototypeStore) { self.store = store }
+    init(store: AppStore) { self.store = store }
 
     func open(_ kind: ReportEditorModel.Kind) {
         guard store.requestEdit() else { return }
@@ -71,7 +71,7 @@ final class ReportEditing {
     }
 
     /// Stores the times a drag in the Timeline ended with. The running Time Entry gets only a new start.
-    func changeTimes(of entry: MockTimeEntry, to interval: DateInterval) {
+    func changeTimes(of entry: TimeEntryValue, to interval: DateInterval) {
         guard interval.start != entry.start || (!entry.isRunning && interval.end != entry.end) else { return }
         let calendar = store.data.calendar
         edit(entry.id, undoName: String(localized: "Edit Time Entry")) { book, stored in
@@ -79,7 +79,7 @@ final class ReportEditing {
         }
     }
 
-    func merge(_ entry: MockTimeEntry, with neighbourID: MockTimeEntry.ID) {
+    func merge(_ entry: TimeEntryValue, with neighbourID: TimeEntryValue.ID) {
         edit(entry.id, undoName: String(localized: "Merge Time Entries", comment: "Undo menu item's action")) { book, entry in
             guard let neighbour = book.timeEntry(neighbourID) else { return }
             try book.merge(entry, with: neighbour)
@@ -87,7 +87,7 @@ final class ReportEditing {
     }
 
     /// Deletes the Time Entry's part on this Day. Without confirmation: ⌘Z takes it back.
-    func delete(_ id: MockTimeEntry.ID, on day: Date) {
+    func delete(_ id: TimeEntryValue.ID, on day: Date) {
         let calendar = store.data.calendar
         edit(id, undoName: String(localized: "Delete Time Entry", comment: "Undo menu item's action")) { book, entry in
             try book.delete(entry, on: day, calendar: calendar)
@@ -95,7 +95,7 @@ final class ReportEditing {
     }
 
     /// Deletes the Activity's Time Entries on this Day, without confirmation as well.
-    func delete(_ activity: MockActivity, on day: Date) {
+    func delete(_ activity: ActivityValue, on day: Date) {
         guard store.requestEdit(), let stored = store.projectBook.activity(activity.id) else { return }
         let calendar = store.data.calendar
         applyEdit(undoName: String(localized: "Delete Time Entries", comment: "Undo menu item's action")) { book in
@@ -156,7 +156,7 @@ final class ReportEditing {
         switch selection {
         case let .days(days): newDayOff(on: days.lowerBound)
         case let .timeEntry(id, _):
-            guard let entry = store.projectBook.timeEntry(id).flatMap(MockTimeEntry.init) else { return false }
+            guard let entry = store.projectBook.timeEntry(id).flatMap(TimeEntryValue.init) else { return false }
             open(.edit(entry))
         case let .daysOff(id):
             guard let period = store.projectBook.daysOff(calendar: store.data.calendar).first(where: { $0.id == id }) else { return false }
@@ -223,7 +223,7 @@ final class ReportEditing {
 
     /// The menu and drag & drop offer only edits the core accepts, so a failure means that saving failed or that tracking
     /// changed during a drag.
-    private func edit(_ id: MockTimeEntry.ID, undoName: String, _ change: (ProjectBook, TimeEntry) throws -> Void) {
+    private func edit(_ id: TimeEntryValue.ID, undoName: String, _ change: (ProjectBook, TimeEntry) throws -> Void) {
         guard store.requestEdit(), let stored = store.projectBook.timeEntry(id) else { return }
         applyEdit(undoName: undoName) { book in try change(book, stored) }
     }
@@ -255,18 +255,18 @@ final class ReportEditing {
 @Observable
 final class ReportEditorModel: Identifiable {
     enum Kind {
-        case edit(MockTimeEntry)
+        case edit(TimeEntryValue)
         case create(DateInterval)
-        case split(MockTimeEntry)
+        case split(TimeEntryValue)
         /// Changes the Activity for all its Time Entries.
-        case changeActivity(MockActivity)
+        case changeActivity(ActivityValue)
     }
 
     let kind: Kind
-    private let store: PrototypeStore
+    private let store: AppStore
     let close: () -> Void
     /// The Project the Activity already has: stays valid as `@Name` when archived.
-    private let currentProjectID: MockProject.ID?
+    private let currentProjectID: ProjectValue.ID?
 
     /// Input line syntax: description with optional `@Name`.
     var text = "" {
@@ -282,7 +282,7 @@ final class ReportEditorModel: Identifiable {
     /// Set while the user is asked whether to merge with an existing Activity.
     var collision: ActivityCollision?
 
-    init(kind: Kind, store: PrototypeStore, close: @escaping () -> Void) {
+    init(kind: Kind, store: AppStore, close: @escaping () -> Void) {
         self.kind = kind
         self.store = store
         self.close = close
@@ -310,7 +310,7 @@ final class ReportEditorModel: Identifiable {
     }
 
     /// The Projects to complete; read live, like everything about the history.
-    var data: MockDataSet { store.data }
+    var data: ProjectDirectory { store.data }
 
     var isRunning: Bool {
         if case let .edit(entry) = kind { entry.isRunning } else { false }
@@ -356,7 +356,7 @@ final class ReportEditorModel: Identifiable {
     }
 
     /// Those of the Time Entry as stored or offered, not of the times typed here.
-    private var neighbours: (previous: MockTimeEntry?, next: MockTimeEntry?) {
+    private var neighbours: (previous: TimeEntryValue?, next: TimeEntryValue?) {
         switch kind {
         case let .edit(entry): store.nearestTimeEntries(to: entry.id)
         case let .create(interval): store.nearestTimeEntries(to: interval)

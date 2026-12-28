@@ -19,7 +19,7 @@ extension Color {
     }
 
     /// A Project's colour; gray for Activities without a Project.
-    static func project(_ project: MockProject?) -> Color {
+    static func project(_ project: ProjectValue?) -> Color {
         project.map { Color(hex: $0.colorHex) } ?? .gray
     }
 }
@@ -43,7 +43,7 @@ enum Format {
     }
 
     /// "Acme · Acme Portal" (name plus description, when it has one), or "No Project" for Activities without one.
-    static func projectName(_ project: MockProject?) -> String {
+    static func projectName(_ project: ProjectValue?) -> String {
         guard let project else { return String(localized: "No Project", comment: "Group of Activities without a Project") }
         return [project.name, project.description].compactMap { $0 }.joined(separator: " · ")
     }

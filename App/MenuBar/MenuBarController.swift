@@ -9,7 +9,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     /// The actions, provided by the app delegate.
     struct Actions {
         var status: () -> MenuBarStatus
-        var display: () -> MockSettings.MenuBarDisplay
+        var display: () -> AppSettings.MenuBarDisplay
         var stopTracking: () -> Void
         var openInputLine: () -> Void
         var openReport: () -> Void

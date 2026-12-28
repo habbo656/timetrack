@@ -1,6 +1,6 @@
 import AppKit
 import TimetrackCore
-import TimetrackMockData
+import TimetrackDemoData
 
 extension ProjectBook {
     /// The Project store the app runs on (docs/adr/0006): the persistent one in Application Support,
@@ -22,9 +22,9 @@ extension ProjectBook {
         return book
     }
 
-    /// Tracks the mock history's Time Entries as if at their times and adds its Days Off and Project Summaries, for the
+    /// Tracks the demo history's Time Entries as if at their times and adds its Days Off and Project Summaries, for the
     /// isolated store of snapshot runs, so the Input Line suggests its Activities and the menu bar shows its running Time Entry.
-    func seedHistory(_ history: MockHistory) {
+    func seedHistory(_ history: DemoHistory) {
         let clock = self.clock
         defer { self.clock = clock }
         for period in history.daysOff {
@@ -42,7 +42,7 @@ extension ProjectBook {
         for summary in history.projectSummaries { seedSummary(summary, calendar: history.calendar) }
     }
 
-    private func seedSummary(_ summary: MockProjectSummary, calendar: Calendar) {
+    private func seedSummary(_ summary: DemoProjectSummary, calendar: Calendar) {
         let project = summary.projectID.flatMap(project)
         func store() {
             if summary.isEdited {
@@ -89,9 +89,9 @@ extension ProjectBook {
         exit(1)
     }
 
-    /// The isolated store's mock history refers to the demo Projects by their fixed ids (docs/adr/0006).
+    /// The isolated store's demo history refers to the demo Projects by their fixed ids (docs/adr/0006).
     private func seedDemoProjects() {
-        for demo in MockData.demoProjects {
+        for demo in DemoData.demoProjects {
             do {
                 let project = try createProject(id: demo.id, name: demo.name, description: demo.description, colorHex: demo.colorHex)
                 if demo.isArchived { try archive(project) }

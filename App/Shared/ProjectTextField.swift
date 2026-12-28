@@ -8,14 +8,14 @@ import TimetrackCore
 @Observable
 final class ProjectCompletion {
     /// Empty while the list is closed.
-    private(set) var projects: [MockProject] = []
+    private(set) var projects: [ProjectValue] = []
     private(set) var selection = 0
 
     var isOpen: Bool { !projects.isEmpty }
-    var selected: MockProject? { projects.indices.contains(selection) ? projects[selection] : nil }
+    var selected: ProjectValue? { projects.indices.contains(selection) ? projects[selection] : nil }
 
     /// Pre-selects the first entry, so Enter or Tab completes right away.
-    fileprivate func offer(_ projects: [MockProject]) {
+    fileprivate func offer(_ projects: [ProjectValue]) {
         self.projects = projects
         selection = 0
     }
@@ -41,7 +41,7 @@ final class ProjectCompletion {
 /// same reason as the Input Line's `InputField`.
 struct ProjectTextField: NSViewRepresentable {
     @Binding var text: String
-    let data: MockDataSet
+    let data: ProjectDirectory
     /// Owned by the form's model, which holds back its notice about an incomplete `@Name` while the list is open.
     let completion: ProjectCompletion
     var focusesOnAppear = false
@@ -128,7 +128,7 @@ struct ProjectTextField: NSViewRepresentable {
             return true
         }
 
-        private func complete(_ project: MockProject) {
+        private func complete(_ project: ProjectValue) {
             guard let editor = panel?.field.currentEditor() as? NSTextView,
                   let cursor = Range(editor.selectedRange(), in: editor.string)?.lowerBound
             else { return close() }
@@ -141,7 +141,7 @@ struct ProjectTextField: NSViewRepresentable {
             editor.setSelectedRange(NSRange(completed.cursor..<completed.cursor, in: completed.text))
         }
 
-        private func open(_ projects: [MockProject], under field: NSTextField) {
+        private func open(_ projects: [ProjectValue], under field: NSTextField) {
             completion.offer(projects)
             if panel == nil {
                 panel = ProjectListPanel(field: field, content: ProjectList(completion: completion) { [weak self] in self?.complete($0) })
@@ -223,7 +223,7 @@ private final class ClickThroughHostingView: NSHostingView<ProjectList> {
 
 private struct ProjectList: View {
     let completion: ProjectCompletion
-    let choose: (MockProject) -> Void
+    let choose: (ProjectValue) -> Void
 
     private static let rowHeight: CGFloat = 30
     private static let padding: CGFloat = 5

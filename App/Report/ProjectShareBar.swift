@@ -3,7 +3,7 @@ import TimetrackCore
 
 /// Projects as coloured segments, each as wide as its Project Share.
 struct ProjectShareBar: View {
-    let shares: [(project: MockProject?, share: Double)]
+    let shares: [(project: ProjectValue?, share: Double)]
 
     var body: some View {
         let shares = shares.filter { $0.share > 0 }

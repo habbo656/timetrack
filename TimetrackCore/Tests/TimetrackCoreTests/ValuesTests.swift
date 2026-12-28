@@ -13,10 +13,10 @@ struct ValuesTests {
         let entry = try book.start("Fix login", project: acme)
         let activity = try #require(entry.activity)
 
-        #expect(MockProject(acme) == MockProject(id: acme.id, name: "Acme", description: "Acme Portal", colorHex: "#3B82F6", isArchived: true))
-        #expect(MockActivity(activity) == MockActivity(id: activity.id, description: "Fix login", projectID: acme.id))
-        let copy = try #require(MockTimeEntry(entry))
-        #expect(copy == MockTimeEntry(id: entry.id, activityID: activity.id, start: ProjectTests.monday, end: nil))
+        #expect(ProjectValue(acme) == ProjectValue(id: acme.id, name: "Acme", description: "Acme Portal", colorHex: "#3B82F6", isArchived: true))
+        #expect(ActivityValue(activity) == ActivityValue(id: activity.id, description: "Fix login", projectID: acme.id))
+        let copy = try #require(TimeEntryValue(entry))
+        #expect(copy == TimeEntryValue(id: entry.id, activityID: activity.id, start: ProjectTests.monday, end: nil))
         #expect(copy.isRunning)
     }
 

@@ -104,7 +104,7 @@ struct ReportEditorModelTests {
     }
 
     @Test func mergingActivitiesIsAskedAboutFirst() throws {
-        let mail = MockActivity(try #require(app.book.timeEntry(try app.entry(at: 10).id)?.activity))
+        let mail = ActivityValue(try #require(app.book.timeEntry(try app.entry(at: 10).id)?.activity))
         let editor = Editor(.changeActivity(mail), app)
         editor.model.text = "Fix login @Acme"
         editor.model.apply()

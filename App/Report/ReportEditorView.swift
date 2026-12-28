@@ -150,7 +150,7 @@ struct TimeEntryMenu: View {
     let segment: EntrySegment
     @Environment(ReportEditing.self) private var editing
 
-    private var entry: MockTimeEntry { segment.entry }
+    private var entry: TimeEntryValue { segment.entry }
 
     var body: some View {
         let neighbours = editing.store.adjacentTimeEntries(to: entry.id)
@@ -165,7 +165,7 @@ struct TimeEntryMenu: View {
         Button("Delete", role: .destructive) { editing.delete(entry.id, on: segment.day) }
     }
 
-    private func mergeButton(_ neighbour: MockTimeEntry) -> some View {
+    private func mergeButton(_ neighbour: TimeEntryValue) -> some View {
         let name = editing.store.activityDescription(neighbour.activityID)
         let end = Format.end(neighbour.end)
         return Button("Merge with “\(name)” (\(Format.time(neighbour.start))–\(end))") {

@@ -3,9 +3,9 @@ import Testing
 @testable import TimetrackCore
 
 @MainActor
-struct PrototypeStoreTests {
+struct AppStoreTests {
     let app: TestApp
-    var store: PrototypeStore { app.store }
+    var store: AppStore { app.store }
 
     init() throws { app = try TestApp() }
 

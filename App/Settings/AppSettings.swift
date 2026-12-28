@@ -1,9 +1,9 @@
 import TimetrackCore
 
 /// The settings the app shows and changes, as stored in `ProjectBook`, which also defines their defaults. Target Hours, the
-/// Overtime Balance, the Project Summaries' settings and the Export Template are not among them (`PrototypeStore`);
+/// Overtime Balance, the Project Summaries' settings and the Export Template are not among them (`AppStore`);
 /// shortcuts are stored by KeyboardShortcuts.
-struct MockSettings: Equatable {
+struct AppSettings: Equatable {
     /// What the menu bar shows next to the icon. The raw values are stored and used by `--menu-bar-display`.
     enum MenuBarDisplay: String, CaseIterable {
         case iconOnly = "icon", runningDuration = "duration", todayTotal = "total"

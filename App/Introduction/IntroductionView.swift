@@ -140,7 +140,7 @@ private struct ProjectsStep: View {
         .onAppear { isFocused = true }
     }
 
-    private func row(_ project: MockProject) -> some View {
+    private func row(_ project: ProjectValue) -> some View {
         HStack(spacing: 8) {
             Circle().fill(Color.project(project)).frame(width: 10, height: 10)
             Text(verbatim: Format.projectName(project)).lineLimit(1)

@@ -6,7 +6,7 @@ import TimetrackCore
 /// double-clicking edits it, double-clicking empty space creates one. Dragging a block's edge changes its start or end,
 /// dragging a block moves it, dragging over empty space creates one (`TimelineDragging`).
 struct ReportTimeline: View {
-    let model: ReportPrototypeModel
+    let model: ReportModel
     let days: [Date]
     /// The Days by their start.
     let groups: [Date: DayGroup]

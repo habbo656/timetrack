@@ -30,9 +30,9 @@ private final class ReportWindow: NSWindow {
 @MainActor
 final class ReportWindowController {
     private var window: NSWindow?
-    private let store: PrototypeStore
+    private let store: AppStore
 
-    init(store: PrototypeStore) {
+    init(store: AppStore) {
         self.store = store
     }
 

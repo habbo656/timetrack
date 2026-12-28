@@ -2,7 +2,7 @@ import KeyboardShortcuts
 import SwiftUI
 import TimetrackCore
 
-/// All settings of spec #5, stored in TimetrackCore through PrototypeStore.
+/// All settings of spec #5, stored in TimetrackCore through AppStore.
 struct SettingsView: View {
     enum Tab: String, CaseIterable {
         case general, tracking, report, export, hours
@@ -18,7 +18,7 @@ struct SettingsView: View {
         }
     }
 
-    @Bindable var store: PrototypeStore
+    @Bindable var store: AppStore
     let showIntroduction: () -> Void
     @State private var tab = LaunchOptions.settingsTab ?? .general
 
@@ -55,7 +55,7 @@ struct SettingsView: View {
             }
             Section {
                 Picker("Menu Bar Shows", selection: $store.settings.menuBarDisplay) {
-                    ForEach(MockSettings.MenuBarDisplay.allCases, id: \.self) { Text(verbatim: $0.title).tag($0) }
+                    ForEach(AppSettings.MenuBarDisplay.allCases, id: \.self) { Text(verbatim: $0.title).tag($0) }
                 }
                 Toggle("Launch at login", isOn: $store.settings.launchesAtLogin)
             } footer: {
@@ -146,7 +146,7 @@ struct SettingsView: View {
 
 /// Target Hours and the Overtime Balance's start.
 private struct WorkingHoursSettings: View {
-    let store: PrototypeStore
+    let store: AppStore
 
     var body: some View {
         Form {

@@ -3,7 +3,7 @@ import TimetrackCore
 
 /// The Overtime Balance's start date and Opening Balance, read-only, with the dialog to set them.
 struct OvertimeBalanceSection: View {
-    let store: PrototypeStore
+    let store: AppStore
     @State private var edit: OvertimeStartEdit?
     /// Read by `body`: without a stored start date or a Time Entry, the balance starts today.
     @State private var dayChanges = 0
@@ -45,14 +45,14 @@ private struct OvertimeStartEdit: Identifiable {
 
 /// The dialog for the start date and the Opening Balance. Nothing is stored before "Save".
 private struct OvertimeStartEditorView: View {
-    let store: PrototypeStore
+    let store: AppStore
     @Environment(\.dismiss) private var dismiss
     @State private var date: Date
     @State private var balance: String
     /// Read by `body`, so that the new today can be chosen after midnight.
     @State private var dayChanges = 0
 
-    init(start: OvertimeStart, store: PrototypeStore) {
+    init(start: OvertimeStart, store: AppStore) {
         self.store = store
         // A date in the future, stored when that was possible, can no longer be chosen.
         _date = State(initialValue: min(start.date, store.selectableOvertimeStartDates.upperBound))

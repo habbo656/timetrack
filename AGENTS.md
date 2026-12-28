@@ -21,11 +21,11 @@ Homebrew tools (`xcodegen`, `gh`) live in `/opt/homebrew/bin`; add it to `PATH` 
 - **Run the app:** `open build/Build/Products/Debug/Timetrack.app` (quit a running instance first: `pkill -x Timetrack; pkill -x TimetrackWidgets`; local builds all have the same version, so macOS keeps using the old widget process, and with it the old widget code, until it ends)
 - **Test the core:** `swift test` inside `TimetrackCore/`
 - **Test the app layer:** `xcodebuild -project Timetrack.xcodeproj -scheme Timetrack -configuration Debug -derivedDataPath build -destination 'platform=macOS,arch=arm64' test`
-- **See the UI:** `timeout 20 build/Build/Products/Debug/Timetrack.app/Contents/MacOS/Timetrack --now 2026-12-17T15:20:00 --snapshot report <png>` renders a window into a PNG on mock data and quits. A run without `--snapshot`, `--describe-menubar`, `--introduction` or `--now` reads and writes the user's real store.
+- **See the UI:** `timeout 20 build/Build/Products/Debug/Timetrack.app/Contents/MacOS/Timetrack --now 2026-12-17T15:20:00 --snapshot report <png>` renders a window into a PNG on demo data and quits. A run without `--snapshot`, `--describe-menubar`, `--introduction` or `--now` reads and writes the user's real store.
 
 After adding source files, re-run `xcodegen generate` or the build misses them.
 
-Layout: `App/` is the thin app layer, `TimetrackCore/` a local Swift package with the domain (`TimetrackCore`) and the mock data (`TimetrackMockData`), `Widgets/` the WidgetKit extension, `AppTests/` the tests of the app layer.
+Layout: `App/` is the thin app layer, `TimetrackCore/` a local Swift package with the domain (`TimetrackCore`) and the demo data (`TimetrackDemoData`), `Widgets/` the WidgetKit extension, `AppTests/` the tests of the app layer.
 
 ## Read before you start
 
@@ -37,7 +37,7 @@ Layout: `App/` is the thin app layer, `TimetrackCore/` a local Swift package wit
 
 ## Rules for every user-facing change
 
-- **Unsaved text is never lost silently:** a Project Summary being edited is a draft in `PrototypeStore.summaryDrafts` until it is saved or cancelled; the Projects window (`ProjectsModel`) asks before another selection or closing drops changes (`UnsavedChanges`); quitting asks about both (`AppDelegate.applicationShouldTerminate`); an open Input Line keeps its text when it is opened again. Keep new text fields to this.
+- **Unsaved text is never lost silently:** a Project Summary being edited is a draft in `AppStore.summaryDrafts` until it is saved or cancelled; the Projects window (`ProjectsModel`) asks before another selection or closing drops changes (`UnsavedChanges`); quitting asks about both (`AppDelegate.applicationShouldTerminate`); an open Input Line keeps its text when it is opened again. Keep new text fields to this.
 - **UI language:** every user-facing string is localizable through the String Catalog, with English as the source and default language and German as a translation (more languages may follow).
   - Use `LocalizedStringKey`/`String(localized:)`, never plain `String` literals, for text the user sees; add the German translation in the same change (German UI words: `GLOSSARY.md`).
   - The catalog is `App/Localizable.xcstrings`, maintained by hand: `xcodebuild` does not sync it, so add each new key yourself; CI fails for a missing one.

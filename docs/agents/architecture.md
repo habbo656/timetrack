@@ -5,7 +5,7 @@ Where code lives, and the rules of the store, the widgets and the app icon. Reas
 - `App/`: the thin app layer (SwiftUI and AppKit), one folder per app area; `App/Shared/` serves several of them.
 - `TimetrackCore/`: a local Swift package with two libraries.
   - `TimetrackCore`: the domain on SwiftData, with an injected clock. See **Core modules**.
-  - `TimetrackMockData`: only demo data: the demo Projects and mock history of isolated runs (`docs/agents/snapshots.md`), also used for the examples in the widget gallery. It depends on `TimetrackCore`.
+  - `TimetrackDemoData`: only demo data: the demo Projects and demo history of isolated runs (`docs/agents/snapshots.md`), also used for the examples in the widget gallery. It depends on `TimetrackCore`.
 - `Widgets/`: the WidgetKit extension. See **Widgets**.
 - `AppTests/`: the tests of the app layer. See `docs/agents/testing.md`.
 
@@ -17,7 +17,7 @@ Where code lives, and the rules of the store, the widgets and the app icon. Reas
 | --- | --- |
 | `ProjectBook.swift` | Opening the store, Projects, saving and fetching, the injected clock |
 | `Models.swift`, `Tracking.swift` | The models `Project`, `Activity` and `TimeEntry` |
-| `Values.swift` | Copies of the models for views and editors: `MockProject`, `MockActivity`, `MockTimeEntry`, and `MockDataSet` with all Projects. They hold real data, despite their names |
+| `Values.swift` | Copies of the models for views and editors: `ProjectValue`, `ActivityValue`, `TimeEntryValue`, and `ProjectDirectory` with all Projects |
 | `StoreSchema.swift`, `StoreSchemaV0.swift` | Versions of the store and their migration (see **Changing the schema**) |
 | `HistoryIndex.swift` | The whole history as plain values (see **Reading**) |
 | `Tracker.swift` | Starting and stopping, parsing the Input Line |
@@ -45,7 +45,7 @@ Where code lives, and the rules of the store, the widgets and the app icon. Reas
 | `Summarizer.swift` | Generating Project Summaries through the `SummaryGenerator` seam, which the app implements with `FoundationModels` in `App/Summaries/` and tests fake. Also the only way to turn the model on or off, since that may end a run's wait |
 | `MarkdownExport.swift` | The Markdown export |
 | `ExportTemplate.swift` | The export's template language (`docs/adr/0008-own-template-language-for-the-export.md`). Explain a new variable in `ExportTemplateHelp` in `App/Settings/ExportSettings.swift` |
-| `Settings.swift` | The stored settings. Each setting's default is defined once, where `ProjectBook` reads it; the app copies them into `MockSettings` (`App/Settings/`), which defines only the menu bar display's |
+| `Settings.swift` | The stored settings. Each setting's default is defined once, where `ProjectBook` reads it; the app copies them into `AppSettings` (`App/Settings/`), which defines only the menu bar display's |
 | `WidgetSnapshot.swift` | What the widgets show as time passes (see **Widgets**) |
 
 ## The store
@@ -58,7 +58,7 @@ Never read `ProjectBook.timeEntries` in a query the app repeats: it loads the wh
 
 Every change that saves can fail.
 
-- **In the app**, run it through `PrototypeStore.attempt`, which tells the user (`HintController`) and returns whether it succeeded, so that a dialog can stay open.
+- **In the app**, run it through `AppStore.attempt`, which tells the user (`HintController`) and returns whether it succeeded, so that a dialog can stay open.
 - **In the core**, `save()` throws and rolls the store back; wrap a command that also changes state outside the store (`away`, `reminder`) in `restoringStateOnFailure`. Read with `fetch(_:)`, which logs a failure.
 - **Tests** set `simulatedSaveFailure`.
 
@@ -66,10 +66,10 @@ Every change that saves can fail.
 
 `ProjectBook` is not observable.
 
-- Every history change in the app goes through `PrototypeStore`, which counts it in `historyRevision`: `editHistory` for edits, also of Project Summaries; `editWorkingHours` for Target Hours, Days Off and the balance's start date with its Opening Balance. The `Summarizer` reports through its `onChange`. A view that shows Activities, Time Entries, working hours or Project Summaries must depend on `historyRevision`, or it stays stale.
-- Both register the edit with the Report's undo (`PrototypeStore.undoManager`) under the `undoName` they are given, the action's name in the Edit menu; `nil` for what cannot be undone (Project Summaries, Target Hours, the balance's start).
+- Every history change in the app goes through `AppStore`, which counts it in `historyRevision`: `editHistory` for edits, also of Project Summaries; `editWorkingHours` for Target Hours, Days Off and the balance's start date with its Opening Balance. The `Summarizer` reports through its `onChange`. A view that shows Activities, Time Entries, working hours or Project Summaries must depend on `historyRevision`, or it stays stale.
+- Both register the edit with the Report's undo (`AppStore.undoManager`) under the `undoName` they are given, the action's name in the Edit menu; `nil` for what cannot be undone (Project Summaries, Target Hours, the balance's start).
 - `ProjectBook.recordingUndo` compares all Time Entries, Activities and Days Off before and after the edit, so a new kind of edit of these needs no undo of its own; one of anything else must extend `EditUndo`.
-- Views and editors keep the value types (`MockTimeEntry`, `MockActivity`) and look the model up by id, since a deleted SwiftData model must not be read. The Away Time dialog is the exception: it lists live Activities, which is safe because the Report refuses edits while the dialog waits (`PrototypeStore.requestEdit`).
+- Views and editors keep the value types (`TimeEntryValue`, `ActivityValue`) and look the model up by id, since a deleted SwiftData model must not be read. The Away Time dialog is the exception: it lists live Activities, which is safe because the Report refuses edits while the dialog waits (`AppStore.requestEdit`).
 
 ### Changing the schema
 

@@ -7,11 +7,11 @@ import TimetrackCore
 @Observable
 final class ProjectsModel {
     enum Selection: Hashable {
-        case project(MockProject.ID)
+        case project(ProjectValue.ID)
         case new
     }
 
-    let store: PrototypeStore
+    let store: AppStore
     /// The row selected in the list. While the user is asked about unsaved changes, the form still shows the row before.
     var selection: Selection? {
         didSet { if selection != shown { leaveForm() } }
@@ -24,13 +24,13 @@ final class ProjectsModel {
     /// Tests answer the question here instead of in a sheet.
     @ObservationIgnored var answerForTests: UnsavedChanges.Answer?
 
-    init(store: PrototypeStore, window: @escaping () -> NSWindow?) {
+    init(store: AppStore, window: @escaping () -> NSWindow?) {
         self.store = store
         self.window = window
         show(launchSelection ?? projects(archived: false).first.map { .project($0.id) })
     }
 
-    func projects(archived: Bool) -> [MockProject] {
+    func projects(archived: Bool) -> [ProjectValue] {
         store.data.projects
             .filter { $0.isArchived == archived }
             .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
@@ -122,9 +122,9 @@ final class ProjectsModel {
 @MainActor
 @Observable
 final class ProjectFormModel: Identifiable {
-    let store: PrototypeStore
+    let store: AppStore
     /// `nil` creates a Project.
-    let projectID: MockProject.ID?
+    let projectID: ProjectValue.ID?
     var name: String {
         didSet { if name != oldValue { commandNotice = nil } }
     }
@@ -135,7 +135,7 @@ final class ProjectFormModel: Identifiable {
     /// The colour proposed for a new Project.
     private let initialColorHex: String
 
-    init(store: PrototypeStore, projectID: MockProject.ID?) {
+    init(store: AppStore, projectID: ProjectValue.ID?) {
         self.store = store
         self.projectID = projectID
         let project = projectID.flatMap(store.data.project)
@@ -146,7 +146,7 @@ final class ProjectFormModel: Identifiable {
     }
 
     /// As stored; `nil` for a new or deleted one.
-    var project: MockProject? { projectID.flatMap(store.data.project) }
+    var project: ProjectValue? { projectID.flatMap(store.data.project) }
     var isDeleted: Bool { projectID != nil && project == nil }
 
     var nameError: ProjectError? { store.projectNameError(name, for: projectID) }
@@ -168,13 +168,13 @@ final class ProjectFormModel: Identifiable {
     }
 
     /// Returns the saved Project's id; `nil` when it was refused.
-    func save() -> MockProject.ID? {
+    func save() -> ProjectValue.ID? {
         if let nameError {
             // The others already show below the name.
             commandNotice = nameError == .emptyName ? nameError.notice : nil
             return nil
         }
-        var saved: MockProject.ID?
+        var saved: ProjectValue.ID?
         perform {
             let id = try store.saveProject(projectID, name: name, description: description, colorHex: colorHex)
             // Show what was stored (without "@" and surrounding spaces).

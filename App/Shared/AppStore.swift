@@ -7,18 +7,18 @@ import TimetrackCore
 /// copies of the Projects.
 @MainActor
 @Observable
-final class PrototypeStore {
-    var data: MockDataSet {
+final class AppStore {
+    var data: ProjectDirectory {
         didSet {
             refresh()
             onChange?()
         }
     }
     /// After a failure to store one, they show the stored values again.
-    var settings: MockSettings {
+    var settings: AppSettings {
         didSet {
             guard !isRestoringSettings else { return }
-            attempt(saveSettingMessage) { try storeSettings(changedFrom: oldValue) } onFailure: { settings = MockSettings(projectBook) }
+            attempt(saveSettingMessage) { try storeSettings(changedFrom: oldValue) } onFailure: { settings = AppSettings(projectBook) }
             onChange?()
         }
     }
@@ -93,8 +93,8 @@ final class PrototypeStore {
         summaryPrompt = projectBook.summaryPrompt
         if let template = LaunchOptions.exportTemplate { try? projectBook.setExportTemplate(template) }
         exportTemplate = projectBook.exportTemplate
-        data = MockDataSet(projects: projectBook.projects.map(MockProject.init))
-        var settings = MockSettings(projectBook)
+        data = ProjectDirectory(projects: projectBook.projects.map(ProjectValue.init))
+        var settings = AppSettings(projectBook)
         if let display = LaunchOptions.menuBarDisplay { settings.menuBarDisplay = display }
         // Assigned once, complete: each assignment after the first runs `didSet`, which would store the defaults
         // of the settings not loaded yet over the user's values.
@@ -126,8 +126,8 @@ final class PrototypeStore {
     }
 
     /// Stores what changed and applies it to the system.
-    private func storeSettings(changedFrom old: MockSettings) throws {
-        func store<Value: Equatable>(_ setting: KeyPath<MockSettings, Value>, _ set: (Value) throws -> Void) throws {
+    private func storeSettings(changedFrom old: AppSettings) throws {
+        func store<Value: Equatable>(_ setting: KeyPath<AppSettings, Value>, _ set: (Value) throws -> Void) throws {
             if settings[keyPath: setting] != old[keyPath: setting] { try set(settings[keyPath: setting]) }
         }
         try store(\.inactivityMinutes, projectBook.setInactivityMinutes)
@@ -152,7 +152,7 @@ final class PrototypeStore {
     // MARK: Tracking
 
     /// Starts the Activity with this description and Project now, ending the running Time Entry.
-    func start(description: String, projectID: MockProject.ID?) {
+    func start(description: String, projectID: ProjectValue.ID?) {
         let running = projectBook.runningTimeEntry?.id
         var started: UUID?
         attempt(String(localized: "Tracking was not started: the change could not be saved.", comment: "Hint after saving failed")) {
@@ -222,38 +222,38 @@ final class PrototypeStore {
     }
 
     /// The Time Entries directly before and after this one, which it can be merged with.
-    func adjacentTimeEntries(to id: MockTimeEntry.ID) -> [MockTimeEntry] {
+    func adjacentTimeEntries(to id: TimeEntryValue.ID) -> [TimeEntryValue] {
         _ = historyRevision
         guard let entry = projectBook.timeEntry(id) else { return [] }
         let (previous, next) = projectBook.adjacentTimeEntries(to: entry)
-        return [previous, next].compactMap { $0.flatMap(MockTimeEntry.init) }
+        return [previous, next].compactMap { $0.flatMap(TimeEntryValue.init) }
     }
 
     /// The nearest Time Entries on the same Day before and after a stored one.
-    func nearestTimeEntries(to id: MockTimeEntry.ID) -> (previous: MockTimeEntry?, next: MockTimeEntry?) {
+    func nearestTimeEntries(to id: TimeEntryValue.ID) -> (previous: TimeEntryValue?, next: TimeEntryValue?) {
         _ = historyRevision
         guard let entry = projectBook.timeEntry(id) else { return (nil, nil) }
         return Self.values(projectBook.nearestTimeEntries(to: entry, calendar: data.calendar))
     }
 
     /// The same for a new Time Entry offered at `interval`.
-    func nearestTimeEntries(to interval: DateInterval) -> (previous: MockTimeEntry?, next: MockTimeEntry?) {
+    func nearestTimeEntries(to interval: DateInterval) -> (previous: TimeEntryValue?, next: TimeEntryValue?) {
         _ = historyRevision
         return Self.values(projectBook.nearestTimeEntries(to: interval, calendar: data.calendar))
     }
 
-    private static func values(_ neighbours: (previous: TimeEntry?, next: TimeEntry?)) -> (previous: MockTimeEntry?, next: MockTimeEntry?) {
-        (neighbours.previous.flatMap(MockTimeEntry.init), neighbours.next.flatMap(MockTimeEntry.init))
+    private static func values(_ neighbours: (previous: TimeEntry?, next: TimeEntry?)) -> (previous: TimeEntryValue?, next: TimeEntryValue?) {
+        (neighbours.previous.flatMap(TimeEntryValue.init), neighbours.next.flatMap(TimeEntryValue.init))
     }
 
     /// The Activity's description for menus and questions; empty when it is gone.
-    func activityDescription(_ id: MockActivity.ID) -> String {
+    func activityDescription(_ id: ActivityValue.ID) -> String {
         _ = historyRevision
         return projectBook.activity(id)?.descriptionText ?? ""
     }
 
     /// Parses an Activity typed in an editor; `keeping` stays valid as `@Name` although archived.
-    func parseActivity(_ text: String, keeping projectID: MockProject.ID?) -> Result<ParsedActivity, InputLineRejection> {
+    func parseActivity(_ text: String, keeping projectID: ProjectValue.ID?) -> Result<ParsedActivity, InputLineRejection> {
         // `ProjectBook` is not observable: reading the Projects updates an open editor when they change.
         _ = data.projects
         return projectBook.parseActivity(text, keeping: projectID.flatMap(projectBook.project))
@@ -308,7 +308,7 @@ final class PrototypeStore {
     }
 
     /// Creates this one or generates it again, even when it was edited by hand.
-    func regenerateSummary(day: Date, projectID: MockProject.ID?) {
+    func regenerateSummary(day: Date, projectID: ProjectValue.ID?) {
         Task { await summarizer.regenerate(day: day, projectID: projectID, calendar: data.calendar) }
     }
 
@@ -389,18 +389,18 @@ final class PrototypeStore {
     // MARK: Projects
 
     /// Why `name` cannot name the Project `id` (`nil`: a new Project).
-    func projectNameError(_ name: String, for id: MockProject.ID?) -> ProjectError? {
+    func projectNameError(_ name: String, for id: ProjectValue.ID?) -> ProjectError? {
         projectBook.nameError(name, for: id)
     }
 
     /// Whether Time Entries use the Project; then it cannot be deleted.
-    func hasTimeEntries(projectID: MockProject.ID) -> Bool {
+    func hasTimeEntries(projectID: ProjectValue.ID) -> Bool {
         _ = historyRevision
         return projectBook.project(projectID).map(projectBook.hasTimeEntries) == true
     }
 
     /// Creates a Project (`id: nil`) or changes an existing one; returns its id.
-    func saveProject(_ id: MockProject.ID?, name: String, description: String, colorHex: String) throws -> MockProject.ID {
+    func saveProject(_ id: ProjectValue.ID?, name: String, description: String, colorHex: String) throws -> ProjectValue.ID {
         defer { syncProjects() }
         guard let id, let project = projectBook.project(id) else {
             return try projectBook.createProject(name: name, description: description, colorHex: colorHex).id
@@ -409,14 +409,14 @@ final class PrototypeStore {
         return id
     }
 
-    func setProject(_ id: MockProject.ID, archived: Bool) throws {
+    func setProject(_ id: ProjectValue.ID, archived: Bool) throws {
         guard let project = projectBook.project(id) else { return }
         defer { syncProjects() }
         try archived ? projectBook.archive(project) : projectBook.unarchive(project)
     }
 
     /// Refused while Time Entries use the Project.
-    func deleteProject(_ id: MockProject.ID) throws {
+    func deleteProject(_ id: ProjectValue.ID) throws {
         guard let project = projectBook.project(id) else { return }
         defer { syncProjects() }
         try projectBook.delete(project)
@@ -431,7 +431,7 @@ final class PrototypeStore {
     }
 
     private func syncProjects() {
-        data.projects = projectBook.projects.map(MockProject.init)
+        data.projects = projectBook.projects.map(ProjectValue.init)
     }
 }
 

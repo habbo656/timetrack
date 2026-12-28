@@ -99,7 +99,7 @@ struct InputLineRow: View {
     }
 
     /// The Project's colour, ringed in white on the selection so it stays visible.
-    private func dot(_ project: MockProject?) -> some View {
+    private func dot(_ project: ProjectValue?) -> some View {
         Circle().fill(Color.project(project))
             .overlay { if isSelected { Circle().strokeBorder(.white, lineWidth: 1.5) } }
             .frame(width: 9, height: 9)

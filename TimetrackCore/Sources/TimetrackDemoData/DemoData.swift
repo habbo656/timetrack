@@ -3,31 +3,31 @@ import TimetrackCore
 
 // The demo data of isolated runs (docs/agents/snapshots.md), also the examples in the widget gallery. No real data here.
 
-public struct MockProjectSummary: Sendable {
+public struct DemoProjectSummary: Sendable {
     /// Start of the Day in local time.
     public let day: Date
     /// `nil` for the "No Project" group.
-    public let projectID: MockProject.ID?
+    public let projectID: ProjectValue.ID?
     public internal(set) var bullets: [String]
     public internal(set) var isEdited: Bool
     public internal(set) var isOutdated: Bool
 }
 
 /// The demo history of an isolated run, which the app tracks into its in-memory store.
-public struct MockHistory: Sendable {
+public struct DemoHistory: Sendable {
     public let calendar: Calendar
-    public let activities: [MockActivity]
-    public internal(set) var timeEntries: [MockTimeEntry]
-    public let projectSummaries: [MockProjectSummary]
+    public let activities: [ActivityValue]
+    public internal(set) var timeEntries: [TimeEntryValue]
+    public let projectSummaries: [DemoProjectSummary]
     /// Periods of Days Off, from the first Day's start to the last Day's, by date.
     public let daysOff: [ClosedRange<Date>]
 
-    public func activity(_ id: MockActivity.ID) -> MockActivity? {
+    public func activity(_ id: ActivityValue.ID) -> ActivityValue? {
         activities.first { $0.id == id }
     }
 
     /// The history with the running Time Entry ended at `moment`, or without it if it would have no length.
-    public func stoppingTracking(at moment: Date) -> MockHistory {
+    public func stoppingTracking(at moment: Date) -> DemoHistory {
         var copy = self
         guard let index = copy.timeEntries.firstIndex(where: { $0.isRunning }) else { return copy }
         if moment > copy.timeEntries[index].start {
@@ -39,18 +39,18 @@ public struct MockHistory: Sendable {
     }
 }
 
-public enum MockData {
-    /// The demo Projects the mock history refers to. Their ids are fixed, so the app can create them in the store of an
-    /// isolated run and the mock history still lines up (docs/adr/0006).
+public enum DemoData {
+    /// The demo Projects the demo history refers to. Their ids are fixed, so the app can create them in the store of an
+    /// isolated run and the demo history still lines up (docs/adr/0006).
     public static let demoProjects = [
-        MockProject(id: UUID(uuidString: "6D0C3A1E-0001-4000-8000-000000000001")!, name: "Acme", description: "Acme Portal", colorHex: "#3B82F6", isArchived: false),
-        MockProject(id: UUID(uuidString: "6D0C3A1E-0002-4000-8000-000000000002")!, name: "Internal", description: nil, colorHex: "#10B981", isArchived: false),
-        MockProject(id: UUID(uuidString: "6D0C3A1E-0003-4000-8000-000000000003")!, name: "Website", description: "Website Relaunch", colorHex: "#F59E0B", isArchived: false),
-        MockProject(id: UUID(uuidString: "6D0C3A1E-0004-4000-8000-000000000004")!, name: "Legacy", description: "Legacy Migration", colorHex: "#8B5CF6", isArchived: true),
+        ProjectValue(id: UUID(uuidString: "6D0C3A1E-0001-4000-8000-000000000001")!, name: "Acme", description: "Acme Portal", colorHex: "#3B82F6", isArchived: false),
+        ProjectValue(id: UUID(uuidString: "6D0C3A1E-0002-4000-8000-000000000002")!, name: "Internal", description: nil, colorHex: "#10B981", isArchived: false),
+        ProjectValue(id: UUID(uuidString: "6D0C3A1E-0003-4000-8000-000000000003")!, name: "Website", description: "Website Relaunch", colorHex: "#F59E0B", isArchived: false),
+        ProjectValue(id: UUID(uuidString: "6D0C3A1E-0004-4000-8000-000000000004")!, name: "Legacy", description: "Legacy Migration", colorHex: "#8B5CF6", isArchived: true),
     ]
 
     /// Builds the history relative to `now`: the previous full Week plus the current Week up to `now`, where a Time Entry runs.
-    public static func make(now: Date, calendar: Calendar = .timetrack) -> MockHistory {
+    public static func make(now: Date, calendar: Calendar = .timetrack) -> DemoHistory {
         var builder = Builder(now: now, calendar: calendar)
         return builder.build()
     }
@@ -61,24 +61,24 @@ private struct Builder {
     let calendar: Calendar
 
     // Projects
-    var acme: MockProject { MockData.demoProjects[0] }
-    var internalProject: MockProject { MockData.demoProjects[1] }
-    var website: MockProject { MockData.demoProjects[2] }
-    var legacy: MockProject { MockData.demoProjects[3] }
+    var acme: ProjectValue { DemoData.demoProjects[0] }
+    var internalProject: ProjectValue { DemoData.demoProjects[1] }
+    var website: ProjectValue { DemoData.demoProjects[2] }
+    var legacy: ProjectValue { DemoData.demoProjects[3] }
 
-    var activities: [MockActivity] = []
-    var timeEntries: [MockTimeEntry] = []
+    var activities: [ActivityValue] = []
+    var timeEntries: [TimeEntryValue] = []
 
     init(now: Date, calendar: Calendar) {
         self.now = now
         self.calendar = calendar
     }
 
-    mutating func activity(_ description: String, _ project: MockProject?) -> MockActivity.ID {
+    mutating func activity(_ description: String, _ project: ProjectValue?) -> ActivityValue.ID {
         if let existing = activities.first(where: { $0.description == description && $0.projectID == project?.id }) {
             return existing.id
         }
-        let activity = MockActivity(id: UUID(), description: description, projectID: project?.id)
+        let activity = ActivityValue(id: UUID(), description: description, projectID: project?.id)
         activities.append(activity)
         return activity.id
     }
@@ -92,9 +92,9 @@ private struct Builder {
         let from: (hour: Int, minute: Int)
         let to: (hour: Int, minute: Int)
         let description: String
-        let project: MockProject?
+        let project: ProjectValue?
 
-        init(_ from: (Int, Int), _ to: (Int, Int), _ description: String, _ project: MockProject?) {
+        init(_ from: (Int, Int), _ to: (Int, Int), _ description: String, _ project: ProjectValue?) {
             self.from = from
             self.to = to
             self.description = description
@@ -126,7 +126,7 @@ private struct Builder {
         return patterns[index % patterns.count]
     }
 
-    mutating func build() -> MockHistory {
+    mutating func build() -> DemoHistory {
         let today = calendar.startOfDay(for: now)
         let currentWeekStart = calendar.dateInterval(of: .weekOfYear, for: now)!.start
         let previousWeekStart = calendar.date(byAdding: .day, value: -7, to: currentWeekStart)!
@@ -155,30 +155,30 @@ private struct Builder {
                 let start = at(day, slot.from.hour, slot.from.minute)
                 let end = at(day, slot.to.hour, slot.to.minute)
                 guard end <= runningStart else { continue }
-                timeEntries.append(MockTimeEntry(
+                timeEntries.append(TimeEntryValue(
                     id: UUID(), activityID: activity(slot.description, slot.project), start: start, end: end))
             }
         }
 
         // History on the archived Project: previous Monday evening.
-        timeEntries.append(MockTimeEntry(
+        timeEntries.append(TimeEntryValue(
             id: UUID(), activityID: activity("Data export script", legacy),
             start: at(previousWeekStart, 18, 0), end: at(previousWeekStart, 19, 15)))
 
         // Late shift crossing midnight: previous Thursday 22:30 to Friday 00:45.
         let previousThursday = calendar.date(byAdding: .day, value: 3, to: previousWeekStart)!
         let previousFriday = calendar.date(byAdding: .day, value: 4, to: previousWeekStart)!
-        timeEntries.append(MockTimeEntry(
+        timeEntries.append(TimeEntryValue(
             id: UUID(), activityID: activity("Production hotfix", acme),
             start: at(previousThursday, 22, 30), end: at(previousFriday, 0, 45)))
 
         // Running Time Entry.
-        timeEntries.append(MockTimeEntry(
+        timeEntries.append(TimeEntryValue(
             id: UUID(), activityID: activity("Checkout API", acme), start: runningStart, end: nil))
 
         timeEntries.sort { $0.start < $1.start }
 
-        return MockHistory(
+        return DemoHistory(
             calendar: calendar,
             activities: activities,
             timeEntries: timeEntries,
@@ -189,8 +189,8 @@ private struct Builder {
 
     /// One Project Summary per Project and Day for Days before today (today is left unsummarized).
     /// The last one is marked edited, the one before it outdated.
-    func summaries(before today: Date) -> [MockProjectSummary] {
-        var groups: [Date: [MockProject.ID?: [String]]] = [:]
+    func summaries(before today: Date) -> [DemoProjectSummary] {
+        var groups: [Date: [ProjectValue.ID?: [String]]] = [:]
         for entry in timeEntries where !entry.isRunning {
             let day = calendar.startOfDay(for: entry.start)
             guard day < today, let activity = activities.first(where: { $0.id == entry.activityID }) else { continue }
@@ -199,11 +199,11 @@ private struct Builder {
             groups[day, default: [:]][activity.projectID] = descriptions
         }
 
-        var result: [MockProjectSummary] = []
+        var result: [DemoProjectSummary] = []
         for day in groups.keys.sorted() {
             let byProject = groups[day]!
             for projectID in byProject.keys.sorted(by: { ($0?.uuidString ?? "") < ($1?.uuidString ?? "") }) {
-                result.append(MockProjectSummary(
+                result.append(DemoProjectSummary(
                     day: day, projectID: projectID,
                     bullets: byProject[projectID]!.map { "Worked on \($0.lowercased())" },
                     isEdited: false, isOutdated: false))

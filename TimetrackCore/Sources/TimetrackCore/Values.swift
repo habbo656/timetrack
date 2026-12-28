@@ -3,7 +3,7 @@ import Foundation
 // Copies of the stored models for views and editors, which must not read a SwiftData model after its deletion. They have
 // the models' ids.
 
-public struct MockProject: Identifiable, Hashable, Sendable {
+public struct ProjectValue: Identifiable, Hashable, Sendable {
     public let id: UUID
     /// A single word, written as `@Name` in the input line.
     public var name: String
@@ -28,12 +28,12 @@ public struct MockProject: Identifiable, Hashable, Sendable {
     }
 }
 
-public struct MockActivity: Identifiable, Hashable, Sendable {
+public struct ActivityValue: Identifiable, Hashable, Sendable {
     public let id: UUID
     public var description: String
-    public var projectID: MockProject.ID?
+    public var projectID: ProjectValue.ID?
 
-    public init(id: UUID, description: String, projectID: MockProject.ID?) {
+    public init(id: UUID, description: String, projectID: ProjectValue.ID?) {
         self.id = id
         self.description = description
         self.projectID = projectID
@@ -45,16 +45,16 @@ public struct MockActivity: Identifiable, Hashable, Sendable {
     }
 }
 
-public struct MockTimeEntry: Identifiable, Hashable, Sendable {
+public struct TimeEntryValue: Identifiable, Hashable, Sendable {
     public let id: UUID
-    public var activityID: MockActivity.ID
+    public var activityID: ActivityValue.ID
     public var start: Date
     /// `nil` while the Time Entry is running.
     public var end: Date?
 
     public var isRunning: Bool { end == nil }
 
-    public init(id: UUID, activityID: MockActivity.ID, start: Date, end: Date?) {
+    public init(id: UUID, activityID: ActivityValue.ID, start: Date, end: Date?) {
         self.id = id
         self.activityID = activityID
         self.start = start
@@ -69,17 +69,17 @@ public struct MockTimeEntry: Identifiable, Hashable, Sendable {
 }
 
 /// The Projects as the views show them, and the calendar.
-public struct MockDataSet: Sendable {
+public struct ProjectDirectory: Sendable {
     public let calendar: Calendar
     /// All Projects, archived or not, in the order they were created.
-    public var projects: [MockProject]
+    public var projects: [ProjectValue]
 
-    public init(projects: [MockProject], calendar: Calendar = .timetrack) {
+    public init(projects: [ProjectValue], calendar: Calendar = .timetrack) {
         self.projects = projects
         self.calendar = calendar
     }
 
-    public func project(_ id: MockProject.ID?) -> MockProject? {
+    public func project(_ id: ProjectValue.ID?) -> ProjectValue? {
         guard let id else { return nil }
         return projects.first { $0.id == id }
     }

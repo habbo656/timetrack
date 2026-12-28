@@ -2,7 +2,7 @@ import SwiftUI
 import TimetrackCore
 
 struct ReportView: View {
-    @Bindable private var store: PrototypeStore
+    @Bindable private var store: AppStore
     private let openedAt: Date
     @State private var editing: ReportEditing
 
@@ -10,11 +10,11 @@ struct ReportView: View {
     @State private var anchor: Date
     /// Counts the presses of "Today", which centre the Timeline even when today is already shown.
     @State private var centringRequests = 0
-    /// The last request for today (`PrototypeStore.todayRequests`) this view has followed.
+    /// The last request for today (`AppStore.todayRequests`) this view has followed.
     @State private var handledTodayRequests: Int
     @FocusState private var isCalendarFocused: Bool
 
-    init(store: PrototypeStore, openedAt: Date) {
+    init(store: AppStore, openedAt: Date) {
         self.store = store
         self.openedAt = openedAt
         _editing = State(initialValue: ReportEditing(store: store))
@@ -24,10 +24,10 @@ struct ReportView: View {
     }
 
     /// The running Time Entry's length is as of the opening or the last change, whichever is later.
-    private var model: ReportPrototypeModel {
-        ReportPrototypeModel(data: store.data, book: store.projectBook, historyRevision: store.historyRevision,
-                             openedAt: max(openedAt, store.refreshedAt),
-                             roundingGridMinutes: store.settings.roundingGridMinutes)
+    private var model: ReportModel {
+        ReportModel(data: store.data, book: store.projectBook, historyRevision: store.historyRevision,
+                    openedAt: max(openedAt, store.refreshedAt),
+                    roundingGridMinutes: store.settings.roundingGridMinutes)
     }
 
     private var showWeekend: Bool { store.settings.showsWeekend }
@@ -114,7 +114,7 @@ struct ReportView: View {
     /// `--report-editor` opens an editor for the `report-editor` snapshot.
     private func openLaunchEditor() {
         if LaunchOptions.reportEditor == "fill-gaps", LaunchOptions.usesIsolatedStore {
-            // The mock history has no gaps under the default limit.
+            // The demo history has no gaps under the default limit.
             store.settings.gapLimitMinutes = 60
             return editing.previewGaps(days: periodDays)
         }
@@ -126,15 +126,15 @@ struct ReportView: View {
         }
         guard let name = LaunchOptions.reportEditor,
               let stored = name == "running" ? book.runningTimeEntry : book.timeEntries.last(where: { $0.end != nil }),
-              let entry = MockTimeEntry(stored)
+              let entry = TimeEntryValue(stored)
         else { return }
         switch name {
         case "edit", "running": editing.open(.edit(entry))
         case "split": editing.open(.split(entry))
-        case "activity": if let activity = stored.activity { editing.open(.changeActivity(MockActivity(activity))) }
+        case "activity": if let activity = stored.activity { editing.open(.changeActivity(ActivityValue(activity))) }
         case "overlap":
             editing.open(.edit(entry))
-            // Two minutes before the Time Entry's start, where the mock history has another one.
+            // Two minutes before the Time Entry's start, where the demo history has another one.
             editing.sheet?.start = entry.start.addingTimeInterval(-120)
             // Before applying: changing the text clears the refusal.
             if !LaunchOptions.inputText.isEmpty { editing.sheet?.text = LaunchOptions.inputText }
