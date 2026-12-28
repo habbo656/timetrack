@@ -2,27 +2,27 @@ import AppKit
 import KeyboardShortcuts
 import SwiftUI
 import TimetrackCore
-import TimetrackMockData
+import TimetrackDemoData
 
 /// Holds the app's state and wires the menu bar to the windows.
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    /// Everything the app shows, on the real store or, in isolated runs, on one with the mock history.
-    private let store: PrototypeStore = {
+    /// Everything the app shows, on the real store or, in isolated runs, on one with the demo history.
+    private let store: AppStore = {
         let now = LaunchOptions.now
         let book = ProjectBook.openForApp()
         if LaunchOptions.usesIsolatedStore, !LaunchOptions.startsEmpty {
-            // Reproducible runs hold the mock history, with the mock running Time Entry unless `--tracking off`.
-            let history = MockData.make(now: now)
+            // Reproducible runs hold the demo history, with the demo running Time Entry unless `--tracking off`.
+            let history = DemoData.make(now: now)
             book.seedHistory(LaunchOptions.tracking == false ? history.stoppingTracking(at: now) : history)
         }
         let generator: any SummaryGenerator = switch LaunchOptions.summarize {
         case nil, .model: FoundationModelGenerator()
         case let state?: SimulatedGenerator(state: state)
         }
-        return PrototypeStore(projectBook: book, summaryGenerator: generator)
+        return AppStore(projectBook: book, summaryGenerator: generator)
     }()
-    private var data: MockDataSet { store.data }
+    private var data: ProjectDirectory { store.data }
     private var status: MenuBarStatus {
         MenuBarStatus(book: store.projectBook, projects: data.projects, now: LaunchOptions.now,
                       roundingGridMinutes: store.settings.roundingGridMinutes)

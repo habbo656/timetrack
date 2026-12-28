@@ -10,7 +10,7 @@ Inside `#expect`, write predicates as closures (`contains { $0.isEdited }`), not
 
 The tests (`AppTests/`) run without the app: their target compiles the sources in `App/` itself, except `TimetrackApp.swift` and `AppDelegate.swift`, with the condition `APP_TESTS`, which makes every run an isolated one at a pinned time (`LaunchOptions.arguments`).
 
-- `TestApp` is the fixture: a `PrototypeStore` on an in-memory store with a small history. `whileSavingFails` simulates failed saves.
+- `TestApp` is the fixture: an `AppStore` on an in-memory store with a small history. `whileSavingFails` simulates failed saves.
 - Test the models, not views or windows; CI checks windows by rendering them. Exception: `AwayTimeKeyboardTests` hosts the Away Time dialog to send it keys.
 - Texts are the English source, since the String Catalog is not part of the target; dates follow the Mac's locale and time zone.
 

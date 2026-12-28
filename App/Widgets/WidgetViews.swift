@@ -11,7 +11,7 @@ struct NowWidgetView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             if let running = state.running {
-                let project = running.project.map(MockProject.init)
+                let project = running.project.map(ProjectValue.init)
                 HStack(spacing: 5) {
                     Circle().fill(Color.project(project)).frame(width: 8, height: 8)
                     Text(verbatim: project?.name ?? Format.projectName(nil)).lineLimit(1)
@@ -92,12 +92,12 @@ struct TodayWidgetView: View {
             let shown = state.projects.count > 4 ? 3 : 4
             VStack(alignment: .leading, spacing: 6) {
                 ProjectShareBar(shares: state.projects.map {
-                    ($0.project.map(MockProject.init), Double($0.minutes) / Double(max(state.trackedMinutes, 1)))
+                    ($0.project.map(ProjectValue.init), Double($0.minutes) / Double(max(state.trackedMinutes, 1)))
                 })
                 .padding(.bottom, 2)
                 ForEach(Array(state.projects.prefix(shown).enumerated()), id: \.offset) { _, time in
                     HStack(spacing: 6) {
-                        Circle().fill(Color.project(time.project.map(MockProject.init))).frame(width: 8, height: 8)
+                        Circle().fill(Color.project(time.project.map(ProjectValue.init))).frame(width: 8, height: 8)
                         Text(verbatim: time.project?.name ?? Format.projectName(nil)).lineLimit(1)
                         Spacer(minLength: 4)
                         Text(verbatim: Format.duration(minutes: time.minutes)).monospacedDigit().foregroundStyle(.secondary)

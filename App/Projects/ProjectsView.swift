@@ -124,7 +124,7 @@ private struct ProjectForm: View {
         }
     }
 
-    @ViewBuilder private func lifecycle(of project: MockProject) -> some View {
+    @ViewBuilder private func lifecycle(of project: ProjectValue) -> some View {
         let hasTimeEntries = form.store.hasTimeEntries(projectID: project.id)
         VStack(alignment: .leading, spacing: 6) {
             Button(project.isArchived ? "Unarchive" : "Archive") {
@@ -157,7 +157,7 @@ enum ProjectPalette {
     static let names: [LocalizedStringResource] = ["Blue", "Green", "Amber", "Violet", "Red", "Pink", "Teal", "Lime"]
 
     /// The first colour no Project has yet.
-    static func next(in projects: [MockProject]) -> String {
+    static func next(in projects: [ProjectValue]) -> String {
         let used = Set(projects.map(\.colorHex))
         return colors.first { !used.contains($0) } ?? colors[0]
     }

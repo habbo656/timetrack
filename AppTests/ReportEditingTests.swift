@@ -6,7 +6,7 @@ import Testing
 struct ReportEditingTests {
     let app: TestApp
     let editing: ReportEditing
-    var store: PrototypeStore { app.store }
+    var store: AppStore { app.store }
 
     init() throws {
         app = try TestApp()

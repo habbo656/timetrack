@@ -11,10 +11,10 @@ final class IntroductionModel {
 
     enum Notifications { case notAsked, allowed, denied }
 
-    let store: PrototypeStore
+    let store: AppStore
     private(set) var step: Step = .welcome
     /// Only Projects created in this run can be removed here; older ones belong to the Projects window.
-    private(set) var createdProjects: Set<MockProject.ID> = []
+    private(set) var createdProjects: Set<ProjectValue.ID> = []
     /// Set to the system's state when a run begins.
     var notifications: Notifications = .notAsked
 
@@ -23,7 +23,7 @@ final class IntroductionModel {
     @ObservationIgnored private let close: () -> Void
 
     /// `requestNotifications` asks for permission and returns whether the user gave it.
-    init(store: PrototypeStore, openInputLine: @escaping () -> Void, requestNotifications: @escaping () async -> Bool,
+    init(store: AppStore, openInputLine: @escaping () -> Void, requestNotifications: @escaping () async -> Bool,
          close: @escaping () -> Void) {
         self.store = store
         self.openInputLine = openInputLine
@@ -53,18 +53,18 @@ final class IntroductionModel {
 
     // MARK: Projects
 
-    var projects: [MockProject] { store.data.projects.filter { !$0.isArchived } }
+    var projects: [ProjectValue] { store.data.projects.filter { !$0.isArchived } }
 
     func createProject(named name: String) throws {
         let id = try store.saveProject(nil, name: name, description: "", colorHex: ProjectPalette.next(in: store.data.projects))
         createdProjects.insert(id)
     }
 
-    func canRemove(_ project: MockProject) -> Bool {
+    func canRemove(_ project: ProjectValue) -> Bool {
         createdProjects.contains(project.id) && !store.hasTimeEntries(projectID: project.id)
     }
 
-    func remove(_ project: MockProject) throws {
+    func remove(_ project: ProjectValue) throws {
         try store.deleteProject(project.id)
         createdProjects.remove(project.id)
     }

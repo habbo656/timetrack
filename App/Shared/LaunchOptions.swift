@@ -3,7 +3,7 @@ import TimetrackCore
 
 /// Command-line options, used by the agent's UI feedback loop (see docs/agents/snapshots.md).
 enum LaunchOptions {
-    /// `--now 2026-12-16T15:00:00` pins the app clock for mock data and views; otherwise the real time.
+    /// `--now 2026-12-16T15:00:00` pins the app clock for demo data and views; otherwise the real time.
     /// Cut to the minute, like every stored Time Entry (spec #5).
     static var now: Date {
         guard let value = value(after: "--now") else {
@@ -25,7 +25,7 @@ enum LaunchOptions {
     /// `--activities expanded` opens the Report's list with the Activities of all cards expanded.
     static var expandsActivities: Bool { value(after: "--activities") == "expanded" }
 
-    /// `--tracking on|off` starts with the mock Time Entry running (default) or stopped.
+    /// `--tracking on|off` starts with the demo Time Entry running (default) or stopped.
     static var tracking: Bool? {
         switch value(after: "--tracking") {
         case "on": true
@@ -35,17 +35,17 @@ enum LaunchOptions {
     }
 
     /// `--menu-bar-display icon|duration|total` starts with that menu bar display instead of the icon only.
-    static var menuBarDisplay: MockSettings.MenuBarDisplay? {
-        value(after: "--menu-bar-display").flatMap(MockSettings.MenuBarDisplay.init(rawValue:))
+    static var menuBarDisplay: AppSettings.MenuBarDisplay? {
+        value(after: "--menu-bar-display").flatMap(AppSettings.MenuBarDisplay.init(rawValue:))
     }
 
     /// `--introduction welcome|projects|start|tips` opens the introduction at that step, in an isolated run. Its store is empty,
-    /// as for a new user, unless `--tracking on|off` asks for the mock Projects and history.
+    /// as for a new user, unless `--tracking on|off` asks for the demo Projects and history.
     static var introduction: IntroductionModel.Step? {
         value(after: "--introduction").flatMap(IntroductionModel.Step.init(rawValue:))
     }
 
-    /// An isolated run without the mock Projects and history.
+    /// An isolated run without the demo Projects and history.
     static var startsEmpty: Bool { introduction != nil && tracking == nil }
 
     /// `--project new|<name>` pre-selects that Project, for the `projects` snapshot.

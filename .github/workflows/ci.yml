@@ -61,7 +61,7 @@ jobs:
         if: "!cancelled() && steps.build.outcome == 'success'"
         timeout-minutes: 10
         run: .github/ci/render-windows.sh build/windows
-      # Also after a failure: the pictures that did render help to find the cause. Mock data only.
+      # Also after a failure: the pictures that did render help to find the cause. Demo data only.
       - name: Attach pictures of the windows
         if: "!cancelled() && steps.windows.outcome != 'skipped'"
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

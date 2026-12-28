@@ -14,7 +14,7 @@ extension KeyboardShortcuts.Name {
 /// included. Esc, a click outside or submitting closes it.
 @MainActor
 final class InputLineController: NSObject, NSWindowDelegate {
-    private let data: () -> MockDataSet
+    private let data: () -> ProjectDirectory
     private let parse: (String) -> Result<InputLineCommand, InputLineRejection>
     private let suggest: (String) -> [InputLineModel.Suggestion]
     private let running: () -> InputLineModel.Running?
@@ -30,7 +30,7 @@ final class InputLineController: NSObject, NSWindowDelegate {
 
     /// `data` (Projects for `@` completion) and `running` are read on every opening; `parse` and `suggest`
     /// read the real Projects and Activities; `submit` receives the command after the panel closed.
-    init(data: @escaping () -> MockDataSet, parse: @escaping (String) -> Result<InputLineCommand, InputLineRejection>,
+    init(data: @escaping () -> ProjectDirectory, parse: @escaping (String) -> Result<InputLineCommand, InputLineRejection>,
          suggest: @escaping (String) -> [InputLineModel.Suggestion], running: @escaping () -> InputLineModel.Running?, submit: @escaping (InputLineCommand) -> Void) {
         self.data = data
         self.parse = parse

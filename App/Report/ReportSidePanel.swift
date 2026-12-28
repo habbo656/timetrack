@@ -3,7 +3,7 @@ import TimetrackCore
 
 /// Summary of the visible period: per Day, per Project: rounded duration, Project Summary, Activities.
 struct ReportSidePanel: View {
-    let model: ReportPrototypeModel
+    let model: ReportModel
     let period: ReportPeriod
     /// The Days shown (weekend possibly hidden).
     let days: [DayGroup]
@@ -223,7 +223,7 @@ private struct ProjectTotals: View {
 
 /// A Project's colour, name and time.
 private struct ProjectHeading: View {
-    let project: MockProject?
+    let project: ProjectValue?
     let minutes: Int
 
     var body: some View {
@@ -280,7 +280,7 @@ private struct ProjectCard: View {
     @Environment(ReportEditing.self) private var editing
     @State private var isHovered = false
     /// The Activities whose Time Entries are shown.
-    @State private var expandedActivities: Set<MockActivity.ID> = []
+    @State private var expandedActivities: Set<ActivityValue.ID> = []
     @FocusState private var isEditorFocused: Bool
     /// The Project Summary while it is edited in place.
     private var draft: SummaryDraft? { editing.store.summaryDrafts[group.id] }
@@ -474,7 +474,7 @@ private struct ActivityRow: View {
     }
 
     /// The Activity's Time Entry on this Day, unless it has several.
-    private var onlyTimeEntry: MockTimeEntry? {
+    private var onlyTimeEntry: TimeEntryValue? {
         group.segments.count == 1 ? group.segments[0].entry : nil
     }
 

@@ -101,10 +101,10 @@ struct AwayTimeView: View {
 /// An Activity's description with its Project colour and name.
 private struct ActivityLabel: View {
     let activity: Activity
-    let data: MockDataSet
+    let data: ProjectDirectory
 
     /// As VoiceOver reads it.
-    static func text(_ activity: Activity, data: MockDataSet) -> String {
+    static func text(_ activity: Activity, data: ProjectDirectory) -> String {
         "\(activity.descriptionText), \(Format.projectName(data.project(activity.project?.id)))"
     }
 

@@ -15,7 +15,7 @@ final class TestClock {
 final class TestApp {
     let clock = TestClock()
     let book: ProjectBook
-    let store: PrototypeStore
+    let store: AppStore
     let acme: UUID
     let website: UUID
     let legacy: UUID
@@ -39,7 +39,7 @@ final class TestApp {
             try book.submitInputLine(text)
         }
         clock.now = LaunchOptions.now
-        store = PrototypeStore(projectBook: book, summaryGenerator: SimulatedGenerator(state: .available))
+        store = AppStore(projectBook: book, summaryGenerator: SimulatedGenerator(state: .available))
         store.onSaveFailure = { [unowned self] in failures.append($0) }
     }
 
@@ -61,8 +61,8 @@ final class TestApp {
             .map { "\(time($0.start))–\($0.end.map(time) ?? "") \($0.activity.map(book.inputText) ?? "?")" }
     }
 
-    func entry(at hour: Int, _ minute: Int = 0) throws -> MockTimeEntry {
-        try #require(book.timeEntries.first { $0.start == Self.at(hour, minute) }.flatMap(MockTimeEntry.init))
+    func entry(at hour: Int, _ minute: Int = 0) throws -> TimeEntryValue {
+        try #require(book.timeEntries.first { $0.start == Self.at(hour, minute) }.flatMap(TimeEntryValue.init))
     }
 
     /// Runs `body` while every save fails.
@@ -72,9 +72,9 @@ final class TestApp {
         try body()
     }
 
-    var model: ReportPrototypeModel {
-        ReportPrototypeModel(data: store.data, book: book, historyRevision: store.historyRevision, openedAt: LaunchOptions.now,
-                             roundingGridMinutes: 15)
+    var model: ReportModel {
+        ReportModel(data: store.data, book: book, historyRevision: store.historyRevision, openedAt: LaunchOptions.now,
+                    roundingGridMinutes: 15)
     }
 }
 

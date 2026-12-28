@@ -3,7 +3,7 @@ import SwiftUI
 /// Month grid, Monday first: each Day shows its tracked time and a bar with the coloured Project shares; the Days Off
 /// lie across the cells.
 struct ReportMonthGrid: View {
-    let model: ReportPrototypeModel
+    let model: ReportModel
     let weeks: [[Date?]]
     /// The month's Days by their start, from one core query.
     let groups: [Date: DayGroup]

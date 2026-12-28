@@ -6,7 +6,7 @@ let package = Package(
     platforms: [.macOS("27.0")],
     products: [
         .library(name: "TimetrackCore", targets: ["TimetrackCore"]),
-        .library(name: "TimetrackMockData", targets: ["TimetrackMockData"]),
+        .library(name: "TimetrackDemoData", targets: ["TimetrackDemoData"]),
     ],
     targets: [
         // Domain behaviour. Public API is the primary test seam.
@@ -14,7 +14,7 @@ let package = Package(
         .testTarget(name: "TimetrackCoreTests", dependencies: ["TimetrackCore"], resources: [.copy("Stores")]),
 
         // Demo data of isolated runs.
-        .target(name: "TimetrackMockData", dependencies: ["TimetrackCore"]),
-        .testTarget(name: "TimetrackMockDataTests", dependencies: ["TimetrackMockData"]),
+        .target(name: "TimetrackDemoData", dependencies: ["TimetrackCore"]),
+        .testTarget(name: "TimetrackDemoDataTests", dependencies: ["TimetrackDemoData"]),
     ]
 )

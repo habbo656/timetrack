@@ -5,11 +5,11 @@ import TimetrackCore
 /// Completing the `@` word of a Project while an Activity is typed.
 struct ProjectNameCompletionTests {
     /// Not in alphabetical order; Legacy is archived.
-    let data = MockDataSet(projects: [("Website", false), ("Acme", false), ("Internal", false), ("Legacy", true)].map {
-        MockProject(id: UUID(), name: $0, description: nil, colorHex: "#3B82F6", isArchived: $1)
+    let data = ProjectDirectory(projects: [("Website", false), ("Acme", false), ("Internal", false), ("Legacy", true)].map {
+        ProjectValue(id: UUID(), name: $0, description: nil, colorHex: "#3B82F6", isArchived: $1)
     })
 
-    func project(_ name: String) -> MockProject {
+    func project(_ name: String) -> ProjectValue {
         data.projects.first { $0.name == name }!
     }
 

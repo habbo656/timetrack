@@ -35,7 +35,7 @@ The clock stands still at `--now`: running times do not grow, and a Time Entry s
 
 ## Isolated runs
 
-Runs with `--snapshot`, `--describe-menubar`, `--introduction` or `--now` are isolated: they use an in-memory store with mock data. A plain run reads and writes the real store in Application Support (`docs/adr/0006-project-store-location-and-demo-seeding.md`). So does a run whose only option of these is incomplete or mistyped: `--snapshot` without a path, `--introduction` with an unknown step, `--now` without a value. A `--now` value the app cannot read still isolates and counts as the present time.
+Runs with `--snapshot`, `--describe-menubar`, `--introduction` or `--now` are isolated: they use an in-memory store with demo data. A plain run reads and writes the real store in Application Support (`docs/adr/0006-project-store-location-and-demo-seeding.md`). So does a run whose only option of these is incomplete or mistyped: `--snapshot` without a path, `--introduction` with an unknown step, `--now` without a value. A `--now` value the app cannot read still isolates and counts as the present time.
 
 Isolated runs also
 
@@ -81,10 +81,10 @@ Isolated runs also
 
 | Option | Effect |
 | --- | --- |
-| `--now 2026-12-17T15:20:00` | Pins the clock, in the Mac's time zone, for reproducible mock data: the week before and the week up to that moment |
+| `--now 2026-12-17T15:20:00` | Pins the clock, in the Mac's time zone, for reproducible demo data: the week before and the week up to that moment |
 | `--snapshot <target> <png>` | See **Snapshot targets** |
 | `--describe-menubar` | Prints icon, title, tooltip and menu as text and quits |
-| `--tracking on\|off` | Starts with the mock Time Entry running or stopped. The mock history is seeded into the isolated store, so the menu bar shows the running Time Entry and the Input Line suggests its Activities |
+| `--tracking on\|off` | Starts with the demo Time Entry running or stopped. The demo history is seeded into the isolated store, so the menu bar shows the running Time Entry and the Input Line suggests its Activities |
 | `--submit "<text>"` | Submits that text to the Input Line at launch (`--submit stop` stops), before the snapshot or `--describe-menubar` |
 | `--menu-bar-display icon\|duration\|total` | Sets the initial menu bar display |
 | `-AppleLanguages "(de)" -AppleLocale de_DE` | Renders in German. Append it, like the next one |
@@ -107,7 +107,7 @@ Isolated runs also
 | --- | --- |
 | `edit`, `running`, `create`, `split`, `activity` | That editor |
 | `overlap` | An edit refused for overlapping |
-| `fill-gaps` | The preview of filling gaps with the limit raised to 60 minutes, since the mock history has only long gaps |
+| `fill-gaps` | The preview of filling gaps with the limit raised to 60 minutes, since the demo history has only long gaps |
 | `day-off` | The dialog for a new Day Off |
 | `days-off` | The dialog for an existing period |
 
@@ -129,7 +129,7 @@ Isolated runs also
 | `--export-template "<text>"` | Replaces the Export Template, e.g. by a faulty one |
 | `--target-hours planned\|change\|edit` | With the `hours` tab: plans a change of the Target Hours. `change` and `edit` snapshot the dialog for new ones or for the planned change instead of the window |
 | `--overtime-balance set\|change` | With the `hours` tab: sets the Overtime Balance to −3:15 a month ago. `change` snapshots its dialog, whose balance `--input-text` replaces, e.g. by an invalid one |
-| `--introduction welcome\|projects\|start\|tips` | Picks the step. Also without `--snapshot`, to click through it on an isolated store. The store is empty, as for a new user; `--tracking on\|off` fills it with the mock history |
+| `--introduction welcome\|projects\|start\|tips` | Picks the step. Also without `--snapshot`, to click through it on an isolated store. The store is empty, as for a new user; `--tracking on\|off` fills it with the demo history |
 | `--shortcut-conflict input-source\|other` | With `introduction` (step `start`) or `settings`: pretends that macOS uses the shortcut of the Input Line itself, which shows the notice about it |
 
 ## When something goes wrong

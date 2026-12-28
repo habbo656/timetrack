@@ -10,7 +10,7 @@ final class AwayTimeModel {
         case lastActivity = "last", newActivity = "new", existingActivity = "existing", discard
     }
 
-    @ObservationIgnored private let store: PrototypeStore
+    @ObservationIgnored private let store: AppStore
     /// Grows when the user leaves again before answering.
     var awayTime: AwayTime
     private let resolve: (AwayTimeAssignment, _ thenTracking: Bool) -> Void
@@ -22,7 +22,7 @@ final class AwayTimeModel {
     var existingActivityID: UUID?
     var keepsTracking = true
 
-    init(store: PrototypeStore, awayTime: AwayTime, choice: Choice = .lastActivity, newActivityText: String = "",
+    init(store: AppStore, awayTime: AwayTime, choice: Choice = .lastActivity, newActivityText: String = "",
          resolve: @escaping (AwayTimeAssignment, Bool) -> Void) {
         self.store = store
         self.awayTime = awayTime
@@ -33,7 +33,7 @@ final class AwayTimeModel {
     }
 
     /// The Projects, for colours and names; read live, as Projects can change while the dialog is open.
-    var data: MockDataSet { store.data }
+    var data: ProjectDirectory { store.data }
 
     var lastActivity: Activity { awayTime.lastActivity }
 

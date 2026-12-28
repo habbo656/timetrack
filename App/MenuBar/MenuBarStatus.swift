@@ -1,7 +1,7 @@
 import Foundation
 import TimetrackCore
 
-extension MockSettings.MenuBarDisplay {
+extension AppSettings.MenuBarDisplay {
     var title: String {
         switch self {
         case .iconOnly: String(localized: "Icon Only", comment: "Menu bar display setting")
@@ -15,7 +15,7 @@ extension MockSettings.MenuBarDisplay {
 struct MenuBarStatus {
     struct Running {
         let activity: String
-        let project: MockProject?
+        let project: ProjectValue?
         let minutes: Int
     }
 
@@ -26,7 +26,7 @@ struct MenuBarStatus {
 
     /// Real tracking from the core; `projects` gives the Project's presentation.
     @MainActor
-    init(book: ProjectBook, projects: [MockProject], now: Date, roundingGridMinutes: Int) {
+    init(book: ProjectBook, projects: [ProjectValue], now: Date, roundingGridMinutes: Int) {
         todayMinutes = book.trackedMinutes(onDayOf: now, calendar: .timetrack, roundingGridMinutes: roundingGridMinutes)
         running = book.runningTimeEntry.flatMap { entry in
             guard let activity = entry.activity else { return nil }
@@ -54,7 +54,7 @@ struct MenuBarStatus {
     }
 
     /// Text next to the icon; empty for icon only, and for the running duration while idle.
-    func buttonTitle(_ display: MockSettings.MenuBarDisplay) -> String {
+    func buttonTitle(_ display: AppSettings.MenuBarDisplay) -> String {
         switch display {
         case .iconOnly: ""
         case .runningDuration: running.map { Format.duration(minutes: $0.minutes) } ?? ""

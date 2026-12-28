@@ -3,9 +3,9 @@ import Testing
 @testable import TimetrackCore
 
 @MainActor
-struct ReportPrototypeModelTests {
+struct ReportModelTests {
     let app: TestApp
-    var model: ReportPrototypeModel { app.model }
+    var model: ReportModel { app.model }
 
     init() throws { app = try TestApp() }
 

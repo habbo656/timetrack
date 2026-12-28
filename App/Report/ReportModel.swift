@@ -22,9 +22,9 @@ extension ReportPeriod {
 /// The visible part of one Time Entry on one Day (Time Entries crossing midnight yield two segments).
 struct EntrySegment: Identifiable {
     let id: String
-    let entry: MockTimeEntry
-    let activity: MockActivity
-    let project: MockProject?
+    let entry: TimeEntryValue
+    let activity: ActivityValue
+    let project: ProjectValue?
     /// The Day's start.
     let day: Date
     var start: Date
@@ -43,8 +43,8 @@ struct EntrySegment: Identifiable {
 }
 
 struct ActivityGroup: Identifiable {
-    var id: MockActivity.ID { activity.id }
-    let activity: MockActivity
+    var id: ActivityValue.ID { activity.id }
+    let activity: ActivityValue
     let segments: [EntrySegment]
     var minutes: Int { segments.reduce(0) { $0 + $1.minutes } }
 }
@@ -53,12 +53,12 @@ struct ProjectGroup: Identifiable {
     /// One Project (`nil`: No Project) on one Day, by the Day's start.
     struct ID: Hashable {
         let day: Date
-        let projectID: MockProject.ID?
+        let projectID: ProjectValue.ID?
     }
 
     let id: ID
     /// `nil` is the "No Project" group.
-    let project: MockProject?
+    let project: ProjectValue?
     let activities: [ActivityGroup]
     let summary: ProjectSummary?
     let roundedMinutes: Int
@@ -68,9 +68,9 @@ struct ProjectGroup: Identifiable {
 
 /// One Project over the whole period.
 struct ProjectTotalRow: Identifiable {
-    let id: MockProject.ID?
+    let id: ProjectValue.ID?
     /// `nil` is the "No Project" group.
-    let project: MockProject?
+    let project: ProjectValue?
     let minutes: Int
     /// The part of the period's tracked time, 0...1.
     let share: Double
@@ -105,8 +105,8 @@ struct PeriodReport {
 }
 
 @MainActor
-struct ReportPrototypeModel {
-    let data: MockDataSet
+struct ReportModel {
+    let data: ProjectDirectory
     let book: ProjectBook
     /// Differs after each change to the history, working hours or Project Summaries, so that SwiftUI updates the views given this model.
     let historyRevision: Int
@@ -181,7 +181,7 @@ struct ReportPrototypeModel {
             return ProjectGroup(
                 id: .init(day: dayStart, projectID: projectID),
                 project: data.project(projectID),
-                activities: group.activities.map { ActivityGroup(activity: MockActivity($0.activity), segments: $0.segments.map(segment)) },
+                activities: group.activities.map { ActivityGroup(activity: ActivityValue($0.activity), segments: $0.segments.map(segment)) },
                 summary: group.summary,
                 roundedMinutes: group.roundedMinutes,
                 share: group.share)
@@ -220,8 +220,8 @@ struct ReportPrototypeModel {
 
     private func segment(_ segment: ReportSegment) -> EntrySegment {
         // The Report holds only Time Entries with an Activity.
-        let activity = MockActivity(segment.timeEntry.activity!)
-        let entry = MockTimeEntry(segment.timeEntry)!
+        let activity = ActivityValue(segment.timeEntry.activity!)
+        let entry = TimeEntryValue(segment.timeEntry)!
         return EntrySegment(id: segment.id, entry: entry, activity: activity, project: data.project(activity.projectID),
                             day: calendar.startOfDay(for: segment.start), start: segment.start, end: segment.end, isRunning: segment.isRunning)
     }
