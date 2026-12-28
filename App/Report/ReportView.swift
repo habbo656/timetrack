@@ -113,7 +113,7 @@ struct ReportView: View {
 
     /// `--report-editor` opens an editor for the `report-editor` snapshot.
     private func openLaunchEditor() {
-        if LaunchOptions.reportEditor == "fill-gaps", LaunchOptions.usesIsolatedStore {
+        if LaunchOptions.reportEditor == "fill-gaps" {
             // The demo history has no gaps under the default limit.
             store.settings.gapLimitMinutes = 60
             return editing.previewGaps(days: periodDays)

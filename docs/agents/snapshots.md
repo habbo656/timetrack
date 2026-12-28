@@ -45,13 +45,7 @@ Isolated runs also
 - do not update the widgets
 - never change the system login items
 
-**The other options in a plain run.** Most have no effect. These do:
-
-| Option | In a plain run |
-| --- | --- |
-| `--submit` | **Changes the real store:** starts or stops tracking |
-| `--report-editor` | Opens the editor on real data when the Report opens. `overlap` also applies its edit, which **changes the real store** if nothing overlaps; `fill-gaps` does nothing |
-| `--report-period`, `--report-date`, `--activities`, `--project`, `--settings-tab`, `--menu-bar-display` | Only change what is shown, not what is stored |
+**The other options in a plain run** cannot change the real store. `--report-period`, `--report-date`, `--activities`, `--project`, `--settings-tab` and `--menu-bar-display` change what is shown, not what is stored; the rest have no effect.
 
 **Global shortcuts are not isolated.** They are stored in the preferences, not in the store: recording one in an isolated run changes it for the real app, too.
 

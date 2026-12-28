@@ -7,4 +7,4 @@ Compiling them only into Debug builds was rejected: then the app a user installs
 ## Consequences
 
 - The options are read from the command line only. Without them, the app creates no demo data; the widget gallery uses the demo Projects for its examples.
-- An option that writes, simulates or replaces something must have an effect only in isolated runs (docs/adr/0006). Two older ones do not check that: `--submit` and `--report-editor overlap` can change the user's store in a plain run, as the documentation says.
+- An option that writes, simulates or replaces something must have an effect only in isolated runs (docs/adr/0006). `LaunchOptions` checks that where it reads the option.
