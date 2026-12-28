@@ -1,7 +1,6 @@
 import Foundation
 import Testing
 @testable import TimetrackCore
-import TimetrackMockData
 
 @MainActor
 struct PrototypeStoreTests {
@@ -20,6 +19,10 @@ struct PrototypeStoreTests {
         #expect(store.attempt("Not saved") {} onFailure: { restored += 1 })
         #expect(app.failures.count == 1)
         #expect(restored == 1)
+    }
+
+    @Test func theMenuBarShowsTheIconOnlyByDefault() {
+        #expect(store.settings.menuBarDisplay == .iconOnly)
     }
 
     @Test func aChangedSettingIsStored() {
@@ -124,6 +127,15 @@ struct PrototypeStoreTests {
         #expect(await waitUntil { store.undoManager.canUndo })
         store.undoManager.undo()
         #expect(app.history == history)
+    }
+
+    // MARK: Projects
+
+    @Test func archivingHidesAProjectFromCompletion() throws {
+        try store.setProject(app.acme, archived: true)
+        #expect(store.data.projectCompletions(for: "Fix @ac").isEmpty)
+        try store.setProject(app.acme, archived: false)
+        #expect(store.data.projectCompletions(for: "Fix @ac").map(\.name) == ["Acme"])
     }
 
     // MARK: Project Summary drafts

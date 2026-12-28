@@ -1,5 +1,5 @@
 import SwiftUI
-import TimetrackMockData
+import TimetrackCore
 
 /// Projects as coloured segments, each as wide as its Project Share.
 struct ProjectShareBar: View {

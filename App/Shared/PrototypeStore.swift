@@ -1,11 +1,10 @@
 import AppKit
 import Observation
 import TimetrackCore
-import TimetrackMockData
 
 /// The app's state, shared by the menu bar and all windows. Projects (#15), tracking (#16), the Report (#21), its
-/// editing (#24), working hours (#22) and Project Summaries (#25) come from TimetrackCore's `ProjectBook`. `data` holds a
-/// copy of the Projects, but no Activities, Time Entries, Days Off or Project Summaries.
+/// editing (#24), working hours (#22) and Project Summaries (#25) come from TimetrackCore's `ProjectBook`. `data` holds
+/// copies of the Projects.
 @MainActor
 @Observable
 final class PrototypeStore {
@@ -19,7 +18,7 @@ final class PrototypeStore {
     var settings: MockSettings {
         didSet {
             guard !isRestoringSettings else { return }
-            attempt(saveSettingMessage) { try storeSettings(changedFrom: oldValue) } onFailure: { settings = Self.storedSettings(in: projectBook) }
+            attempt(saveSettingMessage) { try storeSettings(changedFrom: oldValue) } onFailure: { settings = MockSettings(projectBook) }
             onChange?()
         }
     }
@@ -85,7 +84,7 @@ final class PrototypeStore {
     /// Generates Project Summaries; observable itself.
     @ObservationIgnored let summarizer: Summarizer
 
-    init(data: MockDataSet, projectBook: ProjectBook, summaryGenerator: any SummaryGenerator) {
+    init(projectBook: ProjectBook, summaryGenerator: any SummaryGenerator) {
         self.projectBook = projectBook
         summarizer = Summarizer(book: projectBook, generator: summaryGenerator)
         if let usesModel = LaunchOptions.summarizesWithModel { try? summarizer.setSummarizesWithModel(usesModel) }
@@ -94,14 +93,8 @@ final class PrototypeStore {
         summaryPrompt = projectBook.summaryPrompt
         if let template = LaunchOptions.exportTemplate { try? projectBook.setExportTemplate(template) }
         exportTemplate = projectBook.exportTemplate
-        var data = data
-        data.projects = Self.projects(in: projectBook)
-        data.activities = []
-        data.timeEntries = []
-        data.daysOff = []
-        data.projectSummaries = []
-        self.data = data
-        var settings = Self.storedSettings(in: projectBook)
+        data = MockDataSet(projects: projectBook.projects.map(MockProject.init))
+        var settings = MockSettings(projectBook)
         if let display = LaunchOptions.menuBarDisplay { settings.menuBarDisplay = display }
         // Assigned once, complete: each assignment after the first runs `didSet`, which would store the defaults
         // of the settings not loaded yet over the user's values.
@@ -130,22 +123,6 @@ final class PrototypeStore {
 
     private var saveSettingMessage: String {
         String(localized: "The setting could not be saved.", comment: "Hint after saving failed")
-    }
-
-    /// The settings stored with the data (docs/adr/0001).
-    private static func storedSettings(in book: ProjectBook) -> MockSettings {
-        var settings = MockSettings()
-        settings.showsWeekend = book.showsWeekend
-        settings.roundingGridMinutes = book.roundingGridMinutes
-        settings.gapLimitMinutes = book.gapLimitMinutes
-        settings.launchesAtLogin = book.launchesAtLogin
-        settings.isReminderOn = book.isReminderOn
-        settings.reminderDelayMinutes = book.reminderDelayMinutes
-        settings.reminderIntervalMinutes = book.reminderIntervalMinutes
-        settings.inactivityMinutes = book.inactivityMinutes
-        settings.shortAwayMinutes = book.shortAwayMinutes
-        if let display = book.menuBarDisplay.flatMap(MockSettings.MenuBarDisplay.init(rawValue:)) { settings.menuBarDisplay = display }
-        return settings
     }
 
     /// Stores what changed and applies it to the system.
@@ -276,10 +253,10 @@ final class PrototypeStore {
     }
 
     /// Parses an Activity typed in an editor; `keeping` stays valid as `@Name` although archived.
-    func parseActivity(_ text: String, keeping projectID: MockProject.ID?) -> Result<ParsedActivity, InputLineError> {
+    func parseActivity(_ text: String, keeping projectID: MockProject.ID?) -> Result<ParsedActivity, InputLineRejection> {
         // `ProjectBook` is not observable: reading the Projects updates an open editor when they change.
         _ = data.projects
-        return projectBook.parseActivity(text, keeping: projectID.flatMap(projectBook.project)).mapError(InputLineError.init)
+        return projectBook.parseActivity(text, keeping: projectID.flatMap(projectBook.project))
     }
 
     // MARK: Project Summaries
@@ -389,11 +366,11 @@ final class PrototypeStore {
     }
 
     /// Parses the Input Line against the real Projects, in the input line's terms.
-    func parseInputLine(_ text: String) -> Result<InputLineCommand, InputLineError> {
+    func parseInputLine(_ text: String) -> Result<InputLineCommand, InputLineRejection> {
         switch projectBook.parseInputLine(text) {
         case let .success(.start(description, project)): .success(.start(description: description, projectID: project?.id))
         case .success(.stop): .success(.stop)
-        case let .failure(rejection): .failure(InputLineError(rejection))
+        case let .failure(rejection): .failure(rejection)
         }
     }
 
@@ -443,7 +420,6 @@ final class PrototypeStore {
         guard let project = projectBook.project(id) else { return }
         defer { syncProjects() }
         try projectBook.delete(project)
-        data = data.deletingProject(id)
         // Like its stored Project Summaries.
         summaryDrafts = summaryDrafts.filter { $0.key.projectID != id }
     }
@@ -455,13 +431,7 @@ final class PrototypeStore {
     }
 
     private func syncProjects() {
-        data.projects = Self.projects(in: projectBook)
-    }
-
-    private static func projects(in book: ProjectBook) -> [MockProject] {
-        book.projects.map {
-            MockProject(id: $0.id, name: $0.name, description: $0.descriptionText, colorHex: $0.colorHex, isArchived: $0.isArchived)
-        }
+        data.projects = projectBook.projects.map(MockProject.init)
     }
 }
 
@@ -476,31 +446,5 @@ final class SummaryDraft {
     init(text: String) {
         self.text = text
         original = text
-    }
-}
-
-extension MockActivity {
-    /// The core's Activity in the prototype UI's terms, with the same id.
-    init(_ activity: Activity) {
-        self.init(id: activity.id, description: activity.descriptionText, projectID: activity.project?.id)
-    }
-}
-
-extension MockTimeEntry {
-    /// The core's Time Entry in the prototype UI's terms, with the same id; `nil` without an Activity.
-    init?(_ entry: TimeEntry) {
-        guard let activity = entry.activity else { return nil }
-        self.init(id: entry.id, activityID: activity.id, start: entry.start, end: entry.end)
-    }
-}
-
-extension InputLineError {
-    init(_ rejection: InputLineRejection) {
-        self = switch rejection {
-        case .empty: .empty
-        case let .unknownProject(name): .unknownProject(name)
-        case .multipleProjects: .multipleProjects
-        case .missingDescription: .missingDescription
-        }
     }
 }

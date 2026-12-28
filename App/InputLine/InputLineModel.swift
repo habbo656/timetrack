@@ -1,6 +1,13 @@
 import Foundation
 import Observation
-import TimetrackMockData
+import TimetrackCore
+
+/// What a submitted Input Line asks for.
+enum InputLineCommand: Equatable {
+    /// Start tracking the Activity with this description and Project (`nil`: No Project).
+    case start(description: String, projectID: MockProject.ID?)
+    case stop
+}
 
 /// State of one opening of the input line: the typed text, the suggestion rows and the selected row.
 /// Parsing, suggestions and the running Activity come from TimetrackCore; `@` completion from the
@@ -45,7 +52,7 @@ final class InputLineModel {
     let data: MockDataSet
     /// The running Activity as it was when the input line opened; `nil` while idle.
     let running: Running?
-    private let parse: (String) -> Result<InputLineCommand, InputLineError>
+    private let parse: (String) -> Result<InputLineCommand, InputLineRejection>
     private let suggest: (String) -> [Suggestion]
     private let submit: (InputLineCommand) -> Void
     private let close: () -> Void
@@ -63,9 +70,9 @@ final class InputLineModel {
     /// Index into `rows`; `nil` submits the typed text on Enter.
     var selection: Int?
     /// Set when Enter was refused; cleared on the next edit.
-    private var submitError: InputLineError?
+    private var submitError: InputLineRejection?
 
-    init(data: MockDataSet, running: Running?, text: String = "", parse: @escaping (String) -> Result<InputLineCommand, InputLineError>,
+    init(data: MockDataSet, running: Running?, text: String = "", parse: @escaping (String) -> Result<InputLineCommand, InputLineRejection>,
          suggest: @escaping (String) -> [Suggestion], submit: @escaping (InputLineCommand) -> Void, close: @escaping () -> Void) {
         self.data = data
         self.running = running

@@ -1,10 +1,11 @@
 import Foundation
 import Testing
+import TimetrackCore
 @testable import TimetrackMockData
 
-/// The mock data must exercise every case the Phase 1 UI renders, whatever moment it is generated at.
+/// The mock data must exercise every case the windows render, whatever moment it is generated at.
 struct MockDataTests {
-    static let calendar = MockData.calendar
+    static let calendar = Calendar.timetrack
 
     static func date(_ y: Int, _ m: Int, _ d: Int, _ h: Int, _ min: Int) -> Date {
         calendar.date(from: DateComponents(year: y, month: m, day: d, hour: h, minute: min))!
@@ -18,20 +19,17 @@ struct MockDataTests {
         date(2026, 12, 20, 23, 0),
     ]
 
-    /// The app seeds these into its Project store; the mock history must keep pointing at them.
+    /// Isolated runs create these in their store; the mock history must keep pointing at them.
     @Test func demoProjectsHaveFixedIdsTheHistoryUses() {
         let data = MockData.make(now: Self.moments[0])
         #expect(MockData.demoProjects.map { $0.id.uuidString.suffix(4) } == ["0001", "0002", "0003", "0004"])
-        #expect(data.projects == MockData.demoProjects)
         #expect(Set(data.activities.compactMap { $0.projectID }) == Set(MockData.demoProjects.map { $0.id }))
     }
 
-    @Test(arguments: moments)
-    func hasSeveralProjectsWithDistinctColoursOneArchived(now: Date) {
-        let data = MockData.make(now: now)
-        #expect(data.projects.count >= 3)
-        #expect(Set(data.projects.map(\.colorHex)).count == data.projects.count)
-        #expect(data.projects.filter { $0.isArchived }.count == 1)
+    @Test func hasSeveralProjectsWithDistinctColoursOneArchived() {
+        #expect(MockData.demoProjects.count >= 3)
+        #expect(Set(MockData.demoProjects.map(\.colorHex)).count == MockData.demoProjects.count)
+        #expect(MockData.demoProjects.filter { $0.isArchived }.count == 1)
     }
 
     @Test(arguments: moments)
@@ -39,7 +37,8 @@ struct MockDataTests {
         let data = MockData.make(now: now)
         #expect(data.activities.contains { $0.projectID == nil })
         #expect(data.activities.contains { $0.projectID != nil })
-        #expect(data.activities.allSatisfy { $0.projectID == nil || data.project($0.projectID) != nil })
+        let projects = Set(MockData.demoProjects.map(\.id))
+        #expect(data.activities.allSatisfy { activity in activity.projectID.map { projects.contains($0) } ?? true })
     }
 
     @Test(arguments: moments)
@@ -65,8 +64,8 @@ struct MockDataTests {
     func exactlyOneTimeEntryRunsAndEndsAreAfterStarts(now: Date) {
         let data = MockData.make(now: now)
         #expect(data.timeEntries.filter { $0.isRunning }.count == 1)
-        #expect(data.runningTimeEntry!.start < now)
-        #expect(Self.calendar.isDate(data.runningTimeEntry!.start, inSameDayAs: now))
+        #expect(data.timeEntries.first { $0.isRunning }!.start < now)
+        #expect(Self.calendar.isDate(data.timeEntries.first { $0.isRunning }!.start, inSameDayAs: now))
         #expect(data.timeEntries.allSatisfy { entry in entry.end.map { $0 > entry.start } ?? true })
     }
 
@@ -100,5 +99,16 @@ struct MockDataTests {
         let data = MockData.make(now: now)
         let dayOff = data.daysOff.first!.lowerBound
         #expect(!data.timeEntries.contains { Self.calendar.isDate($0.start, inSameDayAs: dayOff) })
+    }
+
+    /// `--tracking off`.
+    @Test func stoppingTrackingEndsTheRunningTimeEntry() throws {
+        let data = MockData.make(now: Self.moments[2])
+        let running = try #require(data.timeEntries.first { $0.isRunning })
+        let stopped = data.stoppingTracking(at: Self.moments[2])
+        #expect(stopped.timeEntries.count == data.timeEntries.count)
+        #expect(stopped.timeEntries.first { $0.id == running.id }?.end == Self.moments[2])
+        // Without a length it disappears.
+        #expect(data.stoppingTracking(at: running.start).timeEntries == data.timeEntries.filter { !$0.isRunning })
     }
 }

@@ -2,7 +2,6 @@ import AppKit
 import KeyboardShortcuts
 import SwiftUI
 import TimetrackCore
-import TimetrackMockData
 
 /// The introduction for new users (#81): sets up the first Projects and starts the first Activity in four steps.
 struct IntroductionView: View {

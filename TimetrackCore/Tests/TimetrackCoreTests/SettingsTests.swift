@@ -5,6 +5,20 @@ import TimetrackCore
 /// Settings persisted in the store like all other data (docs/adr/0001; ticket #16: the menu bar display).
 @MainActor
 struct SettingsTests {
+    /// Defaults from spec #5; the app defines none of its own except the menu bar display.
+    @Test func aNewStoreHasTheSpecifiedDefaults() throws {
+        let book = try ProjectBook(inMemory: true)
+        #expect(book.launchesAtLogin)
+        #expect(book.inactivityMinutes == 10)
+        #expect(book.shortAwayMinutes == 5)
+        #expect(book.isReminderOn)
+        #expect(book.reminderDelayMinutes == 10)
+        #expect(book.reminderIntervalMinutes == 30)
+        #expect(book.roundingGridMinutes == 15)
+        #expect(book.showsWeekend)
+        #expect(book.gapLimitMinutes == 15)
+    }
+
     @Test func menuBarDisplayIsUnsetInANewStore() throws {
         let book = try ProjectBook(inMemory: true)
         #expect(book.menuBarDisplay == nil)

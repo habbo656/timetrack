@@ -8,11 +8,36 @@ timeout 20 build/Build/Products/Debug/Timetrack.app/Contents/MacOS/Timetrack --n
 
 The menu cannot be snapshotted. The only way to check it is `--describe-menubar`, which prints icon, title, tooltip and the menu as text and quits.
 
-The options are read in `App/Shared/LaunchOptions.swift`. Add new window names to `AppDelegate.takeSnapshot` as UI tickets add windows.
+The options are part of every build, also of the released app (`docs/adr/0012-debug-options-in-release-builds.md`). They are read in `App/Shared/LaunchOptions.swift`. Add new window names to `AppDelegate.takeSnapshot` as UI tickets add windows, and new options to the tables below.
+
+## Testing with the installed app
+
+In Terminal, with `app=/Applications/Timetrack.app/Contents/MacOS/Timetrack` (or the path of a Debug build). **Always pass `--now`:** it alone guarantees demo data, so that a mistyped option cannot reach the real store.
+
+```sh
+# Use the app by hand on demo data, at a fixed time. Quit it from its menu, or with Ctrl-C.
+"$app" --now 2026-12-17T15:20:00
+
+# The same as a new user, from the introduction on
+"$app" --now 2026-12-17T15:20:00 --introduction welcome
+
+# Click through the Report while the language model is being prepared; open the Report from the menu
+"$app" --now 2026-12-17T15:20:00 --summarize preparing
+
+# A picture of one window, in German
+"$app" --now 2026-12-17T15:20:00 --snapshot report ~/Desktop/report.png --report-period month -AppleLanguages "(de)" -AppleLocale de_DE
+
+# The menu bar as text, after starting an Activity
+"$app" --now 2026-12-17T15:20:00 --submit "Fix login @Acme" --describe-menubar
+```
+
+The clock stands still at `--now`: running times do not grow, and a Time Entry started and stopped in such a run is discarded for having no length. Quit your own Timetrack first when testing by hand: otherwise there are two icons in the menu bar, and both register the global shortcuts.
 
 ## Isolated runs
 
-Runs with `--snapshot`, `--describe-menubar`, `--introduction` or `--now` are isolated: they use an in-memory store with mock data. A plain run reads and writes the real store in Application Support (`docs/adr/0006-project-store-location-and-demo-seeding.md`). Isolated runs also
+Runs with `--snapshot`, `--describe-menubar`, `--introduction` or `--now` are isolated: they use an in-memory store with mock data. A plain run reads and writes the real store in Application Support (`docs/adr/0006-project-store-location-and-demo-seeding.md`). So does a run whose only option of these is incomplete or mistyped: `--snapshot` without a path, `--introduction` with an unknown step, `--now` without a value. A `--now` value the app cannot read still isolates and counts as the present time.
+
+Isolated runs also
 
 - do not watch idle time, lock or sleep (`AwayMonitor`), since the pinned clock does not match the system idle time
 - show no no-timer reminder notifications (the app asks for notification permission in the introduction or when the first reminder is due, not at launch)
@@ -20,16 +45,26 @@ Runs with `--snapshot`, `--describe-menubar`, `--introduction` or `--now` are is
 - do not update the widgets
 - never change the system login items
 
+**The other options in a plain run.** Most have no effect. These do:
+
+| Option | In a plain run |
+| --- | --- |
+| `--submit` | **Changes the real store:** starts or stops tracking |
+| `--report-editor` | Opens the editor on real data when the Report opens. `overlap` also applies its edit, which **changes the real store** if nothing overlaps; `fill-gaps` does nothing |
+| `--report-period`, `--report-date`, `--activities`, `--project`, `--settings-tab`, `--menu-bar-display` | Only change what is shown, not what is stored |
+
+**Global shortcuts are not isolated.** They are stored in the preferences, not in the store: recording one in an isolated run changes it for the real app, too.
+
 **Window frames are not isolated.** The Report, Projects, Settings and introduction windows restore and save their position and size under their autosave names (`HostedWindowController`, `ReportWindowController`) in the preferences of the app's bundle id. A run of the normal build therefore opens them where the user last left them, and saves their frames to the user's real preferences (`de.habbo656.timetrack`). For default sizes and untouched preferences, run a copy of the app with a bundle id of its own, as `.claude/skills/readme/screenshots.sh` does.
 
 ## Snapshot targets
 
-`--snapshot <target> <png>`. The options in the second column apply to that target.
+`--snapshot <target> <png>` renders the target and quits; an existing file is replaced. An unknown target, or one with nothing to show (`away-time` with `--tracking off`), prints `snapshot: no view` and exits with code 1. The options in the last column apply to that target.
 
 | Target | Shows | Options |
 | --- | --- | --- |
 | `report` | The Report | `--report-period`, `--report-date`, `--activities`, `--summarize`, `--summarize-with-ai` |
-| `report-editor` | The Report's sheet or popup | `--report-editor`, `--input-text`, `--type-text` |
+| `report-editor` | The Report's sheet or popup | `--report-editor` (required), `--report-period`, `--report-date`, `--input-text`, `--type-text` |
 | `menubar` | The status item button | `--menu-bar-display` |
 | `menu-header` | The menu's top item, rendered in a window of its own | |
 | `input-line` | The Input Line panel | `--input-text` |
@@ -46,7 +81,9 @@ Runs with `--snapshot`, `--describe-menubar`, `--introduction` or `--now` are is
 
 | Option | Effect |
 | --- | --- |
-| `--now 2026-12-17T15:20:00` | Pins the clock for reproducible mock data |
+| `--now 2026-12-17T15:20:00` | Pins the clock, in the Mac's time zone, for reproducible mock data: the week before and the week up to that moment |
+| `--snapshot <target> <png>` | See **Snapshot targets** |
+| `--describe-menubar` | Prints icon, title, tooltip and menu as text and quits |
 | `--tracking on\|off` | Starts with the mock Time Entry running or stopped. The mock history is seeded into the isolated store, so the menu bar shows the running Time Entry and the Input Line suggests its Activities |
 | `--submit "<text>"` | Submits that text to the Input Line at launch (`--submit stop` stops), before the snapshot or `--describe-menubar` |
 | `--menu-bar-display icon\|duration\|total` | Sets the initial menu bar display |
@@ -81,8 +118,8 @@ Runs with `--snapshot`, `--describe-menubar`, `--introduction` or `--now` are is
 | `--input-text "Fix @ac"` | Pre-fills the Input Line to show suggestions, `@` completion or the unknown-Project notice. With `away-time` it fills the new Activity field; for other targets see there |
 | `--type-text "@be"` | With `report-editor` or `away-time` (`--away-choice new`): types that at the end of the Activity field, which opens the list of Projects (`App/Shared/ProjectTextField.swift`; a child window, drawn into the picture) |
 | `--away-choice last\|new\|existing\|discard` | Pre-selects an option of the Away Time dialog |
-| `--away-cause crash` | Replaces the lock by a crash: the last heartbeat 25 minutes ago and a launch now |
-| `--project new\|<name>` | Pre-selects in the Projects window |
+| `--away-cause lock\|crash` | `crash` replaces the lock (default) by a crash: the last heartbeat 25 minutes ago and a launch now |
+| `--project new\|<name>` | Pre-selects in the Projects window (demo Projects: Acme, Internal, Website and the archived Legacy) |
 
 ### Settings and introduction
 
@@ -100,4 +137,4 @@ Runs with `--snapshot`, `--describe-menubar`, `--introduction` or `--now` are is
 - **The binary hangs without writing the PNG** when started directly (seen on the factory runner, whose user does not own the GUI session): launch it through LaunchServices, with an absolute path for the PNG:
   `timeout 40 open -n -W build/Build/Products/Debug/Timetrack.app --args --now … --snapshot report <absolute png>`
 - **Symbols in the Report's list by accident:** it shows them under the real mouse pointer, also in a snapshot. Render again.
-- **`--now` has no effect:** in zsh, pass the option and its value as two literal words. An unquoted `$VAR` holding both is not split, and the option is silently ignored.
+- **`--now` has no effect:** in zsh, pass the option and its value as two literal words. An unquoted `$VAR` holding both is not split, and the option is silently ignored: without another isolating option, the run is on the real store.

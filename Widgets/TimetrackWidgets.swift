@@ -1,6 +1,5 @@
 import SwiftUI
 import TimetrackCore
-import TimetrackMockData
 import WidgetKit
 
 /// The widget extension: shows what the app last wrote (`WidgetFile`), counted on to the present.
@@ -32,7 +31,7 @@ struct StateProvider: TimelineProvider {
     /// One for now and one for each moment at which the content changes without the app.
     private func entries() -> [StateEntry] {
         let now = Date.now
-        let calendar = MockData.calendar
+        let calendar = Calendar.timetrack
         guard let snapshot = WidgetFile.read()?.current(at: now, calendar: calendar) else { return [StateEntry(date: now, state: .empty)] }
         return snapshot.changes(from: now, calendar: calendar).map { StateEntry(date: $0, state: snapshot.state(at: $0, calendar: calendar)) }
     }

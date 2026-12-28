@@ -1,7 +1,6 @@
 import Foundation
 import Testing
 @testable import TimetrackCore
-import TimetrackMockData
 
 /// The Timeline's geometry and drags: three Days of 100 points beside a gutter of 50, 40 points an hour.
 @MainActor

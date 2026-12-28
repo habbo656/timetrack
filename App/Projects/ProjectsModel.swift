@@ -1,7 +1,6 @@
 import AppKit
 import Observation
 import TimetrackCore
-import TimetrackMockData
 
 /// State of the Projects window: the selected Project and its form. Asks before the form's unsaved changes are lost.
 @MainActor

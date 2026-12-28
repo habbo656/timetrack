@@ -24,14 +24,14 @@ extension ProjectBook {
 
     /// Tracks the mock history's Time Entries as if at their times and adds its Days Off and Project Summaries, for the
     /// isolated store of snapshot runs, so the Input Line suggests its Activities and the menu bar shows its running Time Entry.
-    func seedHistory(_ data: MockDataSet) {
+    func seedHistory(_ history: MockHistory) {
         let clock = self.clock
         defer { self.clock = clock }
-        for period in data.daysOff {
-            try? addDaysOff(from: period.lowerBound, to: period.upperBound, calendar: data.calendar)
+        for period in history.daysOff {
+            try? addDaysOff(from: period.lowerBound, to: period.upperBound, calendar: history.calendar)
         }
-        for entry in data.timeEntries.sorted(by: { $0.start < $1.start }) {
-            guard let activity = data.activity(entry.activityID) else { continue }
+        for entry in history.timeEntries.sorted(by: { $0.start < $1.start }) {
+            guard let activity = history.activity(entry.activityID) else { continue }
             self.clock = { entry.start }
             _ = try? start(activity.description, project: activity.projectID.flatMap(project))
             guard let end = entry.end else { continue }
@@ -39,7 +39,7 @@ extension ProjectBook {
             try? stopTracking()
         }
         self.clock = clock
-        for summary in data.projectSummaries { seedSummary(summary, calendar: data.calendar) }
+        for summary in history.projectSummaries { seedSummary(summary, calendar: history.calendar) }
     }
 
     private func seedSummary(_ summary: MockProjectSummary, calendar: Calendar) {

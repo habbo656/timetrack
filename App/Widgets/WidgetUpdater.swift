@@ -1,6 +1,5 @@
 import Foundation
 import TimetrackCore
-import TimetrackMockData
 import WidgetKit
 
 /// Keeps the widgets current: writes their file on every change and every minute (a sign that the app runs), and
@@ -22,7 +21,7 @@ final class WidgetUpdater {
     /// The app quits: tracking counts as stopped now, as the next launch will find.
     func updateForQuitting() {
         let snapshot = snapshot()
-        write(snapshot.stopped(at: snapshot.writtenAt, calendar: MockData.calendar))
+        write(snapshot.stopped(at: snapshot.writtenAt, calendar: .timetrack))
     }
 
     private func write(_ snapshot: WidgetSnapshot) {

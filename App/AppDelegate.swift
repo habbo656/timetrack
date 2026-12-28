@@ -11,24 +11,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let store: PrototypeStore = {
         let now = LaunchOptions.now
         let book = ProjectBook.openForApp()
-        var data = MockData.make(now: now)
-        if LaunchOptions.usesIsolatedStore {
+        if LaunchOptions.usesIsolatedStore, !LaunchOptions.startsEmpty {
             // Reproducible runs hold the mock history, with the mock running Time Entry unless `--tracking off`.
-            if LaunchOptions.tracking == false {
-                data = data.stoppingTracking(at: now)
-            }
-            if !LaunchOptions.startsEmpty { book.seedHistory(data) }
+            let history = MockData.make(now: now)
+            book.seedHistory(LaunchOptions.tracking == false ? history.stoppingTracking(at: now) : history)
         }
         let generator: any SummaryGenerator = switch LaunchOptions.summarize {
         case nil, .model: FoundationModelGenerator()
         case let state?: SimulatedGenerator(state: state)
         }
-        return PrototypeStore(data: data, projectBook: book, summaryGenerator: generator)
+        return PrototypeStore(projectBook: book, summaryGenerator: generator)
     }()
-    private var data: MockDataSet {
-        get { store.data }
-        set { store.data = newValue }
-    }
+    private var data: MockDataSet { store.data }
     private var status: MenuBarStatus {
         MenuBarStatus(book: store.projectBook, projects: data.projects, now: LaunchOptions.now,
                       roundingGridMinutes: store.settings.roundingGridMinutes)
@@ -72,7 +66,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var heartbeatTimer: Timer?
     /// Tells the widgets what to show. Not in isolated runs.
     private lazy var widgets = WidgetUpdater { [unowned self] in
-        store.projectBook.widgetSnapshot(calendar: MockData.calendar, roundingGridMinutes: store.settings.roundingGridMinutes)
+        store.projectBook.widgetSnapshot(calendar: .timetrack, roundingGridMinutes: store.settings.roundingGridMinutes)
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {

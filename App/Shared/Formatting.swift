@@ -1,6 +1,5 @@
 import SwiftUI
 import TimetrackCore
-import TimetrackMockData
 
 extension Color {
     /// Parses "#RRGGBB"; falls back to gray.

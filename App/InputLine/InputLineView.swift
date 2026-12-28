@@ -1,6 +1,6 @@
 import AppKit
 import SwiftUI
-import TimetrackMockData
+import TimetrackCore
 
 /// The Spotlight-like input line: a large text field, an inline notice and the suggestion rows.
 struct InputLineView: View {

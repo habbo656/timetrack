@@ -1,7 +1,7 @@
 import AppKit
 import KeyboardShortcuts
 import SwiftUI
-import TimetrackMockData
+import TimetrackCore
 
 extension KeyboardShortcuts.Name {
     /// Opens the input line from any app.
@@ -15,7 +15,7 @@ extension KeyboardShortcuts.Name {
 @MainActor
 final class InputLineController: NSObject, NSWindowDelegate {
     private let data: () -> MockDataSet
-    private let parse: (String) -> Result<InputLineCommand, InputLineError>
+    private let parse: (String) -> Result<InputLineCommand, InputLineRejection>
     private let suggest: (String) -> [InputLineModel.Suggestion]
     private let running: () -> InputLineModel.Running?
     private let submit: (InputLineCommand) -> Void
@@ -30,7 +30,7 @@ final class InputLineController: NSObject, NSWindowDelegate {
 
     /// `data` (Projects for `@` completion) and `running` are read on every opening; `parse` and `suggest`
     /// read the real Projects and Activities; `submit` receives the command after the panel closed.
-    init(data: @escaping () -> MockDataSet, parse: @escaping (String) -> Result<InputLineCommand, InputLineError>,
+    init(data: @escaping () -> MockDataSet, parse: @escaping (String) -> Result<InputLineCommand, InputLineRejection>,
          suggest: @escaping (String) -> [InputLineModel.Suggestion], running: @escaping () -> InputLineModel.Running?, submit: @escaping (InputLineCommand) -> Void) {
         self.data = data
         self.parse = parse

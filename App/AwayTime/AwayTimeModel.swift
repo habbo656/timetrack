@@ -1,7 +1,6 @@
 import Foundation
 import Observation
 import TimetrackCore
-import TimetrackMockData
 
 /// State of the Away Time dialog for TimetrackCore's pending Away Time: where it goes and what tracks afterwards.
 @MainActor

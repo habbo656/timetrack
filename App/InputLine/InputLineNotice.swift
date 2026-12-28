@@ -1,7 +1,7 @@
 import Foundation
-import TimetrackMockData
+import TimetrackCore
 
-extension InputLineError {
+extension InputLineRejection {
     /// The inline notice for this error; `nil` for an empty line.
     var notice: String? {
         switch self {

@@ -1,111 +1,47 @@
 import Foundation
+import TimetrackCore
 
-// Mock data for the Phase 1 UI prototype (spec #5, "Delivery order: UI first").
-// Plain value types named after GLOSSARY.md; replaced by TimetrackCore in Phase 2.
+// The demo data of isolated runs (docs/agents/snapshots.md), also the examples in the widget gallery. No real data here.
 
-public struct MockProject: Identifiable, Hashable, Sendable {
-    public let id: UUID
-    /// A single word, written as `@Name` in the input line.
-    public var name: String
-    /// Optional longer designation, shown next to the name; never used for `@Name`.
-    public var description: String?
-    /// sRGB hex, e.g. "#3B82F6".
-    public var colorHex: String
-    public var isArchived: Bool
-
-    public init(id: UUID, name: String, description: String?, colorHex: String, isArchived: Bool) {
-        self.id = id
-        self.name = name
-        self.description = description
-        self.colorHex = colorHex
-        self.isArchived = isArchived
-    }
-}
-
-public struct MockActivity: Identifiable, Hashable, Sendable {
-    public let id: UUID
-    public var description: String
-    public var projectID: MockProject.ID?
-
-    public init(id: UUID, description: String, projectID: MockProject.ID?) {
-        self.id = id
-        self.description = description
-        self.projectID = projectID
-    }
-}
-
-public struct MockTimeEntry: Identifiable, Hashable, Sendable {
-    public let id: UUID
-    public var activityID: MockActivity.ID
-    public var start: Date
-    /// `nil` while the Time Entry is running.
-    public var end: Date?
-
-    public var isRunning: Bool { end == nil }
-
-    public init(id: UUID, activityID: MockActivity.ID, start: Date, end: Date?) {
-        self.id = id
-        self.activityID = activityID
-        self.start = start
-        self.end = end
-    }
-}
-
-public struct MockProjectSummary: Identifiable, Hashable, Sendable {
-    public let id: UUID
+public struct MockProjectSummary: Sendable {
     /// Start of the Day in local time.
-    public var day: Date
+    public let day: Date
     /// `nil` for the "No Project" group.
-    public var projectID: MockProject.ID?
-    public var bullets: [String]
-    public var isEdited: Bool
-    public var isOutdated: Bool
+    public let projectID: MockProject.ID?
+    public internal(set) var bullets: [String]
+    public internal(set) var isEdited: Bool
+    public internal(set) var isOutdated: Bool
 }
 
-public struct MockDataSet: Sendable {
-    /// The moment the data set was generated for; the running Time Entry runs up to it.
-    public var now: Date
-    public var calendar: Calendar
-    public var projects: [MockProject]
-    public var activities: [MockActivity]
-    public var timeEntries: [MockTimeEntry]
-    public var projectSummaries: [MockProjectSummary]
+/// The demo history of an isolated run, which the app tracks into its in-memory store.
+public struct MockHistory: Sendable {
+    public let calendar: Calendar
+    public let activities: [MockActivity]
+    public internal(set) var timeEntries: [MockTimeEntry]
+    public let projectSummaries: [MockProjectSummary]
     /// Periods of Days Off, from the first Day's start to the last Day's, by date.
-    public var daysOff: [ClosedRange<Date>]
-
-    public func project(_ id: MockProject.ID?) -> MockProject? {
-        guard let id else { return nil }
-        return projects.first { $0.id == id }
-    }
+    public let daysOff: [ClosedRange<Date>]
 
     public func activity(_ id: MockActivity.ID) -> MockActivity? {
         activities.first { $0.id == id }
     }
 
-    public var runningTimeEntry: MockTimeEntry? {
-        timeEntries.first(where: \.isRunning)
-    }
-
-    /// The data set with the running Time Entry ended at `moment`; unchanged when nothing runs.
-    /// A Time Entry that would end at or before its start is discarded, and its Activity with it
-    /// once it has no Time Entries left. Backs "Stop Tracking" and starting from the input line.
-    public func stoppingTracking(at moment: Date) -> MockDataSet {
+    /// The history with the running Time Entry ended at `moment`, or without it if it would have no length.
+    public func stoppingTracking(at moment: Date) -> MockHistory {
         var copy = self
-        guard let index = copy.timeEntries.firstIndex(where: \.isRunning) else { return copy }
-        let entry = copy.timeEntries[index]
-        if moment > entry.start {
+        guard let index = copy.timeEntries.firstIndex(where: { $0.isRunning }) else { return copy }
+        if moment > copy.timeEntries[index].start {
             copy.timeEntries[index].end = moment
         } else {
             copy.timeEntries.remove(at: index)
-            copy.removeActivityIfUnused(entry.activityID)
         }
         return copy
     }
 }
 
 public enum MockData {
-    /// The demo Projects the mock history refers to. Their ids are fixed, so the app can seed them
-    /// into its Project store on first launch and the mock history still lines up (#15).
+    /// The demo Projects the mock history refers to. Their ids are fixed, so the app can create them in the store of an
+    /// isolated run and the mock history still lines up (docs/adr/0006).
     public static let demoProjects = [
         MockProject(id: UUID(uuidString: "6D0C3A1E-0001-4000-8000-000000000001")!, name: "Acme", description: "Acme Portal", colorHex: "#3B82F6", isArchived: false),
         MockProject(id: UUID(uuidString: "6D0C3A1E-0002-4000-8000-000000000002")!, name: "Internal", description: nil, colorHex: "#10B981", isArchived: false),
@@ -113,19 +49,8 @@ public enum MockData {
         MockProject(id: UUID(uuidString: "6D0C3A1E-0004-4000-8000-000000000004")!, name: "Legacy", description: "Legacy Migration", colorHex: "#8B5CF6", isArchived: true),
     ]
 
-    /// Calendar with Monday as first weekday, matching the Report's Week. It follows the Mac's time zone, as the date
-    /// formats and pickers do; otherwise Days would shift against them when the zone changes while the app runs.
-    public static var calendar: Calendar {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = .autoupdatingCurrent
-        calendar.firstWeekday = 2
-        calendar.minimumDaysInFirstWeek = 4
-        return calendar
-    }
-
-    /// Builds the data set relative to `now`: the previous full Week plus the current Week up to `now`,
-    /// so the prototype always shows recent data.
-    public static func make(now: Date = .now, calendar: Calendar = MockData.calendar) -> MockDataSet {
+    /// Builds the history relative to `now`: the previous full Week plus the current Week up to `now`, where a Time Entry runs.
+    public static func make(now: Date, calendar: Calendar = .timetrack) -> MockHistory {
         var builder = Builder(now: now, calendar: calendar)
         return builder.build()
     }
@@ -201,7 +126,7 @@ private struct Builder {
         return patterns[index % patterns.count]
     }
 
-    mutating func build() -> MockDataSet {
+    mutating func build() -> MockHistory {
         let today = calendar.startOfDay(for: now)
         let currentWeekStart = calendar.dateInterval(of: .weekOfYear, for: now)!.start
         let previousWeekStart = calendar.date(byAdding: .day, value: -7, to: currentWeekStart)!
@@ -253,10 +178,8 @@ private struct Builder {
 
         timeEntries.sort { $0.start < $1.start }
 
-        return MockDataSet(
-            now: now,
+        return MockHistory(
             calendar: calendar,
-            projects: [acme, internalProject, website, legacy],
             activities: activities,
             timeEntries: timeEntries,
             projectSummaries: summaries(before: today),
@@ -281,7 +204,7 @@ private struct Builder {
             let byProject = groups[day]!
             for projectID in byProject.keys.sorted(by: { ($0?.uuidString ?? "") < ($1?.uuidString ?? "") }) {
                 result.append(MockProjectSummary(
-                    id: UUID(), day: day, projectID: projectID,
+                    day: day, projectID: projectID,
                     bullets: byProject[projectID]!.map { "Worked on \($0.lowercased())" },
                     isEdited: false, isOutdated: false))
             }

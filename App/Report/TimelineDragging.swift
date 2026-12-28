@@ -1,7 +1,6 @@
 import AppKit
 import SwiftUI
 import TimetrackCore
-import TimetrackMockData
 
 /// The Timeline's geometry: which Day and time a point is at.
 struct TimelineGrid {

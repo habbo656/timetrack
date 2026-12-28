@@ -1,7 +1,6 @@
 import Foundation
 import Testing
 @testable import TimetrackCore
-import TimetrackMockData
 
 struct DiskFull: Error {}
 
@@ -20,7 +19,7 @@ final class TestApp {
     let acme: UUID
     let website: UUID
     let legacy: UUID
-    let calendar = MockData.calendar
+    let calendar = Calendar.timetrack
     /// The messages about failed saves.
     private(set) var failures: [String] = []
 
@@ -40,13 +39,12 @@ final class TestApp {
             try book.submitInputLine(text)
         }
         clock.now = LaunchOptions.now
-        store = PrototypeStore(data: MockData.make(now: LaunchOptions.now), projectBook: book,
-                               summaryGenerator: SimulatedGenerator(state: .available))
+        store = PrototypeStore(projectBook: book, summaryGenerator: SimulatedGenerator(state: .available))
         store.onSaveFailure = { [unowned self] in failures.append($0) }
     }
 
     static func at(_ hour: Int, _ minute: Int = 0) -> Date {
-        MockData.calendar.date(bySettingHour: hour, minute: minute, second: 0, of: LaunchOptions.now)!
+        Calendar.timetrack.date(bySettingHour: hour, minute: minute, second: 0, of: LaunchOptions.now)!
     }
 
     var today: Date { calendar.startOfDay(for: LaunchOptions.now) }
