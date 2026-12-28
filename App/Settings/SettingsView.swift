@@ -1,7 +1,6 @@
 import KeyboardShortcuts
 import SwiftUI
 import TimetrackCore
-import TimetrackMockData
 
 /// All settings of spec #5, stored in TimetrackCore through PrototypeStore.
 struct SettingsView: View {

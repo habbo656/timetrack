@@ -9,6 +9,7 @@ What a person checks before a release, because it depends on macOS, a real mouse
 - Something else happens than expected: file an issue with the step's number, and add its link to the step. An unclear result is a failure, too.
 - Skipped a step, e.g. for lack of hardware: write that behind it instead of ticking it.
 - For a small release, run the parts its changes touch, and always parts 1, 3, 12 and 13.
+- To look at a window in a state that is hard to reach, start the installed app with [launch options](agents/snapshots.md#testing-with-the-installed-app). They show demo data and leave yours alone. They do not replace a step.
 - The steps use the English words. The German ones are in the [table at the end](#german-words).
 
 ## 0. Prepare once
@@ -157,7 +158,7 @@ Create Time Entries on two earlier Days of one week, last week if this one is to
 - [ ] **7.1** Turn Apple Intelligence off in *System Settings › Apple Intelligence & Siri*. In the Report's Week, click "Summarize".
   - Expected: the Activities are listed as bullet points, and a notice says that Apple Intelligence is turned off.
 - [ ] **7.2** Turn Apple Intelligence on, and click "Summarize" at once.
-  - Expected: "Model is being prepared…" with "Cancel" while macOS prepares the model; the summaries follow by themselves. If the model is ready at once, write "not seen" behind this step.
+  - Expected: "Model is being prepared…" with "Cancel" while macOS prepares the model; the summaries follow by themselves. If the model is ready at once, write "not seen" behind this step; `--summarize preparing` ([launch options](agents/snapshots.md#report)) at least shows the notice.
 - [ ] **7.3** Read the result with the model ready.
   - Expected: written summaries have replaced the lists of 7.1, never with more bullet points than Activities, in the language chosen in *Settings › Report*.
 - [ ] **7.4** Turn off *Settings › Report › Summarize with AI*, add a Time Entry with a new Activity and click "Summarize". Turn the setting on again.

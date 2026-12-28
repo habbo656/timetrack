@@ -30,6 +30,7 @@ struct ProjectTests {
         #expect(throws: ProjectError.emptyName) {
             try book.createProject(name: "  ", description: nil, colorHex: "#3B82F6")
         }
+        #expect(book.nameError("@", for: nil) == .emptyName)
         #expect(book.projects.isEmpty)
     }
 

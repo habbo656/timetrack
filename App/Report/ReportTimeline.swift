@@ -1,7 +1,6 @@
 import AppKit
 import SwiftUI
 import TimetrackCore
-import TimetrackMockData
 
 /// Time grid for a Day or Week, below a strip with the Days Off. Clicking a block selects its Time Entry for the Delete key,
 /// double-clicking edits it, double-clicking empty space creates one. Dragging a block's edge changes its start or end,

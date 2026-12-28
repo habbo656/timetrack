@@ -13,8 +13,8 @@ let package = Package(
         .target(name: "TimetrackCore"),
         .testTarget(name: "TimetrackCoreTests", dependencies: ["TimetrackCore"], resources: [.copy("Stores")]),
 
-        // Demo data of isolated runs, and the value types the app's views use.
-        .target(name: "TimetrackMockData"),
+        // Demo data of isolated runs.
+        .target(name: "TimetrackMockData", dependencies: ["TimetrackCore"]),
         .testTarget(name: "TimetrackMockDataTests", dependencies: ["TimetrackMockData"]),
     ]
 )

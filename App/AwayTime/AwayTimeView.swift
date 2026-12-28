@@ -1,6 +1,5 @@
 import SwiftUI
 import TimetrackCore
-import TimetrackMockData
 
 /// Asks what to do with the Away Time: assign it (last, new or chosen Activity) or discard it,
 /// then keep tracking or stop.

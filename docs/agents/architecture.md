@@ -5,7 +5,7 @@ Where code lives, and the rules of the store, the widgets and the app icon. Reas
 - `App/`: the thin app layer (SwiftUI and AppKit), one folder per app area; `App/Shared/` serves several of them.
 - `TimetrackCore/`: a local Swift package with two libraries.
   - `TimetrackCore`: the domain on SwiftData, with an injected clock. See **Core modules**.
-  - `TimetrackMockData`: the demo Projects and mock history of isolated runs (`docs/agents/snapshots.md`), and the value types the app's views and editors use (`MockProject`, `MockTimeEntry`, `MockSettings` and so on).
+  - `TimetrackMockData`: only demo data: the demo Projects and mock history of isolated runs (`docs/agents/snapshots.md`), also used for the examples in the widget gallery. It depends on `TimetrackCore`.
 - `Widgets/`: the WidgetKit extension. See **Widgets**.
 - `AppTests/`: the tests of the app layer. See `docs/agents/testing.md`.
 
@@ -17,12 +17,14 @@ Where code lives, and the rules of the store, the widgets and the app icon. Reas
 | --- | --- |
 | `ProjectBook.swift` | Opening the store, Projects, saving and fetching, the injected clock |
 | `Models.swift`, `Tracking.swift` | The models `Project`, `Activity` and `TimeEntry` |
+| `Values.swift` | Copies of the models for views and editors: `MockProject`, `MockActivity`, `MockTimeEntry`, and `MockDataSet` with all Projects. They hold real data, despite their names |
 | `StoreSchema.swift`, `StoreSchemaV0.swift` | Versions of the store and their migration (see **Changing the schema**) |
 | `HistoryIndex.swift` | The whole history as plain values (see **Reading**) |
 | `Tracker.swift` | Starting and stopping, parsing the Input Line |
 | `AwayTime.swift`, `AppLaunch.swift` | Away Time after inactivity, lock and sleep; heartbeat and recovery after a crash |
 | `Reminder.swift` | When the no-timer reminder is due |
 | `Suggestions.swift` | The Input Line suggestions |
+| `ProjectNameCompletion.swift` | Completing the `@` word of a Project, in the Input Line and in editors |
 | `Report.swift` | The Report's Days grouped by Project with midnight split, rounding and Project shares, for given Days or a whole Month, and the Project totals over them |
 | `TimeEntryEditing.swift` | Correcting Time Entries by hand: change, create, split, merge, delete, also an Activity's on one Day |
 | `ActivityEditing.swift` | Correcting Activities by hand: change, merge |
@@ -33,6 +35,7 @@ Where code lives, and the rules of the store, the widgets and the app icon. Reas
 | `DaysOffBars.swift` | The layout of Days Off as stacked bars across visible Days |
 | `TimelineColumns.swift` | Which blocks of the Timeline are side by side |
 | `ClockHours.swift` | Which moments the Timeline's 24 clock hours stand for, also on the Days the clocks change. Compute every position with it, never from the time elapsed since the Day's start |
+| `TimetrackCalendar.swift` | `Calendar.timetrack`, the calendar the app and the widgets pass to the core. Never use `Calendar.current` for Days and Weeks |
 | `TimelineStart.swift` | Where the Timeline opens |
 | `HourFormat.swift` | The Timeline's hour labels |
 | `PeriodSwipe.swift` | When scrolling sideways changes the Report's period. Fed by `App/Report/PeriodSwipeView.swift` |
@@ -42,7 +45,7 @@ Where code lives, and the rules of the store, the widgets and the app icon. Reas
 | `Summarizer.swift` | Generating Project Summaries through the `SummaryGenerator` seam, which the app implements with `FoundationModels` in `App/Summaries/` and tests fake. Also the only way to turn the model on or off, since that may end a run's wait |
 | `MarkdownExport.swift` | The Markdown export |
 | `ExportTemplate.swift` | The export's template language (`docs/adr/0008-own-template-language-for-the-export.md`). Explain a new variable in `ExportTemplateHelp` in `App/Settings/ExportSettings.swift` |
-| `Settings.swift` | The stored settings |
+| `Settings.swift` | The stored settings. Each setting's default is defined once, where `ProjectBook` reads it; the app copies them into `MockSettings` (`App/Settings/`), which defines only the menu bar display's |
 | `WidgetSnapshot.swift` | What the widgets show as time passes (see **Widgets**) |
 
 ## The store

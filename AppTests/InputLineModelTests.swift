@@ -1,7 +1,6 @@
 import Foundation
 import Testing
 @testable import TimetrackCore
-import TimetrackMockData
 
 @MainActor
 struct InputLineModelTests {

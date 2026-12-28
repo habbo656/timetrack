@@ -1,7 +1,6 @@
 import AppKit
 import KeyboardShortcuts
 import SwiftUI
-import TimetrackMockData
 
 /// Owns the menu bar status item. An `NSStatusItem` (rather than SwiftUI's `MenuBarExtra`) is used
 /// because the spec needs a tooltip on the icon. The menu is rebuilt each time it opens.

@@ -1,6 +1,5 @@
 import Observation
 import TimetrackCore
-import TimetrackMockData
 
 /// State of one run of the introduction (#81): the step shown and the Projects created in it.
 @MainActor

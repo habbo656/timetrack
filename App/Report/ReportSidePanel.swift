@@ -1,6 +1,5 @@
 import SwiftUI
 import TimetrackCore
-import TimetrackMockData
 
 /// Summary of the visible period: per Day, per Project: rounded duration, Project Summary, Activities.
 struct ReportSidePanel: View {

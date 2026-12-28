@@ -1,6 +1,5 @@
 import AppKit
 import SwiftUI
-import TimetrackMockData
 
 /// Shows the Away Time dialog in front of all apps. It has no close button and ignores Esc and ⌘W:
 /// it stays open until the user applies an answer.

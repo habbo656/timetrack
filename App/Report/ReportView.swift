@@ -1,6 +1,5 @@
 import SwiftUI
 import TimetrackCore
-import TimetrackMockData
 
 struct ReportView: View {
     @Bindable private var store: PrototypeStore

@@ -1,7 +1,7 @@
 import AppKit
 import Observation
 import SwiftUI
-import TimetrackMockData
+import TimetrackCore
 
 /// The open list of Projects completing an `@` word in a `ProjectTextField`.
 @MainActor
@@ -21,7 +21,7 @@ final class ProjectCompletion {
     }
 
     /// The notice for the typed text; none about an unknown `@Name` that is still being completed.
-    func notice(for error: InputLineError) -> String? {
+    func notice(for error: InputLineRejection) -> String? {
         if isOpen, case .unknownProject = error { return nil }
         return error.notice
     }

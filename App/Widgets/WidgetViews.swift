@@ -1,6 +1,5 @@
 import SwiftUI
 import TimetrackCore
-import TimetrackMockData
 import WidgetKit
 
 /// The "Now" widget: the running Activity, its Project and its duration.

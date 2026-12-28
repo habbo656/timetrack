@@ -1,5 +1,4 @@
 import SwiftUI
-import TimetrackMockData
 
 /// Month grid, Monday first: each Day shows its tracked time and a bar with the coloured Project shares; the Days Off
 /// lie across the cells.

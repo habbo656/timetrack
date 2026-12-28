@@ -1,6 +1,5 @@
 import SwiftUI
 import TimetrackCore
-import TimetrackMockData
 
 /// The form behind every Report editor: edit, create and split a Time Entry, change an Activity.
 struct ReportEditorView: View {

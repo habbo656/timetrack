@@ -1,7 +1,6 @@
 import AppKit
 import Observation
 import TimetrackCore
-import TimetrackMockData
 
 /// The Report's editing actions: opens the editors and applies what needs no dialog.
 @MainActor
@@ -377,7 +376,7 @@ final class ReportEditorModel: Identifiable {
         if let nextStart { end = nextStart.time }
     }
 
-    private var input: Result<ParsedActivity, InputLineError> {
+    private var input: Result<ParsedActivity, InputLineRejection> {
         store.parseActivity(text, keeping: currentProjectID)
     }
 
@@ -402,7 +401,7 @@ final class ReportEditorModel: Identifiable {
             self.collision = collision
         } catch let error as MissingError {
             refusal = error.notice
-        } catch is InputLineError {
+        } catch is InputLineRejection {
             // `notice` names what is wrong with the typed Activity.
         } catch {
             NSLog("Timetrack: cannot store the edit: \(error)")

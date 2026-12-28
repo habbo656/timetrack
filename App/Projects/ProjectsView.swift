@@ -1,6 +1,5 @@
 import SwiftUI
 import TimetrackCore
-import TimetrackMockData
 
 /// Project management: the list on the left, the selected or new Project's form on the right.
 struct ProjectsView: View {

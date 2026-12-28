@@ -1,6 +1,5 @@
 import Foundation
 import TimetrackCore
-import TimetrackMockData
 
 // The Report's presentation: Days, Projects, Activities, Time Entries (#21), working hours (#22) and
 // Project Summaries (#25) come from TimetrackCore's Report query.

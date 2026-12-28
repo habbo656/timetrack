@@ -1,7 +1,6 @@
 import Foundation
 import Testing
 @testable import TimetrackCore
-import TimetrackMockData
 
 /// The dialog after the screen was locked from 14:30 to 15:00.
 @MainActor

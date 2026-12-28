@@ -1,6 +1,5 @@
 import Foundation
 import TimetrackCore
-import TimetrackMockData
 
 extension MockSettings.MenuBarDisplay {
     var title: String {
@@ -28,7 +27,7 @@ struct MenuBarStatus {
     /// Real tracking from the core; `projects` gives the Project's presentation.
     @MainActor
     init(book: ProjectBook, projects: [MockProject], now: Date, roundingGridMinutes: Int) {
-        todayMinutes = book.trackedMinutes(onDayOf: now, calendar: MockData.calendar, roundingGridMinutes: roundingGridMinutes)
+        todayMinutes = book.trackedMinutes(onDayOf: now, calendar: .timetrack, roundingGridMinutes: roundingGridMinutes)
         running = book.runningTimeEntry.flatMap { entry in
             guard let activity = entry.activity else { return nil }
             return Running(

@@ -1,6 +1,5 @@
 import Foundation
 import TimetrackCore
-import TimetrackMockData
 
 /// Command-line options, used by the agent's UI feedback loop (see docs/agents/snapshots.md).
 enum LaunchOptions {
@@ -26,7 +25,7 @@ enum LaunchOptions {
     /// `--activities expanded` opens the Report's list with the Activities of all cards expanded.
     static var expandsActivities: Bool { value(after: "--activities") == "expanded" }
 
-    /// `--tracking on|off` starts the prototype with the mock Time Entry running (default) or stopped.
+    /// `--tracking on|off` starts with the mock Time Entry running (default) or stopped.
     static var tracking: Bool? {
         switch value(after: "--tracking") {
         case "on": true
