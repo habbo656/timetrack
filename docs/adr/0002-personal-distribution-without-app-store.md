@@ -17,3 +17,7 @@ The app is now offered to others through the public repository, with a README fo
 ## App Store considered again and rejected (2026-12-28)
 
 The App Store shows the legal name of an individual developer as the seller, and a Developer ID certificate contains it as well. The maintainer does not want to publish it, so the app stays an ad-hoc signed DMG (#138). It is sandboxed nevertheless (docs/adr/0013).
+
+## Also through a Homebrew tap of our own (2026-12-28)
+
+Homebrew's official casks have to be notarized, so the app is offered through the tap `habbo656/homebrew-tap` (#149). The cask leaves the quarantine attribute alone, although macOS then blocks the app after every upgrade: removing it would bypass Gatekeeper without the user knowing.
