@@ -11,6 +11,8 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         var status: () -> MenuBarStatus
         var display: () -> AppSettings.MenuBarDisplay
         var stopTracking: () -> Void
+        /// `nil` removes the booking.
+        var book: (_ until: Date?) -> Void
         var openInputLine: () -> Void
         var openReport: () -> Void
         var openProjects: () -> Void
@@ -65,6 +67,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         let stop = item(String(localized: "Stop Tracking"), #selector(stopTracking), key: ".")
         if !status.isTracking { stop.action = nil } // disabled while idle
         menu.addItem(stop)
+        menu.addItem(bookingItem(status))
         let inputLine = item(String(localized: "Open Input Line…"), #selector(openInputLine))
         inputLine.setShortcut(for: .openInputLine)
         menu.addItem(inputLine)
@@ -76,6 +79,26 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         menu.addItem(withTitle: String(localized: "Quit Timetrack"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
     }
 
+    /// "Book Until" with the times offered; disabled while idle.
+    private func bookingItem(_ status: MenuBarStatus) -> NSMenuItem {
+        let bookUntil = NSMenuItem(title: String(localized: "Book Until", comment: "Menu with times until which nothing stops tracking by itself"),
+                                   action: nil, keyEquivalent: "")
+        guard let running = status.running else { return bookUntil }
+        let submenu = NSMenu()
+        for time in status.bookingTimes {
+            let choice = item(Format.time(time), #selector(book))
+            choice.representedObject = time
+            choice.state = time == running.bookedUntil ? .on : .off
+            submenu.addItem(choice)
+        }
+        if running.bookedUntil != nil {
+            submenu.addItem(.separator())
+            submenu.addItem(item(String(localized: "Remove Booking"), #selector(book)))
+        }
+        bookUntil.submenu = submenu
+        return bookUntil
+    }
+
     private func item(_ title: String, _ action: Selector, key: String = "") -> NSMenuItem {
         let item = NSMenuItem(title: title, action: action, keyEquivalent: key)
         item.target = self
@@ -84,6 +107,11 @@ final class MenuBarController: NSObject, NSMenuDelegate {
 
     @objc private func stopTracking() {
         actions.stopTracking()
+        refresh()
+    }
+
+    @objc private func book(_ sender: NSMenuItem) {
+        actions.book(sender.representedObject as? Date)
         refresh()
     }
 

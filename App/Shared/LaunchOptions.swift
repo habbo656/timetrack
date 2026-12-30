@@ -137,6 +137,9 @@ enum LaunchOptions {
     /// confirmed with Enter (e.g. `--submit stop`); before a snapshot or `--describe-menubar`. Only in isolated runs.
     static var submit: String? { usesIsolatedStore ? value(after: "--submit") : nil }
 
+    /// `--booked on` books the running Time Entry until the next half hour. Only in isolated runs.
+    static var isBooked: Bool { usesIsolatedStore && value(after: "--booked") == "on" }
+
     /// Snapshot, `--describe-menubar`, `--introduction` and `--now` runs use an in-memory store seeded with the demo
     /// Projects: reproducible, and the user's store is never read or written (docs/adr/0006).
     static var usesIsolatedStore: Bool {

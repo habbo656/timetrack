@@ -369,6 +369,28 @@
         }
       }
     },
+    "Book Until": {
+      "comment": "Menu with times until which nothing stops tracking by itself",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buchen bis"
+          }
+        }
+      }
+    },
+    "booked until %@": {
+      "comment": "The running Time Entry's booking, in menu and tooltip",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "gebucht bis %@"
+          }
+        }
+      }
+    },
     "Cancel": {
       "localizations": {
         "de": {
@@ -1940,6 +1962,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Entfernen"
+          }
+        }
+      }
+    },
+    "Remove Booking": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buchung entfernen"
           }
         }
       }

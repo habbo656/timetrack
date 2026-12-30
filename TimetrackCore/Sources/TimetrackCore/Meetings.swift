@@ -42,7 +42,11 @@ extension ProjectBook {
         }
         // An earlier one that could not be saved.
         finishCall()
-        if call == nil { call = CallState(since: now) }
+        if call == nil {
+            call = CallState(since: now)
+            // Nothing interrupts a booked Time Entry, which may well be this meeting (Booking.swift).
+            call?.isOverridden = bookedUntil != nil
+        }
         guard isInCall, let call else { return }
         lastInCallAt = now
         guard call.entryID == nil, !call.isOverridden, now.timeIntervalSince(call.since) >= Self.minimumCallDuration else { return }
@@ -64,6 +68,8 @@ extension ProjectBook {
         // Whoever takes a call is back.
         userReturned(at: start)
         if let returnedAt = away?.returnedAt { start = max(start, returnedAt) }
+        // An earlier one, whose Time Entry was deleted, is not for the meeting.
+        deleteBooking()
         let running = runningTimeEntry
         if let running {
             start = max(start, running.start)

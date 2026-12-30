@@ -63,7 +63,7 @@ Isolated runs also
 | `report` | The Report | `--report-period`, `--report-date`, `--activities`, `--summarize`, `--summarize-with-ai` |
 | `report-editor` | The Report's sheet or popup | `--report-editor` (required), `--report-period`, `--report-date`, `--input-text`, `--type-text` |
 | `menubar` | The status item button | `--menu-bar-display` |
-| `menu-header` | The menu's top item, rendered in a window of its own | |
+| `menu-header` | The menu's top item, rendered in a window of its own | `--booked` |
 | `input-line` | The Input Line panel | `--input-text` |
 | `away-time` | The Away Time dialog after a simulated 25-minute screen lock, sent to the core as lock and unlock events on the pinned clock | `--away-choice`, `--away-cause`, `--input-text`, `--type-text` |
 | `meeting` | The Input Line asking about a Teams meeting | `--meeting`, `--input-text` |
@@ -84,6 +84,7 @@ Isolated runs also
 | `--describe-menubar` | Prints icon, title, tooltip and menu as text and quits |
 | `--tracking on\|off` | Starts with the demo Time Entry running or stopped. The demo history is seeded into the isolated store, so the menu bar shows the running Time Entry and the Input Line suggests its Activities |
 | `--submit "<text>"` | Submits that text to the Input Line at launch (`--submit stop` stops), before the snapshot or `--describe-menubar` |
+| `--booked on` | Books the running Time Entry until the next half hour, for `--describe-menubar` and `menu-header` |
 | `--menu-bar-display icon\|duration\|total` | Sets the initial menu bar display |
 | `-AppleLanguages "(de)" -AppleLocale de_DE` | Renders in German. Append it, like the next one |
 | `-AppleICUForce12HourTime '<true/>'`, `-AppleICUForce24HourTime '<true/>'` | Simulates the system's 12/24-hour setting (`YES` and `1` are silently ignored) |

@@ -66,11 +66,11 @@ extension ProjectBook {
     /// The system's last user input, polled by the app. Input `inactivityMinutes` or more ago ends the running
     /// Time Entry at that input, or means that the user left again without answering the question about the Away Time;
     /// later input is then the user's return.
-    /// Ignored while the screen is locked or the Mac sleeps (typing the password is no return).
+    /// Ignored while the screen is locked or the Mac sleeps (typing the password is no return), but a booking may end then.
     public func userInputObserved(lastInputAt lastInput: Date) {
-        guard !isScreenLocked, !isAsleep else { return }
-        // During a call the user is present without any input; inactivity counts from its end at the earliest.
-        let lastInput = max(lastInput, isInCall ? clock() : lastInCallAt)
+        guard !isScreenLocked, !isAsleep else { return leaveAtBookedEnd() }
+        // During a call or a booking the user is present without any input; inactivity counts from its end at the earliest.
+        let lastInput = max(lastInput, isInCall ? clock() : lastInCallAt, min(bookedEnd ?? .distantPast, clock()))
         defer { observeActivityForReminder(lastInputAt: lastInput) }
         if let away, away.returnedAt == nil {
             // The app derives the moment from the idle time, so the same input varies by microseconds between polls.
@@ -81,7 +81,7 @@ extension ProjectBook {
         leave(at: lastInput, cause: .inactivity)
     }
 
-    /// Ends the running Time Entry now, or during a call when the call ends.
+    /// Ends the running Time Entry now, or during a call or a booking when that ends.
     public func screenLocked() {
         isScreenLocked = true
         endStretchOfActivity()
@@ -90,11 +90,12 @@ extension ProjectBook {
 
     /// The user is back now, unless the Mac still sleeps.
     public func screenUnlocked() {
+        leaveAtBookedEnd()
         isScreenLocked = false
         if !isAsleep { userReturned(at: currentMinute) }
     }
 
-    /// Ends the running Time Entry now.
+    /// Ends the running Time Entry now, or during a booking when that ends.
     public func systemWillSleep() {
         isAsleep = true
         endStretchOfActivity()
@@ -104,6 +105,7 @@ extension ProjectBook {
 
     /// The user is back now, unless the screen is locked: then at the unlock.
     public func systemDidWake() {
+        leaveAtBookedEnd()
         isAsleep = false
         if !isScreenLocked { userReturned(at: currentMinute) }
     }
@@ -175,7 +177,7 @@ extension ProjectBook {
 
     // MARK: Internals
 
-    /// Ends the running Time Entry at `moment` and waits for the user's return. While a question about Away Time waits,
+    /// Ends the running Time Entry at `moment`, but not before its booked end, and waits for the user's return. While a question about Away Time waits,
     /// the user leaves again: the Away Time goes on until the next return. Nothing happens while idle,
     /// and while already away.
     func leave(at moment: Date, cause: AwayCause) {
@@ -190,6 +192,12 @@ extension ProjectBook {
             return
         }
         guard let running = runningTimeEntry else { return }
+        var moment = moment
+        if let bookedEnd, moment < bookedEnd {
+            // Until then nothing happens; still away at the booked end, the user leaves there (`leaveAtBookedEnd`).
+            guard bookedEnd <= clock() else { return }
+            moment = bookedEnd
+        }
         away = endRunningTimeEntryForAway(running, at: Self.minute(of: moment), since: moment, cause: cause)
         // When this fails, the Time Entry still runs in the store; the user's answer ends it (`endLeftTimeEntry`).
         _ = saveUnattended("the end of a Time Entry")

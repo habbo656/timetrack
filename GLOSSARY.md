@@ -16,16 +16,20 @@ _Avoid_: Task, job, Tätigkeit
 One continuous interval of tracked time belonging to exactly one Activity. Every start of tracking creates a new Time Entry; at most one Time Entry is running at any moment, and Time Entries never overlap. Times are stored to the minute; a Time Entry stopped or switched by hand within the minute it started is discarded, and a brief hint names its Activity. When tracking stops automatically that early, it is kept until the user has decided about the Away Time, and discarded then unless it is extended. Entered or changed by hand, it starts on 1 January 2000 at the earliest and lasts at most 24 hours, the running one up to now; one that is longer already (left running, or merged) stays and can be shortened, not extended.
 _Avoid_: Session, log, record
 
+**Booking**:
+A time until which the running Time Entry is booked ("Book Until" in the menu bar menu), for a time the user knows they will be busy away from the Mac. Until this booked end nothing stops tracking by itself: neither inactivity, a screen lock nor sleep, and no Meeting interrupts it. The Time Entry stays an ordinary running one, so tracked time never lies in the future. When the user is still away at the booked end, the Away Time starts there; when they are back, tracking simply goes on, and inactivity counts from the booked end at the earliest. Starting another Activity or stopping ends it. It outlasts a shutdown or crash: the time up to the booked end counts as tracked.
+_Avoid_: Reservation, appointment, planned time
+
 **Input Line**:
 The Spotlight-like field, opened by a global shortcut, where the user types an Activity with an optional `@Name` to start tracking it, or `stop` to stop.
 _Avoid_: Quick entry, command bar, search field
 
 **Away Time**:
-The interval between tracking stopping automatically (inactivity, screen lock, sleep, shutdown or crash) and the user's return. After a shutdown or crash, tracking counts as stopped at the app's last heartbeat, which it records every minute while it runs, and the user returns at the next launch; when that heartbeat lies in the future, because the clock was ahead, the Away Time starts with the Time Entry. It does not matter how briefly the Activity was tracked before. On return the user assigns it to the last Activity, a new Activity or a chosen Activity, or discards it. Leaving again (inactivity, screen lock or sleep) before answering extends it to the latest return, however short the second absence is. An edit that contradicts an unanswered Away Time (the Time Entry the user left ends elsewhere, or time after it is tracked by hand) discards it.
+The interval between tracking stopping automatically (inactivity, screen lock, sleep, shutdown or crash) and the user's return. After a shutdown or crash, tracking counts as stopped at the app's last heartbeat, which it records every minute while it runs, and the user returns at the next launch; when that heartbeat lies in the future, because the clock was ahead, the Away Time starts with the Time Entry. It does not matter how briefly the Activity was tracked before. On return the user assigns it to the last Activity, a new Activity or a chosen Activity, or discards it. Leaving again (inactivity, screen lock or sleep) before answering extends it to the latest return, however short the second absence is. During a Booking the user does not count as away: Away Time starts at the booked end at the earliest. An edit that contradicts an unanswered Away Time (the Time Entry the user left ends elsewhere, or time after it is tracked by hand) discards it.
 _Avoid_: Idle time, break, pause
 
 **Meeting**:
-A call in the Microsoft Teams app, noticed by Teams using the microphone and tracked by itself as a Time Entry of its own once it has lasted 30 seconds, from its beginning; the preview before joining counts as part of it. Afterwards the Activity that ran before continues, and the Input Line asks what the Meeting was about; until that is answered, its Activity has a placeholder as its description and No Project. Starting or stopping by hand during a Meeting wins: the rest of it is not tracked by itself. During a call the user counts as present: neither inactivity nor a screen lock stops tracking, and Away Time starts at its end at the earliest; sleep ends it. When it begins while an Away Time question is open, that Away Time stays as it is, and what the user chooses to keep tracking continues after the Meeting.
+A call in the Microsoft Teams app, noticed by Teams using the microphone and tracked by itself as a Time Entry of its own once it has lasted 30 seconds, from its beginning; the preview before joining counts as part of it. Afterwards the Activity that ran before continues, and the Input Line asks what the Meeting was about; until that is answered, its Activity has a placeholder as its description and No Project. Starting or stopping by hand during a Meeting wins: the rest of it is not tracked by itself. During a call the user counts as present: neither inactivity nor a screen lock stops tracking, and Away Time starts at its end at the earliest; sleep ends it. A call that begins during a Booking is not tracked by itself, since the booked Activity may well be that meeting; booking a Meeting makes it go on after its call. When it begins while an Away Time question is open, that Away Time stays as it is, and what the user chooses to keep tracking continues after the Meeting.
 _Avoid_: Call, appointment, event
 
 **No-timer Reminder**:
@@ -127,6 +131,7 @@ The UI's German translation (String Catalog `App/Localizable.xcstrings`) uses th
 | Time Entry | Zeiteintrag |
 | Input Line | Eingabezeile |
 | Away Time | Abwesenheit |
+| Booking | Buchung ("Book Until": Buchen bis, "booked until": gebucht bis) |
 | Introduction | Einführung |
 | Meeting | Besprechung (the prefix of its description: "Meeting: ") |
 | No Project | Ohne Projekt |

@@ -92,6 +92,8 @@ Start `Desk work @Acme` before each step unless something is still running. "Loc
   - Expected: the question, from quitting to opening.
 - [ ] **3.12** While tracking, restart the Mac and log in to this account.
   - Expected: Timetrack starts by itself and asks about the time since the restart began.
+- [ ] **3.13** Shortly before a full or half hour, choose "Book Until" in the menu and the first time. Lock at once, and unlock 4 minutes after that time. Look at the menu before you lock.
+  - Expected: the menu and the tooltip say "booked until" with that time. After the unlock, the question appears, and the Away Time starts at the booked time, not at the lock.
 
 ## 4. No-timer Reminder
 
@@ -332,6 +334,8 @@ In the order of the plan. Timetrack:
 | Afterwards | Danach |
 | Keep tracking | Weiter erfassen |
 | Stop tracking | Erfassung stoppen |
+| Book Until | Buchen bis |
+| booked until | gebucht bis |
 | Apply | Übernehmen |
 | First reminder after | Erste Erinnerung nach |
 | Repeat every | Wiederholen alle |

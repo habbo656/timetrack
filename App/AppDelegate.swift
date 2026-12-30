@@ -78,6 +78,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             status: { [unowned self] in status },
             display: { [unowned self] in store.settings.menuBarDisplay },
             stopTracking: { [unowned self] in perform(.stop) },
+            book: { [unowned self] end in book(until: end) },
             openInputLine: { [unowned self] in inputLine.show() },
             openReport: { [unowned self] in reportWindow.show() },
             openProjects: { [unowned self] in projectsWindow.show() },
@@ -140,6 +141,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             case let .failure(error): print("--submit refused: \(error)")
             }
         }
+        if LaunchOptions.isBooked { store.book(until: store.projectBook.bookingTimes(calendar: .timetrack).first) }
         if LaunchOptions.describeMenuBar, let menuBar {
             print(menuBar.describe())
             exit(0)
@@ -215,6 +217,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case .stop: store.stopTracking()
         case let .start(description, projectID): store.start(description: description, projectID: projectID)
         }
+    }
+
+    /// Books the running Time Entry; `nil` removes its booking. As in `perform`, a question about Away Time comes first.
+    private func book(until end: Date?) {
+        awayMonitor.pollIdleTime()
+        if let pendingAwayTime {
+            awayTimeWindow.show(pendingAwayTime)
+            return
+        }
+        store.book(until: end)
     }
 
     // MARK: Away Time
