@@ -41,7 +41,7 @@ extension ProjectBook {
         let isHeartbeatUnknown = lastAliveAt.timeIntervalSince(clock()) > 60
         let now = currentMinute
         // The time up to the booked end counts as tracked, whether the app ran or not.
-        let end = isHeartbeatUnknown ? running.start : max(Self.minute(of: lastAliveAt), running.start, min(bookedEnd ?? .distantPast, now))
+        let end = isHeartbeatUnknown ? running.start : max(Self.minute(of: lastAliveAt), running.start, presentByBookingUntil)
         guard now > end else { return }
         away = endRunningTimeEntryForAway(running, at: end, since: end, cause: .appNotRunning, returnedAt: now)
         if isHeartbeatUnknown {

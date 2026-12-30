@@ -70,7 +70,7 @@ extension ProjectBook {
     public func userInputObserved(lastInputAt lastInput: Date) {
         guard !isScreenLocked, !isAsleep else { return leaveAtBookedEnd() }
         // During a call or a booking the user is present without any input; inactivity counts from its end at the earliest.
-        let lastInput = max(lastInput, isInCall ? clock() : lastInCallAt, min(bookedEnd ?? .distantPast, clock()))
+        let lastInput = max(lastInput, isInCall ? clock() : lastInCallAt, presentByBookingUntil)
         defer { observeActivityForReminder(lastInputAt: lastInput) }
         if let away, away.returnedAt == nil {
             // The app derives the moment from the idle time, so the same input varies by microseconds between polls.

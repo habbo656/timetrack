@@ -234,7 +234,38 @@ struct BookingTests {
         #expect(history == ["Workshop 0-75"])
     }
 
+    func call(_ minute: Double, isActive: Bool) {
+        setClock(minute)
+        book.callObserved(isActive: isActive, placeholder: "Teams meeting")
+    }
+
+    @Test func removingTheBookingTracksTheCallAgain() throws {
+        call(10, isActive: true)
+        call(11, isActive: true)
+        try book.removeBooking()
+        call(12, isActive: true)
+        call(30, isActive: false)
+        #expect(history == ["Workshop 0-10", "Teams meeting 10-30", "Workshop 30-"])
+    }
+
+    @Test func aMeetingNoLongerBookedEndsWithItsCall() throws {
+        try book.removeBooking()
+        call(10, isActive: true)
+        call(11, isActive: true)
+        try book.book(until: at(60))
+        try book.removeBooking()
+        call(30, isActive: false)
+        #expect(history == ["Workshop 0-10", "Teams meeting 10-30", "Workshop 30-"])
+    }
+
+    @Test func theReportCountsTheBookedTimeEntryUpToNow() {
+        setClock(20)
+        #expect(book.trackedMinutes(onDayOf: clock.now, calendar: TrackingTests.utc, roundingGridMinutes: 1) == 20)
+    }
+
     @Test func aBookedMeetingGoesOnAfterItsCall() throws {
+        var asked = 0
+        book.onMeetingEnded = { _ in asked += 1 }
         try book.removeBooking()
         for minute in [10.0, 11] {
             setClock(minute)
@@ -246,6 +277,8 @@ struct BookingTests {
         book.callObserved(isActive: false, placeholder: "Teams meeting")
         #expect(history == ["Workshop 0-10", "Teams meeting 10-"])
         #expect(book.bookedUntil == at(60))
+        // What it was about is asked all the same.
+        #expect(asked == 1)
     }
 
     @Test func aCallWhileLockedPastTheBookedEndCounts() {

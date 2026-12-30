@@ -19,6 +19,8 @@ struct CallState {
     var previous: Previous?
     /// The user started or stopped tracking by hand during the call: the rest is not tracked automatically.
     var isOverridden = false
+    /// The running Time Entry was booked during the call (Booking.swift): it goes on instead, unless the booking is removed.
+    var isBooked = false
 }
 
 /// Tracking meetings by themselves (ticket #46). The app polls whether a call uses the microphone and passes it to
@@ -44,12 +46,12 @@ extension ProjectBook {
         finishCall()
         if call == nil {
             call = CallState(since: now)
-            // Nothing interrupts a booked Time Entry, which may well be this meeting (Booking.swift).
-            call?.isOverridden = bookedUntil != nil
+            // Nothing interrupts a booked Time Entry, which may well be this meeting.
+            call?.isBooked = bookedUntil != nil
         }
         guard isInCall, let call else { return }
         lastInCallAt = now
-        guard call.entryID == nil, !call.isOverridden, now.timeIntervalSince(call.since) >= Self.minimumCallDuration else { return }
+        guard call.entryID == nil, !call.isOverridden, !call.isBooked, now.timeIntervalSince(call.since) >= Self.minimumCallDuration else { return }
         // Tried again at the next poll when saving fails.
         saveCall("the start of a meeting") { try startMeeting(since: call.since, placeholder: placeholder) }
     }
@@ -99,12 +101,13 @@ extension ProjectBook {
         guard saveCall("the end of a meeting", { try endMeeting(of: call, at: endedAt) }) else { return }
         // The user left during the call.
         if isAsleep || isScreenLocked { leave(at: endedAt, cause: isAsleep ? .sleep : .lock) }
-        if let entry = call.entryID.flatMap(timeEntry), entry.end != nil { onMeetingEnded?(entry) }
+        // A booked one still runs.
+        if let entry = call.entryID.flatMap(timeEntry), entry.end != nil || call.isBooked { onMeetingEnded?(entry) }
     }
 
     private func endMeeting(of call: CallState, at endedAt: Date) throws {
         // Nothing runs when the user has deleted the running meeting in the Report.
-        if call.entryID != nil, !call.isOverridden, let running = runningTimeEntry {
+        if call.entryID != nil, !call.isOverridden, !call.isBooked, let running = runningTimeEntry {
             let end = max(Self.minute(of: endedAt), running.start)
             endRunningTimeEntry(at: end)
             if let previous = call.previous { resume(previous, at: end) }

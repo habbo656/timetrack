@@ -29,15 +29,18 @@ extension ProjectBook {
         try restoringStateOnFailure {
             deleteBooking()
             context.insert(StoredBooking(until: end))
-            call?.isOverridden = true
+            call?.isBooked = true
             try save()
         }
     }
 
-    /// The Time Entry keeps running, and stops by itself again as usual.
+    /// The Time Entry keeps running, and stops by itself again as usual; a call going on is tracked as if never booked.
     public func removeBooking() throws {
-        deleteBooking()
-        try save()
+        try restoringStateOnFailure {
+            deleteBooking()
+            call?.isBooked = false
+            try save()
+        }
     }
 
     /// The times offered for a booking: the next eight half hours of the local clock.
@@ -57,6 +60,9 @@ extension ProjectBook {
         return fetch(FetchDescriptor<StoredBooking>()).first?.until
     }
 
+    /// Up to here a booking counts the user as present, whatever they do; `distantPast` without one.
+    var presentByBookingUntil: Date { min(bookedEnd ?? .distantPast, clock()) }
+
     /// Does not save.
     func deleteBooking() {
         for booking in fetch(FetchDescriptor<StoredBooking>()) { context.delete(booking) }
@@ -64,7 +70,7 @@ extension ProjectBook {
 
     /// The user left during the booking and is still away at its end: the running Time Entry ends there.
     func leaveAtBookedEnd() {
-        guard isAsleep || isScreenLocked, !isInCall, let bookedEnd, bookedEnd <= clock() else { return }
+        guard isAsleep || isScreenLocked, call == nil, let bookedEnd, bookedEnd <= clock() else { return }
         leave(at: bookedEnd, cause: isAsleep ? .sleep : .lock)
     }
 }

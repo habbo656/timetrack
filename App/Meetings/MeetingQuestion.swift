@@ -11,16 +11,16 @@ struct MeetingQuestion {
 
     let meeting: TimeEntryValue
 
-    /// `nil` for a meeting that needs no question: it is still running, or was named by hand.
+    /// `nil` for a meeting that needs no question, since it was named by hand. A booked one still runs after its call.
     init?(_ entry: TimeEntry) {
-        guard entry.end != nil, entry.activity?.descriptionText == Self.placeholder, entry.activity?.project == nil,
+        guard entry.activity?.descriptionText == Self.placeholder, entry.activity?.project == nil,
               let meeting = TimeEntryValue(entry) else { return nil }
         self.meeting = meeting
     }
 
     /// "14:50–15:15 (0:25)", with "1 of 2" when there are several.
     func details(position: Int, count: Int) -> String {
-        let minutes = meeting.end.map { Int($0.timeIntervalSince(meeting.start) / 60) } ?? 0
+        let minutes = Int((meeting.end ?? LaunchOptions.now).timeIntervalSince(meeting.start) / 60)
         let time = "\(Format.time(meeting.start))–\(Format.end(meeting.end)) (\(Format.duration(minutes: minutes)))"
         guard count > 1 else { return time }
         return "\(time) · \(String(localized: "\(position) of \(count)", comment: "Which of several questions about meetings"))"

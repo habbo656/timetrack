@@ -219,14 +219,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// Books the running Time Entry; `nil` removes its booking. As in `perform`, a question about Away Time comes first.
+    /// Books the running Time Entry; `nil` removes its booking. A question about Away Time comes first.
     private func book(until end: Date?) {
-        awayMonitor.pollIdleTime()
-        if let pendingAwayTime {
-            awayTimeWindow.show(pendingAwayTime)
-            return
-        }
-        store.book(until: end)
+        if store.requestEdit() { store.book(until: end) }
     }
 
     // MARK: Away Time
