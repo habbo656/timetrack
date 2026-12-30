@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Top of the menu: running Activity, its Project, running duration and today's total.
+/// Top of the menu: running Activity, its Project, running duration, booking and today's total.
 struct MenuBarHeader: View {
     let status: MenuBarStatus
 
@@ -17,6 +17,9 @@ struct MenuBarHeader: View {
                     Circle().fill(Color.project(running.project)).frame(width: 8, height: 8)
                         .frame(width: 16)
                     Text(Format.projectName(running.project)).foregroundStyle(.secondary)
+                }
+                if let booking = status.bookingLine {
+                    Text(booking).monospacedDigit().foregroundStyle(.secondary).padding(.leading, 22)
                 }
             } else {
                 HStack(spacing: 6) {

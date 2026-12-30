@@ -96,7 +96,10 @@ struct StoreMigrationTests {
         // What came later can be used.
         #expect(!book.tracksMeetings)
         try book.setTracksMeetings(true)
-        #expect(try ProjectBook(url: url, clock: { at(15, 10) }).tracksMeetings)
+        try book.book(until: at(15, 11))
+        let reopened = try ProjectBook(url: url, clock: { at(15, 10) })
+        #expect(reopened.tracksMeetings)
+        #expect(reopened.bookedUntil == at(15, 11))
     }
 
     /// Otherwise the store would count as one of no released version, which SwiftData migrates only if it can.

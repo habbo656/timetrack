@@ -65,6 +65,8 @@ extension ProjectBook {
         userReturned(at: start)
         if let returnedAt = away?.returnedAt { start = max(start, returnedAt) }
         let running = runningTimeEntry
+        // A booking goes on during the meeting and after it, but not one whose Time Entry was deleted.
+        if running == nil { deleteBooking() }
         if let running {
             start = max(start, running.start)
         } else if let lastEnd = historyIndex.entries.values.compactMap(\.end).max() {
@@ -93,18 +95,39 @@ extension ProjectBook {
         guard saveCall("the end of a meeting", { try endMeeting(of: call, at: endedAt) }) else { return }
         // The user left during the call.
         if isAsleep || isScreenLocked { leave(at: endedAt, cause: isAsleep ? .sleep : .lock) }
-        if let entry = call.entryID.flatMap(timeEntry), entry.end != nil { onMeetingEnded?(entry) }
+        guard let entry = call.entryID.flatMap(timeEntry) else { return }
+        let interrupted = call.previous.flatMap {
+            $0.entryID.flatMap(timeEntry)?.activity ?? (call.isOverridden ? nil : runningTimeEntry?.activity)
+        }
+        onMeetingEnded?(entry, interrupted)
     }
 
     private func endMeeting(of call: CallState, at endedAt: Date) throws {
         // Nothing runs when the user has deleted the running meeting in the Report.
-        if call.entryID != nil, !call.isOverridden, let running = runningTimeEntry {
+        // Booked with nothing to continue, the meeting itself runs on: until the booked end nothing stops tracking.
+        let goesOn = call.previous == nil && bookedUntil != nil
+        if call.entryID != nil, !call.isOverridden, !goesOn, let running = runningTimeEntry {
             let end = max(Self.minute(of: endedAt), running.start)
             endRunningTimeEntry(at: end)
             if let previous = call.previous { resume(previous, at: end) }
         }
         self.call = nil
         try save()
+    }
+
+    /// The user says that the meeting was part of this Activity: it becomes one Time Entry with those of the Activity it touches.
+    public func assign(_ meeting: TimeEntry, to activity: Activity) throws {
+        let (previous, next) = adjacentTimeEntries(to: meeting)
+        let placeholder = meeting.activity, start = meeting.start, end = meeting.end
+        meeting.activity = activity
+        let before = previous?.activity == activity ? previous : nil, after = next?.activity == activity ? next : nil
+        // The latest one stays, since an Away Time or another call may refer to it.
+        let kept = after ?? meeting
+        kept.start = before?.start ?? start
+        kept.end = after == nil ? end : kept.end
+        for entry in [before, meeting].compactMap(\.self) where entry != kept { context.delete(entry) }
+        if let placeholder { deleteIfUnused(placeholder) }
+        try saveEdit()
     }
 
     /// The user answered the question about Away Time during or after a meeting: this Activity goes on after it. Does not save.

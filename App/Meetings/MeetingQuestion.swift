@@ -10,17 +10,20 @@ struct MeetingQuestion {
     static var prefix: String { String(localized: "Meeting: ", comment: "Start of a meeting's description, filled in; ends with a space") }
 
     let meeting: TimeEntryValue
+    /// The Activity the meeting interrupted, which it may have been part of.
+    let interrupted: ActivityValue?
 
-    /// `nil` for a meeting that needs no question: it is still running, or was named by hand.
-    init?(_ entry: TimeEntry) {
-        guard entry.end != nil, entry.activity?.descriptionText == Self.placeholder, entry.activity?.project == nil,
+    /// `nil` for a meeting that needs no question, since it was named by hand. A booked one may still run after its call.
+    init?(_ entry: TimeEntry, interrupted: Activity? = nil) {
+        guard entry.activity?.descriptionText == Self.placeholder, entry.activity?.project == nil,
               let meeting = TimeEntryValue(entry) else { return nil }
         self.meeting = meeting
+        self.interrupted = interrupted.map(ActivityValue.init)
     }
 
     /// "14:50–15:15 (0:25)", with "1 of 2" when there are several.
     func details(position: Int, count: Int) -> String {
-        let minutes = meeting.end.map { Int($0.timeIntervalSince(meeting.start) / 60) } ?? 0
+        let minutes = Int((meeting.end ?? LaunchOptions.now).timeIntervalSince(meeting.start) / 60)
         let time = "\(Format.time(meeting.start))–\(Format.end(meeting.end)) (\(Format.duration(minutes: minutes)))"
         guard count > 1 else { return time }
         return "\(time) · \(String(localized: "\(position) of \(count)", comment: "Which of several questions about meetings"))"
@@ -34,6 +37,16 @@ extension AppStore {
             try editHistory(undoName: String(localized: "Name Meeting", comment: "Undo menu item's action")) { book in
                 guard let entry = book.timeEntry(id) else { return }
                 try book.update(entry, start: entry.start, end: nil, description: description, project: projectID.flatMap(book.project))
+            }
+        }
+    }
+
+    /// Makes the meeting part of the Activity it interrupted. When that is gone, the meeting stays as it is.
+    func assignMeeting(_ id: TimeEntryValue.ID, to activityID: ActivityValue.ID) {
+        attempt {
+            try editHistory(undoName: String(localized: "Assign Meeting", comment: "Undo menu item's action")) { book in
+                guard let entry = book.timeEntry(id), let activity = book.activity(activityID) else { return }
+                try book.assign(entry, to: activity)
             }
         }
     }
@@ -74,7 +87,7 @@ extension AppStore {
             let id = projectBook.runningTimeEntry?.id
             projectBook.clock = { now.addingTimeInterval(-time.end * 60) }
             start(description: description, projectID: project?.id)
-            if let meeting = id.flatMap(projectBook.timeEntry).flatMap(MeetingQuestion.init) { meetings.append(meeting) }
+            if let meeting = id.flatMap(projectBook.timeEntry).flatMap({ MeetingQuestion($0, interrupted: activity) }) { meetings.append(meeting) }
         }
         return meetings
     }

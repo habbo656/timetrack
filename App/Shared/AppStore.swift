@@ -173,6 +173,12 @@ final class AppStore {
         if attempt(message, projectBook.stopTracking) { historyChanged() }
     }
 
+    /// Books the running Time Entry until `end`; `nil` removes its booking.
+    func book(until end: Date?) {
+        attempt { if let end { try projectBook.book(until: end) } else { try projectBook.removeBooking() } }
+        onChange?()
+    }
+
     // MARK: Editing in the Report
 
     /// Runs an edit of Activities, Time Entries or Project Summaries on the core; a refused one throws and changes nothing.

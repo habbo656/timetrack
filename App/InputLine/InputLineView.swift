@@ -91,9 +91,13 @@ struct InputLineRow: View {
     private var label: some View {
         HStack(spacing: 8) {
             switch row {
-            case let .activity(suggestion):
+            case let .activity(suggestion), let .interrupted(suggestion):
                 dot(suggestion.project)
-                Text(verbatim: suggestion.description).lineLimit(1)
+                if case .interrupted = row {
+                    Text(verbatim: InputLineModel.Row.partOf(suggestion)).lineLimit(1)
+                } else {
+                    Text(verbatim: suggestion.description).lineLimit(1)
+                }
                 Spacer(minLength: 12)
                 Text(verbatim: Format.projectName(suggestion.project))
                     .foregroundStyle(isSelected ? AnyShapeStyle(.white.opacity(0.85)) : AnyShapeStyle(.secondary))

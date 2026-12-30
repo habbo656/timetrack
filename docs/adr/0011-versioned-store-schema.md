@@ -1,6 +1,6 @@
 # Versioned store schema, copied before a migration
 
-The user's whole history is in one SwiftData store, so an update must never leave it unreadable. The schema is a `VersionedSchema` with a `SchemaMigrationPlan` from v1 on. `StoreSchemaV0` describes what v0.2.0 wrote, `StoreSchemaV1` what v0.3.0 and v1.0.0 wrote; `StoreSchemaV2` adds the setting for tracking meetings (#46). The models of past versions are frozen copies; the current version lists the models the app uses.
+The user's whole history is in one SwiftData store, so an update must never leave it unreadable. The schema is a `VersionedSchema` with a `SchemaMigrationPlan` from v1 on. `StoreSchemaV0` describes what v0.2.0 wrote, `StoreSchemaV1` what v0.3.0 and v1.0.0 wrote; `StoreSchemaV2` adds the setting for tracking meetings (#46) and the booking of the running Time Entry (#58). The models of past versions are frozen copies; the current version lists the models the app uses.
 
 Relying on SwiftData's automatic migration alone was rejected: it covers only simple differences, and a later change that needs more could not tell which version it starts from.
 

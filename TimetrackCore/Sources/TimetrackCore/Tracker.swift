@@ -114,6 +114,7 @@ extension ProjectBook {
             return running
         }
         call?.isOverridden = true
+        deleteBooking()
         endRunningTimeEntry(at: now)
         let activity = findOrInsertActivity(description: description, project: project)
         let entry = TimeEntry(activity: activity, start: now)
@@ -130,6 +131,7 @@ extension ProjectBook {
     private func stopNow() throws {
         discardAway()
         if call?.entryID != nil { call?.isOverridden = true }
+        deleteBooking()
         guard runningTimeEntry != nil else { return try save() }
         // The user is active and nothing runs any more: the reminder's delay starts now.
         reminder = ReminderState(activeSince: clock())

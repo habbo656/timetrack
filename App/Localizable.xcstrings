@@ -298,6 +298,17 @@
         }
       }
     },
+    "Assign Meeting": {
+      "comment": "Undo menu item's action",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Besprechung zuordnen"
+          }
+        }
+      }
+    },
     "Assign the Away Time to": {
       "localizations": {
         "de": {
@@ -365,6 +376,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Blau"
+          }
+        }
+      }
+    },
+    "Book Until": {
+      "comment": "Menu with times until which nothing stops tracking by itself",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buchen bis"
+          }
+        }
+      }
+    },
+    "booked until %@": {
+      "comment": "The running Time Entry's booking, in menu and tooltip",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "gebucht bis %@"
           }
         }
       }
@@ -1792,6 +1825,17 @@
         }
       }
     },
+    "Part of “%@”": {
+      "comment": "Answer about a meeting: it belongs to the Activity it interrupted",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gehört zu „%@“"
+          }
+        }
+      }
+    },
     "Period": {
       "localizations": {
         "de": {
@@ -1940,6 +1984,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Entfernen"
+          }
+        }
+      }
+    },
+    "Remove Booking": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buchung entfernen"
           }
         }
       }

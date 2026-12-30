@@ -78,6 +78,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             status: { [unowned self] in status },
             display: { [unowned self] in store.settings.menuBarDisplay },
             stopTracking: { [unowned self] in perform(.stop) },
+            book: { [unowned self] end in book(until: end) },
             openInputLine: { [unowned self] in inputLine.show() },
             openReport: { [unowned self] in reportWindow.show() },
             openProjects: { [unowned self] in projectsWindow.show() },
@@ -89,8 +90,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         store.projectBook.onDiscard = { [unowned self] discarded in
             hint.show(discarded.shortened.hint, announcing: discarded.hint)
         }
-        store.projectBook.onMeetingEnded = { [unowned self] entry in
-            if let question = MeetingQuestion(entry) { ask(question) }
+        store.projectBook.onMeetingEnded = { [unowned self] entry, interrupted in
+            if let question = MeetingQuestion(entry, interrupted: interrupted) { ask(question) }
         }
         store.onSaveFailure = { [unowned self] message in hint.show(message, for: .seconds(8)) }
         store.requestEdit = { [unowned self] in
@@ -140,6 +141,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             case let .failure(error): print("--submit refused: \(error)")
             }
         }
+        if LaunchOptions.isBooked { store.book(until: store.projectBook.bookingTimes(calendar: .timetrack).first) }
         if LaunchOptions.describeMenuBar, let menuBar {
             print(menuBar.describe())
             exit(0)
@@ -217,6 +219,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    /// Books the running Time Entry; `nil` removes its booking. A question about Away Time comes first.
+    private func book(until end: Date?) {
+        if store.requestEdit() { store.book(until: end) }
+    }
+
     // MARK: Away Time
 
     private func handleSystemEvent(_ event: (ProjectBook) -> Void) {
@@ -269,7 +276,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @discardableResult
     private func ask(_ question: MeetingQuestion) -> NSPanel {
-        inputLine.ask(question, text: MeetingQuestion.prefix + LaunchOptions.inputText, parse: store.parseMeeting, suggest: store.meetingSuggestions) {
+        inputLine.ask(question, text: MeetingQuestion.prefix + LaunchOptions.inputText, parse: store.parseMeeting, suggest: store.meetingSuggestions,
+                      assign: { [unowned self] in store.assignMeeting(question.meeting.id, to: $0) }) {
             [unowned self] command in
             guard case let .start(description, projectID) = command else { return }
             store.nameMeeting(question.meeting.id, description: description, projectID: projectID)

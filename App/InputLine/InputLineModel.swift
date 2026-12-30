@@ -18,11 +18,15 @@ final class InputLineModel {
     enum Row: Identifiable {
         case activity(Suggestion)
         case project(ProjectValue)
+        /// The Activity a meeting interrupted: the meeting was part of it.
+        case interrupted(Suggestion)
 
-        var id: UUID {
+        /// The interrupted Activity may be suggested as well.
+        var id: String {
             switch self {
-            case let .activity(suggestion): suggestion.id
-            case let .project(project): project.id
+            case let .activity(suggestion): suggestion.id.uuidString
+            case let .project(project): project.id.uuidString
+            case .interrupted: "interrupted"
             }
         }
 
@@ -31,7 +35,13 @@ final class InputLineModel {
             switch self {
             case let .activity(suggestion): "\(suggestion.description), \(Format.projectName(suggestion.project))"
             case let .project(project): ["@\(project.name)", project.description].compactMap { $0 }.joined(separator: ", ")
+            case let .interrupted(suggestion): "\(Self.partOf(suggestion)), \(Format.projectName(suggestion.project))"
             }
+        }
+
+        /// The interrupted Activity's row.
+        static func partOf(_ suggestion: Suggestion) -> String {
+            String(localized: "Part of “\(suggestion.description)”", comment: "Answer about a meeting: it belongs to the Activity it interrupted")
         }
     }
 
@@ -59,6 +69,7 @@ final class InputLineModel {
     private let parse: (String) -> Result<InputLineCommand, InputLineRejection>
     private let suggest: (String) -> [Suggestion]
     private let submit: (InputLineCommand) -> Void
+    private let assign: (ActivityValue.ID) -> Void
     private let close: () -> Void
 
     var text: String {
@@ -78,7 +89,8 @@ final class InputLineModel {
 
     init(data: ProjectDirectory, running: Running?, question: MeetingQuestion? = nil, text: String = "",
          parse: @escaping (String) -> Result<InputLineCommand, InputLineRejection>,
-         suggest: @escaping (String) -> [Suggestion], submit: @escaping (InputLineCommand) -> Void, close: @escaping () -> Void) {
+         suggest: @escaping (String) -> [Suggestion], submit: @escaping (InputLineCommand) -> Void,
+         assign: @escaping (ActivityValue.ID) -> Void = { _ in }, close: @escaping () -> Void) {
         self.data = data
         self.running = running
         self.question = question
@@ -86,17 +98,23 @@ final class InputLineModel {
         self.suggest = suggest
         self.text = text
         self.submit = submit
+        self.assign = assign
         self.close = close
         selection = isCompleting ? 0 : nil
     }
 
     var isCompleting: Bool { !data.projectCompletions(for: text).isEmpty }
 
-    /// Project completions while an `@` word is being typed, otherwise up to 8 Activity suggestions.
+    /// Project completions while an `@` word is being typed, otherwise up to 8 Activity suggestions. The Activity a meeting
+    /// interrupted comes first, and last once the user types something else.
     var rows: [Row] {
         let completions = data.projectCompletions(for: text)
         if !completions.isEmpty { return completions.map(Row.project) }
-        return suggest(text).map(Row.activity)
+        let activities = suggest(text).map(Row.activity)
+        guard let interrupted = question?.interrupted else { return activities }
+        let row = Row.interrupted(.init(id: interrupted.id, description: interrupted.description, project: data.project(interrupted.projectID)))
+        let isUntouched = text.isEmpty || text == MeetingQuestion.prefix
+        return isUntouched ? [row] + activities : activities + [row]
     }
 
     var isTracking: Bool { running != nil }
@@ -155,6 +173,7 @@ final class InputLineModel {
         switch row {
         case let .project(project): text = data.completingProject(project, in: text)
         case let .activity(suggestion): submit(.start(description: suggestion.description, projectID: suggestion.project?.id))
+        case let .interrupted(suggestion): assign(suggestion.id)
         }
     }
 

@@ -31,6 +31,7 @@ extension ProjectBook {
 
     /// The app launched now. A running Time Entry left by the previous run ends at its last heartbeat (never
     /// before its start); the gap until now becomes pending Away Time, which the user resolves as after a lock.
+    /// A booked one ends at its booked end at the earliest, and keeps running before that (Booking.swift).
     /// A heartbeat in the future, from a clock that was ahead, tells nothing: the gap then starts with the Time Entry.
     /// Without a gap of a whole minute, or without any heartbeat, the Time Entry keeps running.
     public func appLaunched() {
@@ -38,12 +39,17 @@ extension ProjectBook {
         guard away == nil, let running = runningTimeEntry, let lastAliveAt = storedHeartbeat?.lastAliveAt else { return }
         // Up to a minute ahead is a clock adjusted slightly, with the app running until now.
         let isHeartbeatUnknown = lastAliveAt.timeIntervalSince(clock()) > 60
-        let end = isHeartbeatUnknown ? running.start : max(Self.minute(of: lastAliveAt), running.start)
         let now = currentMinute
+        // The time up to the booked end counts as tracked, whether the app ran or not.
+        let end = isHeartbeatUnknown ? running.start : max(Self.minute(of: lastAliveAt), running.start, presentByBookingUntil)
         guard now > end else { return }
         away = endRunningTimeEntryForAway(running, at: end, since: end, cause: .appNotRunning, returnedAt: now)
-        // Its real length is unknown, so it is not one that ended within its first minute.
-        if isHeartbeatUnknown { away?.endedWithinFirstMinute = false }
+        if isHeartbeatUnknown {
+            // Its real length is unknown, so it is not one that ended within its first minute.
+            away?.endedWithinFirstMinute = false
+            // Made with the same wrong clock.
+            deleteBooking()
+        }
         // When this fails, the Time Entry still runs in the store; the user's answer ends it (`endLeftTimeEntry`).
         _ = saveUnattended("the end of a Time Entry")
     }

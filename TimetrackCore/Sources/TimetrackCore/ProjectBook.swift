@@ -29,8 +29,8 @@ public final class ProjectBook {
     public var onDiscard: ((DiscardedTimeEntry) -> Void)?
 
     /// Told when an automatically tracked meeting has ended (Meetings.swift), so the app can ask what it was about. Its
-    /// Time Entry may already be named by hand.
-    public var onMeetingEnded: ((TimeEntry) -> Void)?
+    /// Time Entry may already be named by hand. The second is the Activity it interrupted, if any.
+    public var onMeetingEnded: ((_ meeting: TimeEntry, _ interrupted: Activity?) -> Void)?
 
     /// Reported to `onDiscard` once they are saved.
     var unsavedDiscards: [DiscardedTimeEntry] = []
