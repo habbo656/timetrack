@@ -1,3 +1,4 @@
+import CoreData
 import Foundation
 import Testing
 import SwiftData
@@ -30,7 +31,7 @@ struct StoreMigrationTests {
 
     func removeFolder() { try? FileManager.default.removeItem(at: folder) }
 
-    @Test(arguments: ["v0.2.0", "v0.3.0"]) func aReleasedVersionsStoreKeepsItsContent(version: String) throws {
+    @Test(arguments: ["v0.2.0", "v0.3.0", "v1.0.0"]) func aReleasedVersionsStoreKeepsItsContent(version: String) throws {
         defer { removeFolder() }
         let book = try open(version), calendar = Self.calendar
 
@@ -86,12 +87,28 @@ struct StoreMigrationTests {
         #expect(reopened.currentTargetHours(calendar: calendar).weekMinutes == 1800)
     }
 
-    @Test func theStoreOfV030KeepsWhatCameWithIt() throws {
+    @Test(arguments: ["v0.3.0", "v1.0.0"]) func theStoreOfV1KeepsWhatCameWithIt(version: String) throws {
         defer { removeFolder() }
-        let book = try open("v0.3.0"), calendar = Self.calendar
+        let book = try open(version), calendar = Self.calendar
         #expect(book.currentTargetHours(calendar: calendar).weekMinutes == 1800)
         #expect(book.overtimeStart(calendar: calendar).openingBalanceMinutes == -195)
         #expect(!book.summarizesWithModel)
+        // What came later can be used.
+        #expect(!book.tracksMeetings)
+        try book.setTracksMeetings(true)
+        #expect(try ProjectBook(url: url, clock: { at(15, 10) }).tracksMeetings)
+    }
+
+    /// Otherwise the store would count as one of no released version, which SwiftData migrates only if it can.
+    @Test(arguments: [("v0.2.0", StoreSchemaV0.models), ("v0.3.0", StoreSchemaV1.models), ("v1.0.0", StoreSchemaV1.models)])
+    func theFrozenModelsDescribeTheReleasedStores(version: String, models: [any PersistentModel.Type]) throws {
+        defer { removeFolder() }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let stored = try #require(Bundle.module.url(forResource: version, withExtension: "store", subdirectory: "Stores"))
+        try FileManager.default.copyItem(at: stored, to: url)
+        let model = try #require(NSManagedObjectModel.makeManagedObjectModel(for: models))
+        let metadata = try NSPersistentStoreCoordinator.metadataForPersistentStore(ofType: NSSQLiteStoreType, at: url)
+        #expect(model.isConfiguration(withName: nil, compatibleWithStoreMetadata: metadata))
     }
 
     @Test func aStoreIsCopiedBeforeItsMigrationOnly() throws {
@@ -109,7 +126,9 @@ struct StoreMigrationTests {
 
     @Test func aCurrentOrNewStoreIsNotCopied() throws {
         defer { removeFolder() }
-        _ = try open("v0.3.0")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        _ = try ProjectBook(url: url)
+        _ = try ProjectBook(url: url)
         #expect(!FileManager.default.fileExists(atPath: backups.path()))
         _ = try ProjectBook(url: folder.appending(path: "New.store"))
         #expect(!FileManager.default.fileExists(atPath: backups.path()))
@@ -142,6 +161,6 @@ struct StoreMigrationTests {
     /// Changing a model without a new version would make every released store one of an unknown version.
     @Test func theVersionsLeadToTheCurrentModels() {
         #expect(StoreMigrationPlan.schemas.count == StoreMigrationPlan.stages.count + 1)
-        #expect(StoreMigrationPlan.schemas.last?.versionIdentifier == StoreSchemaV1.versionIdentifier)
+        #expect(StoreMigrationPlan.schemas.last?.versionIdentifier == StoreSchemaV2.versionIdentifier)
     }
 }

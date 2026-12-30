@@ -28,6 +28,10 @@ public final class ProjectBook {
     /// (Tracker.swift), so the app can name the lost Activity to the user.
     public var onDiscard: ((DiscardedTimeEntry) -> Void)?
 
+    /// Told when an automatically tracked meeting has ended (Meetings.swift), so the app can ask what it was about. Its
+    /// Time Entry may already be named by hand.
+    public var onMeetingEnded: ((TimeEntry) -> Void)?
+
     /// Reported to `onDiscard` once they are saved.
     var unsavedDiscards: [DiscardedTimeEntry] = []
     /// Makes every save fail, for tests.
@@ -37,6 +41,9 @@ public final class ProjectBook {
     var away: AwayState?
     var isScreenLocked = false
     var isAsleep = false
+    /// The call using the microphone, and when the app last saw one (Meetings.swift).
+    var call: CallState?
+    var lastInCallAt = Date.distantPast
     /// The no-timer reminder's state (Reminder.swift).
     var reminder = ReminderState()
 
@@ -51,7 +58,7 @@ public final class ProjectBook {
         let container = if let url, !inMemory {
             try StoreFile.open(at: url, now: clock())
         } else {
-            try ModelContainer(for: Schema(versionedSchema: StoreSchemaV1.self),
+            try ModelContainer(for: Schema(versionedSchema: StoreSchemaV2.self),
                                configurations: ModelConfiguration(isStoredInMemoryOnly: true))
         }
         context = ModelContext(container)
@@ -173,11 +180,11 @@ public final class ProjectBook {
 
     /// Runs a change that saves. When it fails, the state kept outside the store is as before, too.
     func restoringStateOnFailure<Result>(_ change: () throws -> Result) throws -> Result {
-        let before = (away: away, reminder: reminder)
+        let before = (away: away, reminder: reminder, call: call)
         do {
             return try change()
         } catch {
-            (away, reminder) = before
+            (away, reminder, call) = before
             throw error
         }
     }

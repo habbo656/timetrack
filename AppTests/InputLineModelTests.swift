@@ -16,7 +16,7 @@ struct InputLineModelTests {
 
         init(_ app: TestApp, text: String = "") {
             model = InputLineModel(data: app.store.data, running: nil, text: text, parse: app.store.parseInputLine,
-                                   suggest: app.store.suggestions, submit: { [unowned self] in submitted.append($0) },
+                                   suggest: { app.store.suggestions(for: $0) }, submit: { [unowned self] in submitted.append($0) },
                                    close: { [unowned self] in isClosed = true })
         }
     }

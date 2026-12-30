@@ -45,6 +45,8 @@ struct AwayState {
     /// Tracking stopped within the minute `lastEntry` started. It is kept without any length until the user has
     /// decided about the Away Time, and discarded then unless it got the Away Time.
     var endedWithinFirstMinute = false
+    /// Meetings tracked since the user's return, while the question waits (Meetings.swift). The Away Time ends before them.
+    var meetings: Set<UUID> = []
 }
 
 /// Away Time (spec #5, stories 17–23): system events end the running Time Entry when the user leaves; on return,
@@ -67,6 +69,8 @@ extension ProjectBook {
     /// Ignored while the screen is locked or the Mac sleeps (typing the password is no return).
     public func userInputObserved(lastInputAt lastInput: Date) {
         guard !isScreenLocked, !isAsleep else { return }
+        // During a call the user is present without any input; inactivity counts from its end at the earliest.
+        let lastInput = max(lastInput, isInCall ? clock() : lastInCallAt)
         defer { observeActivityForReminder(lastInputAt: lastInput) }
         if let away, away.returnedAt == nil {
             // The app derives the moment from the idle time, so the same input varies by microseconds between polls.
@@ -77,11 +81,11 @@ extension ProjectBook {
         leave(at: lastInput, cause: .inactivity)
     }
 
-    /// Ends the running Time Entry now.
+    /// Ends the running Time Entry now, or during a call when the call ends.
     public func screenLocked() {
         isScreenLocked = true
         endStretchOfActivity()
-        leave(at: clock(), cause: .lock)
+        if !isInCall { leave(at: clock(), cause: .lock) }
     }
 
     /// The user is back now, unless the Mac still sleeps.
@@ -94,6 +98,7 @@ extension ProjectBook {
     public func systemWillSleep() {
         isAsleep = true
         endStretchOfActivity()
+        endCallForSleep()
         leave(at: clock(), cause: .sleep)
     }
 
@@ -107,7 +112,7 @@ extension ProjectBook {
 
     /// Assigns the pending Away Time, then keeps tracking the assigned Activity (the last one on discard) or
     /// stops at the return. Tracking resumes from the Away Time (from the return on discard), so the time spent
-    /// answering counts towards it. Does nothing without pending Away Time. When saving fails, the question stays.
+    /// answering counts towards it, but for a meeting meanwhile, after which it goes on. Does nothing without pending Away Time. When saving fails, the question stays.
     public func resolveAwayTime(_ assignment: AwayTimeAssignment, thenTracking: Bool) throws {
         try restoringStateOnFailure { try assignAwayTime(assignment, thenTracking: thenTracking) }
     }
@@ -119,17 +124,28 @@ extension ProjectBook {
             assignment = .lastActivity
         }
         endLeftTimeEntry()
+        let meetings = away.meetings.compactMap(timeEntry)
+        // Tracking goes on until now, or until the first meeting.
+        let trackedUntil = thenTracking ? meetings.map(\.start).min() : end
+        let tracked: Activity
         switch assignment {
         case .lastActivity:
-            away.lastEntry.end = thenTracking ? nil : end
+            tracked = lastActivity
+            away.lastEntry.end = trackedUntil
         case let .activity(description, project):
-            let activity = findOrInsertActivity(description: description, project: project)
-            let entry = TimeEntry(activity: activity, start: away.start)
-            entry.end = thenTracking ? nil : end
+            tracked = findOrInsertActivity(description: description, project: project)
+            let entry = TimeEntry(activity: tracked, start: away.start)
+            entry.end = trackedUntil
             context.insert(entry)
         case .discard:
-            if thenTracking { context.insert(TimeEntry(activity: lastActivity, start: end)) }
+            tracked = lastActivity
+            if thenTracking, trackedUntil != end {
+                let entry = TimeEntry(activity: tracked, start: end)
+                entry.end = trackedUntil
+                context.insert(entry)
+            }
         }
+        if thenTracking, !meetings.isEmpty { continueAfterMeetings(tracked, lastEnd: meetings.compactMap(\.end).max()) }
         // Tracking goes on with it: nothing to discard.
         if away.lastEntry.end == nil { self.away = nil } else { discardAway() }
         try save()
@@ -162,9 +178,10 @@ extension ProjectBook {
     /// Ends the running Time Entry at `moment` and waits for the user's return. While a question about Away Time waits,
     /// the user leaves again: the Away Time goes on until the next return. Nothing happens while idle,
     /// and while already away.
-    private func leave(at moment: Date, cause: AwayCause) {
+    func leave(at moment: Date, cause: AwayCause) {
         if var again = away {
-            guard again.returnedAt != nil else { return }
+            // After a meeting, the question stays about the time before it.
+            guard again.returnedAt != nil, again.meetings.isEmpty else { return }
             again.returnedAt = nil
             again.since = moment
             again.cause = cause
@@ -198,7 +215,7 @@ extension ProjectBook {
     }
 
     /// Short Away Time after a lock or sleep resumes the last Time Entry; any other waits for the user's answer.
-    private func userReturned(at moment: Date) {
+    func userReturned(at moment: Date) {
         guard var away, away.returnedAt == nil else { return }
         let moment = max(moment, away.start)
         if !away.wasAsked, away.cause != .inactivity, moment.timeIntervalSince(away.start) < Double(shortAwayMinutes) * 60 {

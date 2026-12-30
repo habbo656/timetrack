@@ -109,6 +109,19 @@ Under "Time Tracking", turn "Remind me when nothing is tracked" on; set "First r
   - Expected: no reminder, tracking works as before, and the page says "Notifications are off."
 - [ ] **4.6** Allow notifications again. Turn the reminder off in Timetrack.
 
+## 4a. Teams meetings
+
+Needs the Microsoft Teams app and a second person or device to call. Turn on *Settings › Time Tracking › Track Microsoft Teams meetings*. Start `Desk work @Acme` first.
+
+- [ ] **4a.1** Join a meeting, stay for 3 minutes, mute yourself for one of them, and leave.
+  - Expected: about 30 seconds after the preview opened, the menu bar shows "Teams meeting", counted from the preview. After leaving, the Input Line asks what the meeting was about, and `Desk work` runs again. macOS asks for no permission.
+- [ ] **4a.2** Click into another app, then type `Kickoff @Beta` behind "Meeting: " and press Return.
+  - Expected: the question stays open on the click. The Report shows "Meeting: Kickoff" under Beta with the meeting's times.
+- [ ] **4a.3** In another call, lock the screen for 3 minutes and unlock.
+  - Expected: no question about Away Time; the meeting still runs.
+- [ ] **4a.4** Open the preview of a meeting and cancel it within 20 seconds.
+  - Expected: nothing changes.
+
 ## 5. Widgets
 
 - [ ] **5.1** Right-click the desktop, choose *Edit Widgets* and add Timetrack's "Now" (small) and "Today" (small and medium).
@@ -324,6 +337,8 @@ In the order of the plan. Timetrack:
 | Repeat every | Wiederholen alle |
 | Nothing is being tracked | Es wird nichts erfasst |
 | Start (button of the reminder) | Starten |
+| Track Microsoft Teams meetings | Besprechungen in Microsoft Teams erfassen |
+| Teams meeting | Teams-Besprechung |
 | Now | Jetzt |
 | Today | Heute |
 | Not tracking | Keine Erfassung |

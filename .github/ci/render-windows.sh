@@ -62,6 +62,7 @@ all_windows() {
   # Alone: it closes when another window takes the keyboard focus.
   local parallel=1
   window input-line input-line --input-text "Fix @ac"
+  window meeting meeting
 }
 
 is_blank() { # <name>

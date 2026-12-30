@@ -83,6 +83,17 @@
         }
       }
     },
+    "%lld of %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld von %2$lld"
+          }
+        }
+      },
+      "comment": "Which of several questions about meetings"
+    },
     "A Day cannot have more than 24 hours.": {
       "localizations": {
         "de": {
@@ -1126,6 +1137,16 @@
         }
       }
     },
+    "Keeps “%@” without a Project (Esc). You can change it in the Report.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Behält „%@“ ohne Projekt (Esc). Du kannst es im Bericht ändern."
+          }
+        }
+      }
+    },
     "Keyboard Shortcuts": {
       "localizations": {
         "de": {
@@ -1152,6 +1173,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Letzte Aktivität:"
+          }
+        }
+      }
+    },
+    "Later": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Später"
           }
         }
       }
@@ -1290,6 +1321,27 @@
           "stringUnit": {
             "state": "translated",
             "value": "Projekte verwalten …"
+          }
+        }
+      }
+    },
+    "Meeting: ": {
+      "comment": "Start of a meeting's description, filled in; ends with a space",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meeting: "
+          }
+        }
+      }
+    },
+    "Meetings": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Besprechungen"
           }
         }
       }
@@ -1482,6 +1534,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kein voriger Zeiteintrag an diesem Tag"
+          }
+        }
+      }
+    },
+    "Name Meeting": {
+      "comment": "Undo menu item's action",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Besprechung benennen"
           }
         }
       }
@@ -2477,6 +2540,17 @@
         }
       }
     },
+    "Teams meeting": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teams-Besprechung"
+          }
+        }
+      },
+      "comment": "Activity of a meeting the user has not named"
+    },
     "The Activity's description": {
       "localizations": {
         "de": {
@@ -2718,6 +2792,16 @@
         }
       }
     },
+    "Timetrack notices a meeting when Teams uses the microphone. It never listens, and does not notice Teams in the browser.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Timetrack erkennt eine Besprechung daran, dass Teams das Mikrofon verwendet. Es hört nie mit und erkennt Teams im Browser nicht."
+          }
+        }
+      }
+    },
     "To": {
       "localizations": {
         "de": {
@@ -2764,6 +2848,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Heute: %@"
+          }
+        }
+      }
+    },
+    "Track Microsoft Teams meetings": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Besprechungen in Microsoft Teams erfassen"
           }
         }
       }
@@ -2967,6 +3061,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wofür arbeitest du?"
+          }
+        }
+      }
+    },
+    "What was the meeting about?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Worum ging es in der Besprechung?"
           }
         }
       }

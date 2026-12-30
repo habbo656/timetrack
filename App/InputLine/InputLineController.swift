@@ -11,7 +11,7 @@ extension KeyboardShortcuts.Name {
 }
 
 /// Shows the input line as a floating, centred, non-activating panel above all apps, full-screen ones
-/// included. Esc, a click outside or submitting closes it.
+/// included. Esc, a click outside or submitting closes it; a question about a meeting stays open on a click outside.
 @MainActor
 final class InputLineController: NSObject, NSWindowDelegate {
     private let data: () -> ProjectDirectory
@@ -25,6 +25,10 @@ final class InputLineController: NSObject, NSWindowDelegate {
     /// or a widget), so an opening within a few seconds brings the text back.
     private var closedText: (text: String, at: Date)?
     private var clickMonitor: Any?
+    /// Questions about meetings, asked one after the other once no input line is open.
+    private var questions: [() -> InputLineModel] = []
+    /// How many were asked in a row, the open one included.
+    private var askedQuestions = 0
     /// Ordering the panel out resigns its key status, which would close it again.
     private var isClosing = false
 
@@ -40,7 +44,7 @@ final class InputLineController: NSObject, NSWindowDelegate {
     }
 
     func toggle() {
-        if panel.isVisible { close() } else { show() }
+        if panel.isVisible, model?.question == nil { close() } else { show() }
     }
 
     /// Leaves an input line that is already open as it is, with the text typed so far.
@@ -60,6 +64,37 @@ final class InputLineController: NSObject, NSWindowDelegate {
                 submit(command)
             },
             close: { [unowned self] in close() })
+        present(model)
+        return panel
+    }
+
+    /// Asks what a meeting was about. `answer` receives the description and Project; Esc and "Later" leave the meeting unnamed.
+    @discardableResult
+    func ask(_ question: MeetingQuestion, text: String = MeetingQuestion.prefix, parse: @escaping (String) -> Result<InputLineCommand, InputLineRejection>,
+             suggest: @escaping (String) -> [InputLineModel.Suggestion], answer: @escaping (InputLineCommand) -> Void) -> NSPanel {
+        questions.append { [unowned self] in
+            InputLineModel(
+                data: data(), running: nil, question: question, text: text, parse: parse, suggest: suggest,
+                submit: { [unowned self] command in
+                    close()
+                    answer(command)
+                },
+                close: { [unowned self] in close() })
+        }
+        askNext()
+        return panel
+    }
+
+    private func askNext() {
+        if !panel.isVisible, !questions.isEmpty {
+            askedQuestions += 1
+            present(questions.removeFirst()())
+        }
+        // Another meeting may end while a question is open.
+        if model?.question != nil { model?.questionPosition = (askedQuestions, askedQuestions + questions.count) }
+    }
+
+    private func present(_ model: InputLineModel) {
         self.model = model
         let hosting = NSHostingController(rootView: InputLineView(model: model))
         hosting.sizingOptions = .preferredContentSize
@@ -79,7 +114,6 @@ final class InputLineController: NSObject, NSWindowDelegate {
         clickMonitor = clickMonitor ?? NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
             MainActor.assumeIsolated { self?.closeAfterClick() }
         }
-        return panel
     }
 
     func close() {
@@ -91,10 +125,12 @@ final class InputLineController: NSObject, NSWindowDelegate {
         panel.orderOut(nil)
         panel.contentViewController = nil
         model = nil
+        // After the command of the closed line was run.
+        if questions.isEmpty { askedQuestions = 0 } else { DispatchQueue.main.async { [weak self] in self?.askNext() } }
     }
 
     private func closeAfterClick() {
-        guard panel.isVisible, !isClosing else { return }
+        guard panel.isVisible, !isClosing, model?.question == nil else { return }
         let text = model?.text ?? ""
         close()
         closedText = (text, .now)

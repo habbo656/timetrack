@@ -8,10 +8,23 @@ struct InputLineView: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            if let question = model.question {
+                HStack(spacing: 8) {
+                    Text("What was the meeting about?").fontWeight(.semibold)
+                    Text(verbatim: question.details(position: model.questionPosition.position, count: model.questionPosition.count)).monospacedDigit().foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Later") { model.cancel() }
+                        .buttonStyle(.link)
+                        .help("Keeps “\(MeetingQuestion.placeholder)” without a Project (Esc). You can change it in the Report.")
+                }
+                .font(.system(size: 13))
+                .padding(.horizontal, 16)
+                .padding(.top, 12)
+            }
             HStack(spacing: 10) {
-                Image(systemName: model.isTracking ? "record.circle.fill" : "pause.circle")
+                Image(systemName: symbol)
                     .font(.system(size: 20))
-                    .foregroundStyle(model.isTracking ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
+                    .foregroundStyle(model.question != nil ? AnyShapeStyle(.indigo) : model.isTracking ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
                     // The field's placeholder tells the same.
                     .accessibilityHidden(true)
                 InputField(model: model)
@@ -53,6 +66,11 @@ struct InputLineView: View {
         .frame(width: 640)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
         .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(.separator, lineWidth: 0.5))
+    }
+
+    private var symbol: String {
+        if model.question != nil { return "video.fill" }
+        return model.isTracking ? "record.circle.fill" : "pause.circle"
     }
 }
 
@@ -120,7 +138,7 @@ private struct InputField: NSViewRepresentable {
         field.cell?.isScrollable = true
         field.cell?.wraps = false
         field.placeholderString = model.placeholder
-        field.setAccessibilityLabel(String(localized: "Input Line"))
+        field.setAccessibilityLabel(model.question == nil ? String(localized: "Input Line") : String(localized: "What was the meeting about?"))
         field.stringValue = model.text
         field.delegate = context.coordinator
         return field

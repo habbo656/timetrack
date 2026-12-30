@@ -5,9 +5,9 @@ import SwiftData
 // The versions of the store and the way from one to the next (docs/adr/0011). When a model changes:
 // docs/agents/architecture.md, "Changing the schema".
 
-/// The store as v1 ships it, the same as v0.3.0 wrote. Its models are the ones the app uses.
-enum StoreSchemaV1: VersionedSchema {
-    static let versionIdentifier = Schema.Version(1, 0, 0)
+/// The store as the version after v1.0.0 ships it. Its models are the ones the app uses.
+enum StoreSchemaV2: VersionedSchema {
+    static let versionIdentifier = Schema.Version(2, 0, 0)
     static var models: [any PersistentModel.Type] {
         [Project.self, Activity.self, TimeEntry.self, StoredSettings.self, Heartbeat.self, StoredDaysOff.self,
          StoredProjectSummary.self, StoredTargetHours.self]
@@ -16,10 +16,12 @@ enum StoreSchemaV1: VersionedSchema {
 
 /// All released versions, oldest first.
 enum StoreMigrationPlan: SchemaMigrationPlan {
-    static var schemas: [any VersionedSchema.Type] { [StoreSchemaV0.self, StoreSchemaV1.self] }
+    static var schemas: [any VersionedSchema.Type] { [StoreSchemaV0.self, StoreSchemaV1.self, StoreSchemaV2.self] }
     static var stages: [MigrationStage] {
         // Adds the Target Hours' "valid from" dates and settings, all empty.
-        [.lightweight(fromVersion: StoreSchemaV0.self, toVersion: StoreSchemaV1.self)]
+        [.lightweight(fromVersion: StoreSchemaV0.self, toVersion: StoreSchemaV1.self),
+         // Adds the setting for tracking meetings, empty.
+         .lightweight(fromVersion: StoreSchemaV1.self, toVersion: StoreSchemaV2.self)]
     }
 }
 
@@ -36,7 +38,7 @@ enum StoreFile {
     /// Opens the store at `url`, creating it when there is none. One written by an earlier version is copied before it is
     /// migrated; without a copy, nothing is migrated.
     static func open(at url: URL, now: Date) throws -> ModelContainer {
-        let schema = Schema(versionedSchema: StoreSchemaV1.self)
+        let schema = Schema(versionedSchema: StoreSchemaV2.self)
         func container() throws -> ModelContainer {
             try ModelContainer(for: schema, migrationPlan: StoreMigrationPlan.self, configurations: ModelConfiguration(schema: schema, url: url))
         }
@@ -58,7 +60,7 @@ enum StoreFile {
     /// Whether the store's models differ from the current ones.
     private static func needsMigration(_ url: URL) throws -> Bool {
         guard FileManager.default.fileExists(atPath: url.path(percentEncoded: false)) else { return false }
-        guard let model = NSManagedObjectModel.makeManagedObjectModel(for: StoreSchemaV1.models) else { return true }
+        guard let model = NSManagedObjectModel.makeManagedObjectModel(for: StoreSchemaV2.models) else { return true }
         let metadata = try NSPersistentStoreCoordinator.metadataForPersistentStore(ofType: NSSQLiteStoreType, at: url)
         return !model.isConfiguration(withName: nil, compatibleWithStoreMetadata: metadata)
     }

@@ -17,6 +17,7 @@ struct SettingsTests {
         #expect(book.roundingGridMinutes == 15)
         #expect(book.showsWeekend)
         #expect(book.gapLimitMinutes == 15)
+        #expect(!book.tracksMeetings)
     }
 
     @Test func menuBarDisplayIsUnsetInANewStore() throws {

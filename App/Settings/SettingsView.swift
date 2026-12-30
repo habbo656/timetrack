@@ -105,6 +105,13 @@ struct SettingsView: View {
                 }
                 .disabled(!store.settings.isReminderOn)
             }
+            Section {
+                Toggle("Track Microsoft Teams meetings", isOn: $store.settings.tracksMeetings)
+            } header: {
+                Text("Meetings")
+            } footer: {
+                footer("Timetrack notices a meeting when Teams uses the microphone. It never listens, and does not notice Teams in the browser.")
+            }
         }
     }
 

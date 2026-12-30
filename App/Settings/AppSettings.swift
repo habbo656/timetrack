@@ -19,6 +19,7 @@ struct AppSettings: Equatable {
     var roundingGridMinutes: Int
     var showsWeekend: Bool
     var gapLimitMinutes: Int
+    var tracksMeetings: Bool
 
     @MainActor
     init(_ book: ProjectBook) {
@@ -33,5 +34,6 @@ struct AppSettings: Equatable {
         roundingGridMinutes = book.roundingGridMinutes
         showsWeekend = book.showsWeekend
         gapLimitMinutes = book.gapLimitMinutes
+        tracksMeetings = book.tracksMeetings
     }
 }

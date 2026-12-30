@@ -62,6 +62,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private lazy var awayMonitor = AwayMonitor { [unowned self] event in handleSystemEvent(event) }
     /// The no-timer reminder's notifications. Not in isolated runs.
     private lazy var reminder = ReminderNotifier { [unowned self] in inputLine.show() }
+    /// Teams calls, while the setting is on. Not in isolated runs.
+    private lazy var callMonitor = CallMonitor { [unowned self] event in handleSystemEvent(event) }
     /// Records the heartbeat that the next launch ends a crashed run's Time Entry at. Not in isolated runs.
     private var heartbeatTimer: Timer?
     /// Tells the widgets what to show. Not in isolated runs.
@@ -86,6 +88,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         store.projectBook.onDiscard = { [unowned self] discarded in
             hint.show(discarded.shortened.hint, announcing: discarded.hint)
+        }
+        store.projectBook.onMeetingEnded = { [unowned self] entry in
+            if let question = MeetingQuestion(entry) { ask(question) }
         }
         store.onSaveFailure = { [unowned self] message in hint.show(message, for: .seconds(8)) }
         store.requestEdit = { [unowned self] in
@@ -114,6 +119,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             widgets.update()
             awayMonitor.start()
             reminder.start()
+            callMonitor.setRunning(store.settings.tracksMeetings)
+            store.onTracksMeetingsChanged = { [unowned self] in callMonitor.setRunning(store.projectBook.tracksMeetings) }
             store.onReminderSwitchedOn = { [unowned self] in reminder.requestAuthorization() }
         }
 
@@ -139,6 +146,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         if let snapshot = LaunchOptions.snapshot {
             takeSnapshot(window: snapshot.window, path: snapshot.path)
+        } else if let meeting = LaunchOptions.meeting {
+            askAboutMeetings(meeting)
         }
     }
 
@@ -256,6 +265,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return awayTimeWindow.show(model)
     }
 
+    // MARK: Meetings
+
+    @discardableResult
+    private func ask(_ question: MeetingQuestion) -> NSPanel {
+        inputLine.ask(question, text: MeetingQuestion.prefix + LaunchOptions.inputText, parse: store.parseMeeting, suggest: store.meetingSuggestions) {
+            [unowned self] command in
+            guard case let .start(description, projectID) = command else { return }
+            store.nameMeeting(question.meeting.id, description: description, projectID: projectID)
+        }
+    }
+
+    /// Simulated meetings (`--meeting`), asked about one after the other.
+    @discardableResult
+    private func askAboutMeetings(_ meetings: LaunchOptions.Meeting) -> NSPanel? {
+        store.simulateMeetings(meetings).map(ask).last
+    }
+
     /// For the `away-time` snapshot: the screen locked 25 minutes ago (never before the running Time Entry's
     /// first minute) and unlocks now, as system events on the pinned clock. With `--away-cause crash`, the app's
     /// last heartbeat was then and it launches again now.
@@ -294,6 +320,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case "discard-hint": showDiscardHint()
         case "widgets": DebugSnapshot.host(WidgetGallery())
         case "input-line": inputLine.show(text: LaunchOptions.inputText).contentView?.superview
+        case "meeting":
+            askAboutMeetings(LaunchOptions.meeting ?? .ended)?.contentView?.superview
         case "away-time":
             simulateAwayTime(choice: LaunchOptions.awayChoice ?? .lastActivity, newActivityText: LaunchOptions.inputText)?
                 .contentView?.superview

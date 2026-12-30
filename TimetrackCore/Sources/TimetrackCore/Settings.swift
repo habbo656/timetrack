@@ -37,6 +37,8 @@ final class StoredSettings {
     var exportTemplate: String?
     /// Whether the introduction opened by itself.
     var wasIntroductionShown: Bool?
+    /// Whether Teams meetings are tracked by themselves (Meetings.swift).
+    var tracksMeetings: Bool?
 
     init() {}
 }
