@@ -25,7 +25,7 @@ Where code lives, and the rules of the store, the widgets and the app icon. Reas
 | `Booking.swift` | Booking the running Time Entry until a time: until then nothing stops it by itself |
 | `PlannedEntries.swift` | Planned Entries: storing them, and where drag & drop may put them (`docs/adr/0015-planned-time-apart-from-tracked-time.md`) |
 | `CalendarEvents.swift` | Calendar Events: the last known ones, which were taken over or hidden, and which fit a meeting |
-| `CalendarSync.swift` | Connecting and refreshing the calendar through the `CalendarProvider` seam, which the app implements for Microsoft 365 in `App/Calendar/` and tests fake (`docs/adr/0016-outlook-events-read-through-microsoft-graph.md`) |
+| `CalendarSync.swift` | Connecting and refreshing the calendar through the `CalendarProvider` seam, which the app implements with EventKit in `App/Calendar/` and tests fake (`docs/adr/0016-outlook-events-read-through-macos-calendar.md`) |
 | `TakingOver.swift` | Taking over a Planned Entry or Calendar Event into the tracked time, with preview |
 | `Meetings.swift` | Tracking a meeting while a call uses the microphone, continuing the Activity before it, and what a call means for Away Time |
 | `Reminder.swift` | When the no-timer reminder is due |

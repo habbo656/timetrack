@@ -110,7 +110,7 @@ struct ReportView: View {
             period = .day
             centringRequests += 1
         }
-        .task(id: calendarPeriod) { await store.calendarSync.show(calendarPeriod) }
+        .onChange(of: calendarPeriod, initial: true) { store.calendarSync.show(calendarPeriod) }
         .task {
             openLaunchEditor()
             if LaunchOptions.summarize != nil { store.summarize(days: days) }

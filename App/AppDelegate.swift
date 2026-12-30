@@ -20,8 +20,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case nil, .model: FoundationModelGenerator()
         case let state?: SimulatedGenerator(state: state)
         }
-        let calendar: (any CalendarProvider)? = LaunchOptions.usesIsolatedStore
-            ? SimulatedCalendar(events: DemoData.calendarEvents(now: now)) : MicrosoftCalendar.forApp()
+        let calendar: any CalendarProvider = LaunchOptions.usesIsolatedStore
+            ? SimulatedCalendar(events: DemoData.calendarEvents(now: now)) : MacCalendar()
         return AppStore(projectBook: book, summaryGenerator: generator, calendarProvider: calendar)
     }()
     private var data: ProjectDirectory { store.data }
@@ -93,7 +93,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             hint.show(discarded.shortened.hint, announcing: discarded.hint)
         }
         store.projectBook.onMeetingEnded = { [unowned self] entry, interrupted in
-            if let question = MeetingQuestion(entry, interrupted: interrupted) { askWithCurrentEvents(question) }
+            if let question = MeetingQuestion(entry, interrupted: interrupted) { ask(question) }
         }
         store.onSaveFailure = { [unowned self] message in hint.show(message, for: .seconds(8)) }
         store.requestEdit = { [unowned self] in
@@ -288,23 +288,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     // MARK: Meetings
 
-    /// Reads the calendar first, since the Report, which keeps it up to date, may be closed. Does not wait for long.
-    private func askWithCurrentEvents(_ question: MeetingQuestion) {
-        guard store.calendarSync.isConnected else {
-            ask(question)
-            return
-        }
-        Task {
-            await store.calendarSync.refresh(waitingAtMost: .seconds(3))
-            // Unless the meeting was named or deleted in the Report meanwhile.
-            guard let entry = store.projectBook.timeEntry(question.meeting.id), MeetingQuestion(entry) != nil else { return }
-            ask(question)
-        }
-    }
-
     @discardableResult
     private func ask(_ question: MeetingQuestion) -> NSPanel {
-        inputLine.ask(question, events: { [unowned self] in store.meetingEvents(during: question.meeting) }, text: MeetingQuestion.prefix + LaunchOptions.inputText, parse: store.parseMeeting, suggest: store.meetingSuggestions,
+        inputLine.ask(question, events: { [unowned self] in
+            // The Report, which keeps them up to date, may be closed.
+            store.calendarSync.refresh()
+            return store.meetingEvents(during: question.meeting)
+        }, text: MeetingQuestion.prefix + LaunchOptions.inputText, parse: store.parseMeeting, suggest: store.meetingSuggestions,
                       assign: { [unowned self] in store.assignMeeting(question.meeting.id, to: $0) }) {
             [unowned self] command, event in
             guard case let .start(description, projectID) = command else { return }

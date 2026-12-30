@@ -1,0 +1,24 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSCalendarsFullAccessUsageDescription" : {
+      "comment" : "Shown by macOS when it asks for access to the calendars",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Timetrack zeigt deine Outlook-Termine im Bericht, damit du sie als erfasste Zeit übernehmen kannst. Es ändert deine Kalender nie."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Timetrack shows your Outlook events in the Report, so that you can take them over as tracked time. It never changes your calendars."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

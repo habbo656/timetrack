@@ -128,26 +128,26 @@ Needs the Microsoft Teams app and a second person or device to call. Turn on *Se
 
 ## 4b. Outlook calendar
 
-Needs a Microsoft 365 account and a build with a client ID (`MicrosoftCalendar.registeredClientID`); without one, Settings has no tab "Calendar". In Outlook, create for today one event that has passed, one that is ongoing, one in the future, a daily one, an all-day one and one that you decline.
+Needs a Microsoft Exchange account whose events the Calendar app shows, and a private calendar. In Outlook, create for today one event that has passed, one that is ongoing, one in the future, a daily one, an all-day one and one that you decline. Wait until the Calendar app shows them.
 
-- [ ] **4b.1** Choose *Settings › Calendar › Connect…*, and close Microsoft's page.
-  - Expected: Settings says that the sign-in was not completed and mentions an administrator's approval.
-- [ ] **4b.2** Connect again and sign in. If Microsoft asks for an administrator's approval, return to the app from that page.
-  - Expected: Microsoft asks only to read basic details of your calendars and to keep the access. Settings shows "Connected" with the time. If an administrator has to approve the app, Settings says so in plain words; the remaining steps then do not apply.
+- [ ] **4b.1** Choose *Settings › Calendar › Connect…*, and choose "Don't Allow" when macOS asks.
+  - Expected: Settings says that Timetrack is not allowed to read the calendars. "Open System Settings…" opens *Privacy & Security › Calendars*.
+- [ ] **4b.2** Allow full access there, return and connect again.
+  - Expected: Settings shows "Connected".
 - [ ] **4b.3** Open the Report's Week and Day.
-  - Expected: the events have an outline and, where there is room, a calendar symbol; the all-day and the declined one are missing. They cannot be dragged. The Month shows none.
+  - Expected: the events have an outline and, where there is room, a calendar symbol; the all-day and the declined one and those of the private calendar are missing. They cannot be dragged. The Month shows none.
 - [ ] **4b.4** Take over the one that has passed (double-click) and the daily one of today, both with a Project. Take over the daily one of another past Day.
   - Expected: the preview is that of a Planned Entry. For the second daily one, the Project is preselected. One ⌘Z brings an event back.
-- [ ] **4b.5** Hide an event with the Delete key. In Outlook, move another one. Wait 5 minutes or open the Report again.
-  - Expected: the hidden one stays away, the other one has moved. Outlook itself is unchanged.
-- [ ] **4b.6** Turn Wi-Fi off, quit and start Timetrack, and open the Report and Settings.
-  - Expected: the events are still there. Settings says that Outlook cannot be reached.
+- [ ] **4b.5** Hide an event with the Delete key. In Outlook, move another one and a single occurrence of the daily one. When the Calendar app shows it, open the Report again.
+  - Expected: the hidden one stays away, the others have moved. Outlook itself is unchanged.
+- [ ] **4b.6** Turn Wi-Fi off, quit and start Timetrack, and open the Report.
+  - Expected: the events are still there.
 - [ ] **4b.7** With *Track Microsoft Teams meetings* on, take part in a Teams meeting of your calendar for a few minutes. Afterwards make an unscheduled call.
   - Expected: the question is filled in with the event's title, or offers several when they overlap. After Return, the event has disappeared from the second layer. The unscheduled call is asked about with "Meeting: ".
 - [ ] **4b.8** Install a newer build and open the Report.
-  - Expected: macOS may ask for access to "Timetrack Calendar" in the Keychain. After "Always Allow", the events are updated; after "Deny", the Report offers "Sign In Again…".
-- [ ] **4b.9** Choose "Disconnect" and look for "Timetrack Calendar" in Keychain Access.
-  - Expected: the events and the Keychain item are gone.
+  - Expected: the events are still there. If macOS has to ask again, the Report says so, and "Allow Access…" lets it ask; no prompt appears by itself.
+- [ ] **4b.9** Choose "Disconnect", and connect again.
+  - Expected: the events disappear and come back, without those taken over or hidden.
 
 ## 5. Widgets
 
@@ -378,7 +378,8 @@ In the order of the plan. Timetrack:
 | Calendar (tab of Settings) | Kalender |
 | Connect… | Verbinden … |
 | Disconnect | Trennen |
-| Sign In Again… | Erneut anmelden … |
+| Allow Access… | Zugriff erlauben … |
+| Open System Settings… | Systemeinstellungen öffnen … |
 | Hide | Ausblenden |
 | Now | Jetzt |
 | Today | Heute |

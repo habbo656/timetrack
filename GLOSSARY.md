@@ -66,7 +66,7 @@ The fixed part of a Day, 7:00 to 17:00, on which the Timeline is centred when it
 _Avoid_: Core hours, business hours
 
 **Calendar**:
-The user's Outlook calendar (Microsoft 365), outside the app. Once the user connects it in Settings, the app reads it and never changes it.
+The user's Outlook calendar, outside the app: the Microsoft Exchange accounts in macOS Calendar. Once the user connects it in Settings, the app reads it and never changes it.
 _Avoid_: Calendar for the Report's own views (Timeline, Month)
 
 **Calendar Event**:

@@ -39,9 +39,8 @@ final class StoredSettings {
     var wasIntroductionShown: Bool?
     /// Whether Teams meetings are tracked by themselves (Meetings.swift).
     var tracksMeetings: Bool?
-    /// Whether the user connected a calendar, and when its events were last read (CalendarSync.swift).
+    /// Whether the user connected the calendar (CalendarSync.swift).
     var isCalendarConnected: Bool?
-    var calendarRefreshedAt: Date?
 
     init() {}
 }

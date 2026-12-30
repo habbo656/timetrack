@@ -2,34 +2,23 @@ import Foundation
 import Testing
 @testable import TimetrackCore // only to make saving fail
 
-/// Answers with `events` or fails with `error`; `whileReading` runs before an answer.
+/// Answers with `events` or fails with `error`.
 @MainActor
 final class FakeCalendar: CalendarProvider {
     var events: [CalendarEvent] = []
-    var signInError: CalendarError?
-    var signOutError: CalendarError?
+    var accessError: CalendarError?
     var error: CalendarError?
-    var isSignedIn = false
-    var whileReading: (() async -> Void)?
     private(set) var periods: [DateInterval] = []
 
-    func signIn() async throws(CalendarError) {
-        if let signInError { throw signInError }
-        isSignedIn = true
+    func requestAccess() async throws(CalendarError) {
+        if let accessError { throw accessError }
         error = nil
     }
 
-    func signOut() throws(CalendarError) {
-        if let signOutError { throw signOutError }
-        isSignedIn = false
-    }
-
-    func events(in period: DateInterval) async throws(CalendarError) -> [CalendarEvent] {
+    func events(in period: DateInterval) throws(CalendarError) -> [CalendarEvent] {
         periods.append(period)
-        let answer = events
-        await whileReading?()
         if let error { throw error }
-        return answer.filter { $0.start < period.end && $0.end > period.start }
+        return events.filter { $0.start < period.end && $0.end > period.start }
     }
 }
 
@@ -38,14 +27,12 @@ final class FakeCalendar: CalendarProvider {
 struct CalendarSyncTests {
     struct DiskFull: Error {}
     static let now = ReportTests.monday.addingTimeInterval(9 * 3600)
-    let clock = TestClock(now: now)
     let book: ProjectBook
     let provider = FakeCalendar()
     let sync: CalendarSync
 
     init() throws {
-        let clock = clock
-        book = try ProjectBook(inMemory: true, clock: { clock.now })
+        book = try ProjectBook(inMemory: true, clock: { Self.now })
         sync = CalendarSync(book: book, provider: provider)
         provider.events = [event("today", 0)]
     }
@@ -57,162 +44,85 @@ struct CalendarSyncTests {
 
     var stored: [String] { book.calendarEvents(from: .distantPast, to: .distantFuture).map(\.id) }
 
-    @Test func connectingReadsTheEvents() async throws {
-        await sync.refresh()
+    @Test func connectingReadsTheEvents() async {
+        sync.refresh()
         #expect(provider.periods.isEmpty)
         #expect(!sync.isConnected)
         await sync.connect()
         #expect(sync.isConnected)
+        #expect(!sync.isConnecting)
         #expect(stored == ["today"])
-        #expect(sync.refreshedAt == Self.now)
         #expect(sync.problem == nil)
         // Also after a restart.
-        let restarted = CalendarSync(book: book, provider: provider)
-        #expect(restarted.isConnected)
-        #expect(restarted.refreshedAt == Self.now)
+        #expect(CalendarSync(book: book, provider: provider).isConnected)
     }
 
-    @Test func aRefusedSignInConnectsNothing() async {
-        provider.signInError = .needsAdministrator
+    @Test(arguments: [CalendarError.denied, .noAccount]) func withoutAccessNothingIsConnected(error: CalendarError) async {
+        provider.accessError = error
         await sync.connect()
         #expect(!sync.isConnected)
-        #expect(sync.signInProblem == .needsAdministrator)
         #expect(!sync.isConnecting)
-        provider.signInError = nil
+        #expect(sync.problem == error)
+        #expect(provider.periods.isEmpty)
+        provider.accessError = nil
         await sync.connect()
-        #expect(sync.signInProblem == nil)
+        #expect(sync.isConnected)
+        #expect(sync.problem == nil)
     }
 
-    @Test func disconnectingRemovesTheSignInAndTheEvents() async throws {
+    @Test func disconnectingRemovesTheEvents() async throws {
         await sync.connect()
         try sync.disconnect()
         #expect(!sync.isConnected)
-        #expect(!provider.isSignedIn)
         #expect(stored.isEmpty)
-        #expect(sync.refreshedAt == nil)
         #expect(!CalendarSync(book: book, provider: provider).isConnected)
     }
 
-    @Test func aFailedDisconnectStaysConnectedAndCanBeRepeated() async throws {
+    @Test func aFailedSaveLeavesTheConnectionAsItWas() async throws {
+        book.simulatedSaveFailure = DiskFull()
         await sync.connect()
-        provider.signOutError = .notStored
-        #expect(throws: CalendarError.notStored) { try sync.disconnect() }
-        #expect(sync.isConnected)
-        provider.signOutError = nil
+        #expect(!sync.isConnected)
+        #expect(sync.problem == .notStored)
+        book.simulatedSaveFailure = nil
+        await sync.connect()
         book.simulatedSaveFailure = DiskFull()
         #expect(throws: DiskFull.self) { try sync.disconnect() }
-        // Never the other way round: a sign-in that stays behind.
-        #expect(!provider.isSignedIn)
         #expect(sync.isConnected)
         #expect(stored == ["today"])
-        book.simulatedSaveFailure = nil
-        try sync.disconnect()
-        #expect(!sync.isConnected)
-        #expect(stored.isEmpty)
     }
 
-    @Test func aConnectionThatCannotBeStoredLeavesNoSignIn() async {
-        book.simulatedSaveFailure = DiskFull()
+    /// After an update, macOS may have to ask again; the user may withdraw the access or remove the account.
+    @Test(arguments: [CalendarError.notAllowedYet, .denied, .noAccount])
+    func whenReadingFailsTheLastKnownEventsStay(error: CalendarError) async {
         await sync.connect()
-        #expect(!sync.isConnected)
-        #expect(!provider.isSignedIn)
-        #expect(sync.signInProblem == .notStored)
-    }
-
-    @Test func eventsReadWhileDisconnectingAreDropped() async throws {
-        await sync.connect()
-        provider.whileReading = { [sync] in try? sync.disconnect() }
-        await sync.refresh()
-        #expect(stored.isEmpty)
-        #expect(sync.refreshedAt == nil)
-    }
-
-    @Test func offlineTheLastKnownEventsStay() async {
-        await sync.connect()
-        clock.now += 600
-        provider.error = .unreachable
-        await sync.refresh()
-        #expect(stored == ["today"])
-        #expect(sync.problem == .unreachable)
-        #expect(sync.refreshedAt == Self.now)
-        provider.error = nil
-        await sync.refresh()
-        #expect(sync.problem == nil)
-        #expect(sync.refreshedAt == clock.now)
-    }
-
-    @Test func anExpiredSignInIsNotTriedAgainUntilTheUserSignsIn() async {
-        await sync.connect()
-        provider.error = .signInExpired
-        await sync.refresh()
-        let count = provider.periods.count
-        await sync.refresh()
-        #expect(provider.periods.count == count)
+        provider.error = error
+        sync.refresh()
         #expect(sync.isConnected)
-        #expect(sync.problem == .signInExpired)
+        #expect(sync.problem == error)
         #expect(stored == ["today"])
-        // The user closes Microsoft's page: nothing changes.
-        provider.signInError = .cancelled
+        // Refused again: still the same.
+        provider.accessError = .denied
         await sync.connect()
-        #expect(sync.problem == .signInExpired)
-        // It may have asked for an administrator's approval.
-        #expect(sync.signInProblem == .cancelled)
+        #expect(sync.isConnected)
+        #expect(sync.problem == .denied)
         #expect(stored == ["today"])
-        provider.signInError = nil
+        provider.accessError = nil
+        provider.events.append(event("tomorrow", 1))
         await sync.connect()
         #expect(sync.problem == nil)
-        #expect(sync.signInProblem == nil)
-    }
-
-    @Test func signingInAgainKeepsTheEventsUntilNewOnesAreRead() async {
-        provider.events.append(event("far", 200))
-        await sync.show(DateInterval(start: event("", 198).start, duration: 7 * 86400))
-        await sync.connect()
-        await sync.show(nil)
-        #expect(stored == ["today", "far"])
-        provider.whileReading = { [provider] in provider.error = .unreachable }
-        await sync.connect()
-        #expect(stored == ["today", "far"])
-        // Perhaps another account: none of the earlier ones stays, wherever it lies.
-        provider.whileReading = nil
-        provider.error = nil
-        provider.events = [event("other", 0)]
-        await sync.refresh()
-        #expect(stored == ["other"])
+        #expect(stored == ["today", "tomorrow"])
     }
 
     @Test func aPeriodShownFarAwayIsReadAsWell() async {
         provider.events.append(event("far", 200))
         await sync.connect()
         #expect(stored == ["today"])
-        await sync.show(DateInterval(start: event("", 198).start, duration: 7 * 86400))
+        sync.show(DateInterval(start: event("", 198).start, duration: 7 * 86400))
         #expect(stored == ["today", "far"])
         // One within what is read anyway needs no refresh of its own.
         let count = provider.periods.count
-        await sync.show(DateInterval(start: Self.now, duration: 7 * 86400))
+        sync.show(DateInterval(start: Self.now, duration: 7 * 86400))
         #expect(provider.periods.count == count)
-    }
-
-    @Test func aRequestDuringARefreshRunsAfterIt() async {
-        await sync.connect()
-        var hasAsked = false
-        provider.whileReading = { [sync, provider] in
-            guard !hasAsked else { return }
-            hasAsked = true
-            provider.events = [event("new", 1)]
-            Task { await sync.refresh() }
-            await Task.yield()
-        }
-        await sync.refresh()
-        #expect(stored == ["new"])
-    }
-
-    @Test func waitingForARefreshIsLimited() async {
-        await sync.connect()
-        provider.whileReading = { try? await Task.sleep(for: .seconds(5)) }
-        let start = ContinuousClock.now
-        await sync.refresh(waitingAtMost: .milliseconds(50))
-        #expect(ContinuousClock.now - start < .seconds(2))
     }
 
     @Test func theAppIsToldOnlyAboutChanges() async {
@@ -221,14 +131,7 @@ struct CalendarSyncTests {
         await sync.connect()
         let connected = changes
         #expect(connected > 0)
-        await sync.refresh()
+        sync.refresh()
         #expect(changes == connected)
-    }
-
-    @Test func withoutAProviderThereIsNothingToConnect() async {
-        let sync = CalendarSync(book: book, provider: nil)
-        #expect(!sync.isAvailable)
-        await sync.connect()
-        #expect(!sync.isConnected)
     }
 }

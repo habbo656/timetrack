@@ -88,7 +88,7 @@ final class AppStore {
     /// Reads the user's calendar; observable itself.
     @ObservationIgnored let calendarSync: CalendarSync
 
-    init(projectBook: ProjectBook, summaryGenerator: any SummaryGenerator, calendarProvider: (any CalendarProvider)? = nil) {
+    init(projectBook: ProjectBook, summaryGenerator: any SummaryGenerator, calendarProvider: any CalendarProvider) {
         self.projectBook = projectBook
         summarizer = Summarizer(book: projectBook, generator: summaryGenerator)
         calendarSync = CalendarSync(book: projectBook, provider: calendarProvider)

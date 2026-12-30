@@ -1,11 +1,15 @@
 import Foundation
 import TimetrackCore
 
-/// Simulates an Outlook calendar for isolated runs and tests; nothing leaves the Mac. Signing in succeeds at once.
+/// Simulates the Outlook calendar of macOS for isolated runs and tests, which never read the user's. macOS allows the access
+/// at once.
 @MainActor
 final class SimulatedCalendar: CalendarProvider {
     enum State: String {
-        case connected, offline, expired, refused, administrator
+        case connected, denied
+        /// macOS has to ask again, as after an update.
+        case update
+        case noAccount = "no-account"
     }
 
     var state = State.connected
@@ -13,19 +17,17 @@ final class SimulatedCalendar: CalendarProvider {
 
     init(events: [CalendarEvent]) { allEvents = events }
 
-    func signIn() async throws(CalendarError) {
-        if state == .administrator { throw .needsAdministrator }
+    func requestAccess() async throws(CalendarError) {
+        if state == .noAccount { throw .noAccount }
         state = .connected
     }
 
-    func signOut() {}
-
-    func events(in period: DateInterval) async throws(CalendarError) -> [CalendarEvent] {
+    func events(in period: DateInterval) throws(CalendarError) -> [CalendarEvent] {
         switch state {
-        case .connected, .administrator: allEvents.filter { $0.start < period.end && $0.end > period.start }
-        case .offline: throw .unreachable
-        case .expired: throw .signInExpired
-        case .refused: throw .refused
+        case .connected: allEvents.filter { $0.start < period.end && $0.end > period.start }
+        case .denied: throw .denied
+        case .update: throw .notAllowedYet
+        case .noAccount: throw .noAccount
         }
     }
 }

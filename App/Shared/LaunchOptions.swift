@@ -98,8 +98,8 @@ enum LaunchOptions {
     /// Only in isolated runs.
     static var meeting: Meeting? { usesIsolatedStore ? value(after: "--meeting").flatMap(Meeting.init(rawValue:)) : nil }
 
-    /// `--calendar connected|offline|expired|refused|administrator` connects a simulated Outlook calendar in that state;
-    /// `administrator`: connecting fails. Only in isolated runs, whose calendar is always simulated.
+    /// `--calendar connected|denied|update|no-account` connects a simulated Outlook calendar in that state;
+    /// `update`: macOS has to ask again; `no-account`: connecting fails. Only in isolated runs, whose calendar is always simulated.
     static var calendar: SimulatedCalendar.State? {
         usesIsolatedStore ? value(after: "--calendar").flatMap(SimulatedCalendar.State.init(rawValue:)) : nil
     }

@@ -19,7 +19,7 @@ It has no team features, no invoicing and no sync between devices. If you need t
 - **Notices when you are away.** Tracking stops when you are inactive, lock the screen or let the Mac sleep. When you return, you decide what the time was: work or a break. And when you work without anything running, it reminds you.
 - **Tracks your Teams meetings.** If you turn it on, Timetrack notices when you are in a Microsoft Teams call and tracks it by itself. Afterwards it asks what the meeting was about, and your previous activity continues.
 - **Widgets for your desktop.** *Now* shows the running activity and its duration, *Today* your tracked time against your target hours and, in the medium size, the time per project. To add them, right-click the desktop and choose **Edit Widgets**.
-- **Report by day, week and month.** A calendar shows your day at a glance, next to it the time per project, rounded to the step you choose (15 minutes by default). Plan ahead in the same calendar and take a planned entry over once it has started; until then it does not count as tracked time.
+- **Report by day, week and month.** A calendar shows your day at a glance, next to it the time per project, rounded to the step you choose (15 minutes by default). Plan ahead in the same calendar and take a planned entry over once it has started; until then it does not count as tracked time. The events of your Outlook calendar can appear there as well, if your Microsoft account is set up in macOS Calendar.
 - **Easy to correct.** Change, add, split or delete entries in the report, and close short gaps between them in one go.
 - **Summaries written on your Mac.** Apple's on-device language model turns your activities into bullet points per project and day. You can edit them and adjust the prompt, or turn the language model off and have your activities listed instead.
 - **Copy as Markdown.** Paste the report into a timesheet, wiki or email, in a format you define with a template.
@@ -97,16 +97,17 @@ macOS itself may also keep crash reports, temporary files and your notification 
 
 ## Permissions
 
-Timetrack needs very little access. Both items are optional, and you can change them at any time.
+Timetrack needs very little access. All three items are optional, and you can change them at any time.
 
 | Permission | What it is for | Without it |
 |---|---|---|
 | **Notifications** (macOS asks when you allow them in the introduction, or when the first reminder is due) | Reminds you when you have been working for a while and nothing is being tracked. Timetrack sends no other notifications. | No reminders; everything else works. |
+| **Calendars** (only when you connect your Outlook calendar under *Settings › Calendar*) | Shows the events of the Microsoft Exchange accounts on this Mac in the Report, so that you can take them over as tracked time. macOS can only allow access to all calendars; Timetrack uses just these and never changes them. | No Outlook events; everything else works. |
 | **Login item** (only if you turn it on, in the introduction or later; macOS may tell you about it) | Starts Timetrack when you log in, so that it is ready and no working time is missed. Turn it on or off in Timetrack under *Settings › General*, or in *System Settings › General › Login Items*. | You start Timetrack yourself. |
 
-**What it does not ask for:** Accessibility, Input Monitoring, screen recording, calendar, contacts, camera, microphone or location. To notice that you are away, Timetrack only asks macOS *how long ago* the last keyboard or mouse input was, and whether the screen is locked or the Mac asleep. It does not see what you type or which apps you use. The one exception is off until you turn on *Settings › Time Tracking › Track Microsoft Teams meetings*: then Timetrack asks macOS every few seconds *whether* Teams is using the microphone. It cannot hear anything, and does not learn who you talk to or what the meeting is called.
+**What it does not ask for:** Accessibility, Input Monitoring, screen recording, contacts, camera, microphone or location. To notice that you are away, Timetrack only asks macOS *how long ago* the last keyboard or mouse input was, and whether the screen is locked or the Mac asleep. It does not see what you type or which apps you use. The one exception is off until you turn on *Settings › Time Tracking › Track Microsoft Teams meetings*: then Timetrack asks macOS every few seconds *whether* Teams is using the microphone. It cannot hear anything, and does not learn who you talk to or what the meeting is called.
 
-Timetrack also runs in the *App Sandbox* of macOS: it cannot open your documents or other apps' data. It is allowed to use the network, but only for one purpose: reading your Outlook calendar once you connect it. No released version offers that yet, so for now Timetrack makes no connections at all.
+Timetrack also runs in the *App Sandbox* of macOS: it cannot open your documents or other apps' data, and it has no network access.
 
 ## Privacy
 

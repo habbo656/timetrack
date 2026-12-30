@@ -3666,113 +3666,6 @@
         }
       }
     },
-    "Connected, updated %@": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Verbunden, aktualisiert: %@"
-          }
-        }
-      }
-    },
-    "Waiting for the sign-in…": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Warten auf die Anmeldung …"
-          }
-        }
-      }
-    },
-    "Sign In Again…": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Erneut anmelden …"
-          }
-        }
-      }
-    },
-    "The sign-in was not completed. If Microsoft asked for an administrator's approval, your IT department has to approve Timetrack first.": {
-      "comment": "Notice about the Outlook calendar",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die Anmeldung wurde nicht abgeschlossen. Falls Microsoft die Genehmigung eines Administrators verlangt hat, muss deine IT-Abteilung Timetrack zuerst freigeben."
-          }
-        }
-      }
-    },
-    "Your organization has to approve Timetrack first. Ask your IT department, then connect again.": {
-      "comment": "Notice about the Outlook calendar",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Deine Organisation muss Timetrack zuerst freigeben. Bitte deine IT-Abteilung darum und verbinde den Kalender dann erneut."
-          }
-        }
-      }
-    },
-    "Microsoft refused access to the calendar. Your organization may not allow it.": {
-      "comment": "Notice about the Outlook calendar",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Microsoft hat den Zugriff auf den Kalender abgelehnt. Möglicherweise erlaubt ihn deine Organisation nicht."
-          }
-        }
-      }
-    },
-    "The sign-in to Outlook has expired. The events are no longer updated.": {
-      "comment": "Notice about the Outlook calendar",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die Anmeldung bei Outlook ist abgelaufen. Die Termine werden nicht mehr aktualisiert."
-          }
-        }
-      }
-    },
-    "Outlook cannot be reached. The last known events are shown.": {
-      "comment": "Notice about the Outlook calendar",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Outlook ist nicht erreichbar. Die zuletzt bekannten Termine werden angezeigt."
-          }
-        }
-      }
-    },
-    "Microsoft cannot be reached. Check your internet connection.": {
-      "comment": "Notice about the Outlook calendar",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Microsoft ist nicht erreichbar. Prüfe deine Internetverbindung."
-          }
-        }
-      }
-    },
-    "The sign-in could not be saved in the Keychain.": {
-      "comment": "Notice about the Outlook calendar",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die Anmeldung konnte nicht im Schlüsselbund gesichert werden."
-          }
-        }
-      }
-    },
     "The calendar could not be disconnected. Please try again.": {
       "comment": "Hint after disconnecting the Outlook calendar failed",
       "localizations": {
@@ -3784,12 +3677,76 @@
         }
       }
     },
-    "The Report shows the events of your calendar, and you can take them over as tracked time. Timetrack only reads their titles and times, never changes them, and keeps them on this Mac. You sign in on Microsoft's own page.": {
+    "macOS has to ask you once more whether Timetrack may read your calendars, as after an update. Until then, the events are not updated.": {
+      "comment": "Notice about the Outlook calendar",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Bericht zeigt die Termine deines Kalenders, und du kannst sie als erfasste Zeit übernehmen. Timetrack liest nur ihre Titel und Zeiten, ändert sie nie und behält sie auf diesem Mac. Du meldest dich auf der Seite von Microsoft an."
+            "value": "macOS muss dich noch einmal fragen, ob Timetrack deine Kalender lesen darf, etwa nach einem Update. Bis dahin werden die Termine nicht aktualisiert."
+          }
+        }
+      }
+    },
+    "Timetrack is not allowed to read your calendars. Allow full access in System Settings › Privacy & Security › Calendars.": {
+      "comment": "Notice about the Outlook calendar",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Timetrack darf deine Kalender nicht lesen. Erlaube den vollen Zugriff in den Systemeinstellungen unter „Datenschutz & Sicherheit“ › „Kalender“."
+          }
+        }
+      }
+    },
+    "No Microsoft Exchange account with calendars is set up on this Mac. Add yours in System Settings › Internet Accounts.": {
+      "comment": "Notice about the Outlook calendar",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf diesem Mac ist kein Microsoft-Exchange-Account mit Kalendern eingerichtet. Füge deinen in den Systemeinstellungen unter „Internetaccounts“ hinzu."
+          }
+        }
+      }
+    },
+    "The calendar could not be connected. Please try again.": {
+      "comment": "Notice about the Outlook calendar",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Kalender konnte nicht verbunden werden. Bitte versuche es erneut."
+          }
+        }
+      }
+    },
+    "Open System Settings…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Systemeinstellungen öffnen …"
+          }
+        }
+      }
+    },
+    "Allow Access…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zugriff erlauben …"
+          }
+        }
+      }
+    },
+    "The Report shows the events of the Microsoft accounts in the Calendar app of this Mac, and you can take them over as tracked time. macOS can only allow access to all calendars; Timetrack uses just these, never changes them, and keeps their titles and times on this Mac.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Bericht zeigt die Termine der Microsoft-Accounts aus der Kalender-App dieses Macs, und du kannst sie als erfasste Zeit übernehmen. macOS kann den Zugriff nur für alle Kalender erlauben; Timetrack verwendet nur diese, ändert sie nie und behält ihre Titel und Zeiten auf diesem Mac."
           }
         }
       }

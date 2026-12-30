@@ -91,16 +91,16 @@ struct CalendarEventTests {
         #expect(shown() == events)
     }
 
-    @Test func aRefreshUpdatesTheReportAndAFailureKeepsTheEvents() async {
+    @Test func aRefreshUpdatesTheReportAndAFailureKeepsTheEvents() {
         let revision = store.historyRevision
         app.calendarProvider.allEvents.removeLast()
-        await store.calendarSync.refresh()
+        store.calendarSync.refresh()
         #expect(store.historyRevision > revision)
         #expect(shown().map(\.title) == ["report"])
-        app.calendarProvider.state = .expired
-        await store.calendarSync.refresh()
+        app.calendarProvider.state = .denied
+        store.calendarSync.refresh()
         #expect(shown().map(\.title) == ["report"])
-        #expect(store.calendarSync.problem?.needsSignIn == true)
+        #expect(store.calendarSync.problem == .denied)
     }
 
     @Test func disconnectingRemovesTheEvents() {
@@ -117,7 +117,7 @@ struct CalendarEventTests {
     /// The question about a meeting 14:30–14:55, tracked during "Fix login" @Acme.
     private func ask(_ events: CalendarEvent...) async throws -> (model: InputLineModel, meeting: TimeEntryValue) {
         app.calendarProvider.allEvents = events
-        await store.calendarSync.refresh()
+        store.calendarSync.refresh()
         let question = try #require(store.simulateMeetings(.ended).first)
         let store = store, meeting = question.meeting
         let model = InputLineModel(data: store.data, running: nil, question: question, events: store.meetingEvents(during: meeting),
@@ -127,7 +127,7 @@ struct CalendarEventTests {
 
     /// What Enter does.
     private func answer(_ model: InputLineModel, _ meeting: TimeEntryValue) throws {
-        guard case let .success(.start(description, projectID)) = store.parseMeeting(model.text) else { throw CalendarError.refused }
+        guard case let .success(.start(description, projectID)) = store.parseMeeting(model.text) else { throw CalendarError.denied }
         store.nameMeeting(meeting.id, description: description, projectID: projectID, event: model.event(named: description))
     }
 
