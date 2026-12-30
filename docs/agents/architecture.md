@@ -70,10 +70,10 @@ Every change that saves can fail.
 
 `ProjectBook` is not observable.
 
-- Every history change in the app goes through `AppStore`, which counts it in `historyRevision`: `editHistory` for edits, also of Project Summaries; `editWorkingHours` for Target Hours, Days Off and the balance's start date with its Opening Balance. The `Summarizer` reports through its `onChange`. A view that shows Activities, Time Entries, working hours or Project Summaries must depend on `historyRevision`, or it stays stale.
+- Every history change in the app goes through `AppStore`, which counts it in `historyRevision`: `editHistory` for edits, also of Project Summaries; `editWorkingHours` for Target Hours, Days Off and the balance's start date with its Opening Balance. The `Summarizer` reports through its `onChange`. A view that shows Activities, Time Entries, Planned Entries, working hours or Project Summaries must depend on `historyRevision`, or it stays stale.
 - Both register the edit with the Report's undo (`AppStore.undoManager`) under the `undoName` they are given, the action's name in the Edit menu; `nil` for what cannot be undone (Project Summaries, Target Hours, the balance's start).
 - `ProjectBook.recordingUndo` compares all Time Entries, Activities, Days Off and Planned Entries, and the booking, before and after the edit, so a new kind of edit of these needs no undo of its own; one of anything else must extend `EditUndo`.
-- Views and editors keep the value types (`TimeEntryValue`, `ActivityValue`) and look the model up by id, since a deleted SwiftData model must not be read. The Away Time dialog is the exception: it lists live Activities, which is safe because the Report refuses edits while the dialog waits (`AppStore.requestEdit`).
+- Views and editors keep the value types (`TimeEntryValue`, `ActivityValue`, `PlannedEntryValue`) and look the model up by id, since a deleted SwiftData model must not be read. The Away Time dialog is the exception: it lists live Activities, which is safe because the Report refuses edits while the dialog waits (`AppStore.requestEdit`).
 
 ### Changing the schema
 

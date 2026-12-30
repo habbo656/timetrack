@@ -173,7 +173,7 @@ struct ReportTimeline: View {
                 let times = TimelineLayers(tracked: segments.map(\.interval), planned: plans.map(\.interval))
                 let creating = newEntry(on: dayStart)
                 let placed = creating.map {
-                    grid.frames(adding: $0.interval, to: $0.interval.end > LaunchOptions.now ? \.planned : \.tracked, of: times,
+                    grid.frames(adding: $0.interval, to: $0.interval.isPlanned ? \.planned : \.tracked, of: times,
                                 on: dayStart, width: geometry.size.width)
                 }
                 let frames = placed?.others ?? grid.frames(of: times, on: dayStart, width: geometry.size.width)
@@ -240,7 +240,7 @@ private struct DragPreview: View {
         if let part = dragging.interval?.intersection(with: day), part.duration > 0 {
             let others = TimelineLayers(tracked: segments.filter { $0.entry.id != dragging.segment?.entry.id }.map(\.interval),
                                         planned: plans.filter { $0.id != dragging.planned?.id }.map(\.interval))
-            let isPlanned = dragging.planned != nil || (dragging.segment == nil && part.end > LaunchOptions.now)
+            let isPlanned = dragging.planned != nil || (dragging.segment == nil && part.isPlanned)
             let frame = grid.frames(adding: part, to: isPlanned ? \.planned : \.tracked, of: others, on: day.start, width: width).added
             Group {
                 if let segment = dragging.segment {

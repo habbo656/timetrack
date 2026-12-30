@@ -11,19 +11,24 @@ struct PlannedBlock: View {
     var isDragPreview = false
     @Environment(ReportEditing.self) private var editing
     @Environment(TimelineDragging.self) private var dragging
+    @Environment(\.self) private var environment
     @State private var hoveredEdge: TimeEntryEdge?
 
     var body: some View {
         let entry = segment.entry, color = Color.project(segment.project)
         let isSelected = editing.selection == .planned(entry.id)
+        // Opaque, since it may cover others while it is dragged.
+        let background = SRGBColor(color, in: environment)
+            .over(SRGBColor(Color(nsColor: .windowBackgroundColor), in: environment), opacity: isSelected || isDragPreview ? 0.38 : 0.2)
         let isShort = textArea.height < TimelineGrid.twoLines
         let layout = isShort ? AnyLayout(HStackLayout(spacing: 4)) : AnyLayout(VStackLayout(alignment: .leading, spacing: 1))
         layout {
             if isDragPreview { Text(verbatim: segment.timeRange).lineLimit(1).layoutPriority(1) }
             Text(verbatim: entry.description).fontWeight(.medium).lineLimit(isShort ? 1 : 2)
-            if !isDragPreview, !isShort { Text(verbatim: segment.timeRange).foregroundStyle(.secondary).lineLimit(1) }
+            if !isDragPreview, !isShort { Text(verbatim: segment.timeRange).lineLimit(1) }
         }
         .font(.caption)
+        .foregroundStyle(Color(background.textColor))
         // Beside the coloured bar.
         .padding(.leading, textArea.minX > 0 ? 4 : 8)
         .padding(.trailing, 3)
@@ -33,11 +38,7 @@ struct PlannedBlock: View {
         .padding(.leading, textArea.minX)
         .padding(.top, textArea.minY)
         .frame(width: size.width, height: size.height, alignment: .topLeading)
-        .background {
-            // Opaque, since it may cover others while it is dragged.
-            Color(nsColor: .windowBackgroundColor)
-            color.opacity(isSelected || isDragPreview ? 0.38 : 0.2)
-        }
+        .background(Color(background))
         .overlay(alignment: .leading) { color.frame(width: 4) }
         .overlay {
             if isSelected { RoundedRectangle(cornerRadius: 5).strokeBorder(.primary, lineWidth: 2) }

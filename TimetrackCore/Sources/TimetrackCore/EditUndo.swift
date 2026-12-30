@@ -43,6 +43,8 @@ public struct EditUndo {
     let planned: [UUID: Change<PlannedState>]
     /// The booked end; taking over a Planned Entry changes it. `nil`: it did not change.
     let booking: Change<Date>?
+    /// The beginning of the call whose rest the edit kept from being tracked, as starting by hand does.
+    let overriddenCall: Date?
     /// The Activities of the changed Time Entries as they were, changed or not: they may disappear until the undo.
     let entryActivities: [ActivityState]
 }
@@ -56,17 +58,18 @@ public enum EditUndoError: Error, Equatable, Sendable {
 extension ProjectBook {
     /// Runs an edit and returns what undoes it; `nil` when it changed nothing. Throws what the edit throws.
     public func recordingUndo(of edit: () throws -> Void) throws -> EditUndo? {
-        let before = EditableState(self)
+        let before = EditableState(self), wasOverridden = call?.isOverridden
         try edit()
         let after = EditableState(self)
         let entries = Self.changes(from: before.entries, to: after.entries)
         let activities = Self.changes(from: before.activities, to: after.activities)
         let daysOff = Self.changes(from: before.daysOff, to: after.daysOff)
         let planned = Self.changes(from: before.planned, to: after.planned)
-        guard !(entries.isEmpty && activities.isEmpty && daysOff.isEmpty && planned.isEmpty) else { return nil }
+        let booking = before.booking == after.booking ? nil : EditUndo.Change(before: before.booking, after: after.booking)
+        guard !(entries.isEmpty && activities.isEmpty && daysOff.isEmpty && planned.isEmpty && booking == nil) else { return nil }
         let activityIDs = Set(entries.values.compactMap { $0.before?.activityID })
         return EditUndo(entries: entries, activities: activities, daysOff: daysOff, planned: planned,
-                        booking: before.booking == after.booking ? nil : .init(before: before.booking, after: after.booking),
+                        booking: booking, overriddenCall: wasOverridden == false && call?.isOverridden == true ? call?.since : nil,
                         entryActivities: activityIDs.compactMap { before.activities[$0] })
     }
 
@@ -93,6 +96,22 @@ extension ProjectBook {
         }
         try saveEdit()
         if !wasRunning, runningTimeEntry != nil { reminder = ReminderState() }
+        restoreCall(undo)
+    }
+
+    /// The call during which an edit is undone goes on as if the edit had not been made.
+    private func restoreCall(_ undo: EditUndo) {
+        guard let call else { return }
+        let ranBefore = undo.entries.values.compactMap(\.before).first { $0.end == nil }
+        // Unless something else was started by hand since.
+        if call.since == undo.overriddenCall, let ranBefore, runningTimeEntry?.id == ranBefore.id { self.call?.isOverridden = false }
+        // It interrupted a Time Entry that the edit had added: what ran before the edit continues after it.
+        if let interrupted = call.previous?.entryID, let change = undo.entries[interrupted], change.before == nil {
+            let activity = ranBefore.flatMap { ran in undo.entryActivities.first { $0.id == ran.activityID } }
+            self.call?.previous = activity.map {
+                .init(entryID: ranBefore.flatMap { timeEntry($0.id) }?.id, description: $0.description, projectID: $0.projectID)
+            }
+        }
     }
 
     // MARK: Checking

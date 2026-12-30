@@ -21,7 +21,7 @@ A time until which the running Time Entry is booked ("Book Until" in the menu ba
 _Avoid_: Reservation, appointment, planned time
 
 **Planned Entry**:
-Time the user intends to spend, with a start, an end, a description and optionally a Project; a second layer of the Timeline, drawn paler behind the Time Entries. It is no Time Entry and has no Activity: it counts nowhere as tracked time, may lie in the future and may overlap other Planned Entries and Time Entries. Creating an entry that ends in the future creates one. It never becomes tracked time by itself, also when its time has passed: the user takes it over or leaves it. When its Project is deleted, it stays, with No Project. Its times have a Time Entry's limits: from 1 January 2000, at most 24 hours.
+Time the user intends to spend, with a start, an end, a description and optionally a Project; a second layer of the Timeline, drawn paler behind the Time Entries. It is no Time Entry and has no Activity: it counts nowhere as tracked time, may lie in the future and may overlap other Planned Entries and Time Entries. Creating an entry that ends in the future creates one. It never becomes tracked time by itself, also when its time has passed: the user takes it over or leaves it. When its Project is deleted, it stays, with No Project. Deleting one that spans midnight removes all of it, unlike a Time Entry. Its times have a Time Entry's limits: from 1 January 2000, at most 24 hours.
 _Avoid_: Plan (in the UI), appointment, event, draft
 
 **Take Over**:

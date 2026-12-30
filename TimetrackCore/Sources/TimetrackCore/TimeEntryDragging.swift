@@ -87,7 +87,7 @@ extension ProjectBook {
     }
 
     /// The nearest quarter hour or one of `moments` within `range`, which contains at least one of them.
-    private static func snap(_ moment: Date, within range: ClosedRange<Date>, to moments: [Date]) -> Date {
+    static func snap(_ moment: Date, within range: ClosedRange<Date> = .distantPast ... .distantFuture, to moments: [Date]) -> Date {
         let moment = min(max(moment, range.lowerBound), range.upperBound)
         let quarter = step(ofMinutes: 15, before: moment)
         return (moments + [quarter, quarter.addingTimeInterval(15 * 60)])

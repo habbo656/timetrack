@@ -51,8 +51,11 @@ struct ReportEditorView: View {
                 NoticeLabel(text: notice)
             }
             HStack {
-                if model.canTakeOver {
-                    Button("Take Over…") { model.applyAndTakeOver() }.disabled(!model.canApply)
+                // It may start while the editor is open.
+                TimelineView(.everyMinute) { _ in
+                    if model.canTakeOver {
+                        Button("Take Over…") { model.applyAndTakeOver() }.disabled(!model.canApply)
+                    }
                 }
                 Spacer()
                 Button("Cancel", role: .cancel) { model.close() }

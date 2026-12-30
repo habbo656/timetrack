@@ -229,6 +229,50 @@ struct PlannedEntryTests {
         #expect(asked == 0)
     }
 
+    /// Lets a call begin at `minute` past three and last long enough to be tracked.
+    private func meet(at minute: Int) {
+        for minute in [minute, minute + 1] {
+            clock.now = at(15, minute)
+            book.callObserved(isActive: true, placeholder: "Teams meeting")
+        }
+    }
+
+    private func hangUp(at minute: Int) {
+        clock.now = at(15, minute)
+        book.callObserved(isActive: false, placeholder: "Teams meeting")
+    }
+
+    @Test func undoneDuringACallTheMeetingIsTrackedOn() throws {
+        meet(at: 2)
+        let plan = try plan(at(15), at(16))
+        let undo = try #require(try book.recordingUndo { try book.takeOverPlannedEntry(plan.id, project: nil) })
+        clock.now = at(15, 5)
+        try book.undo(undo)
+        hangUp(at: 20)
+        #expect(history == tracked[..<3] + ["14:00–15:02 Checkout API @Acme", "15:02–15:20 Teams meeting", "15:20– Checkout API @Acme"])
+    }
+
+    @Test func undoneDuringACallThatBeganLaterTheEarlierActivityContinues() throws {
+        let plan = try plan(at(14, 30), at(16))
+        let undo = try #require(try book.recordingUndo { try book.takeOverPlannedEntry(plan.id, project: nil) })
+        meet(at: 10)
+        clock.now = at(15, 15)
+        try book.undo(undo)
+        hangUp(at: 20)
+        #expect(history == tracked[..<3] + ["14:00–15:10 Checkout API @Acme", "15:10–15:20 Teams meeting", "15:20– Checkout API @Acme"])
+        #expect(book.bookedUntil == nil)
+    }
+
+    @Test func undoneLaterTheFormerActivityHasRunOn() throws {
+        let plan = try plan(at(14, 30), at(16))
+        let undo = try #require(try book.recordingUndo { try book.takeOverPlannedEntry(plan.id, project: nil) })
+        clock.now = at(15, 30)
+        try book.stopTracking()
+        try book.undo(undo)
+        #expect(history == tracked[..<3] + ["14:00–15:30 Checkout API @Acme"])
+        #expect(plans == [plan])
+    }
+
     @Test func undoKeepsABookingChangedSince() throws {
         let plan = try plan(at(14, 30), at(16))
         let undo = try #require(try book.recordingUndo { try book.takeOverPlannedEntry(plan.id, project: nil) })
@@ -271,6 +315,12 @@ struct PlannedEntryTests {
         #expect(new(at(11), at(16)) == [at(11), at(16)])
         #expect(new(at(13), at(14)) == nil)
         #expect(new(at(13), at(15)) == nil)
+        // The pointer decides, not the quarter hour it is nearest to.
+        clock.now = at(15, 14)
+        #expect(new(at(13), at(15, 10)) == nil)
+        clock.now = at(15, 2)
+        #expect(new(at(13), at(15, 5)) == [at(13), at(15, 15)])
+        clock.now = at(15)
         // Not beyond the Day.
         #expect(new(at(23, 58), at(24)) == [at(23, 45), at(24)])
         #expect(book.defaultPlannedInterval(at: at(16, 20)) == DateInterval(start: at(16, 15), end: at(16, 45)))

@@ -98,11 +98,18 @@ struct TimelineGrid {
             ?? zip(plans, frames.planned).first { $1.contains(local) }.map(Block.planned)
     }
 
-    /// The edge grabbed at `y` in a block of `height`; `nil` for its inside.
-    static func edge(at y: CGFloat, height: CGFloat) -> TimeEntryEdge? {
+    /// The edge grabbed at `y` in a block of `height`; `nil` for its inside and for one that is not there to grab.
+    static func edge(at y: CGFloat, height: CGFloat, hasStart: Bool, hasEnd: Bool) -> TimeEntryEdge? {
         let reach = min(6, height / 4)
-        return y < reach ? .start : y > height - reach ? .end : nil
+        if y < reach, hasStart { return .start }
+        if y > height - reach, hasEnd { return .end }
+        return nil
     }
+}
+
+extension DateInterval {
+    /// Whether a new entry with these times is a Planned Entry.
+    var isPlanned: Bool { end > LaunchOptions.now }
 }
 
 /// The Timeline's two layers: tracked time and, behind it, Planned Entries; each by start.
@@ -117,22 +124,14 @@ extension EntrySegment {
     /// The edge grabbed at `y` in this segment's block of `height`; `nil` for its inside, for a cut at midnight and for
     /// the end of the running Time Entry.
     func edge(at y: CGFloat, height: CGFloat) -> TimeEntryEdge? {
-        switch TimelineGrid.edge(at: y, height: height) {
-        case .start: start == entry.start ? .start : nil
-        case .end: end == entry.end ? .end : nil
-        case nil: nil
-        }
+        TimelineGrid.edge(at: y, height: height, hasStart: start == entry.start, hasEnd: end == entry.end)
     }
 }
 
 extension PlannedSegment {
     /// `nil` also for a cut at midnight.
     func edge(at y: CGFloat, height: CGFloat) -> TimeEntryEdge? {
-        switch TimelineGrid.edge(at: y, height: height) {
-        case .start: start == entry.start ? .start : nil
-        case .end: end == entry.end ? .end : nil
-        case nil: nil
-        }
+        TimelineGrid.edge(at: y, height: height, hasStart: start == entry.start, hasEnd: end == entry.end)
     }
 }
 

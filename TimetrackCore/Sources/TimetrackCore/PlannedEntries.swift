@@ -124,20 +124,22 @@ extension ProjectBook {
         return interval.end > currentMinute ? interval : nil
     }
 
-    /// The range for one dragged from `anchor` to `moment` on the anchor's Day, in either direction. `nil` when it ends by
-    /// now: that is a Time Entry.
+    /// The range for one dragged from `anchor` to `moment` on the anchor's Day, in either direction. `nil` when it does
+    /// not reach into the future: that is a Time Entry.
     public func newPlannedInterval(from anchor: Date, to moment: Date, calendar: Calendar) -> DateInterval? {
         let day = calendar.startOfDay(for: anchor), dayEnd = calendar.nextDay(after: day)
-        guard day >= calendar.earliestSelectableDay else { return nil }
-        let first = Self.nearestQuarter(to: anchor, orOneOf: []), second = Self.nearestQuarter(to: moment, orOneOf: [])
+        guard day >= calendar.earliestSelectableDay, max(anchor, moment) > currentMinute else { return nil }
+        let first = Self.snap(anchor, to: []), second = Self.snap(moment, to: [])
         var start = max(min(first, second), day), end = min(max(first, second), dayEnd)
+        // The nearest quarter hour may be past.
+        if end <= currentMinute { end = min(end.addingTimeInterval(15 * 60), dayEnd) }
         if end.timeIntervalSince(start) < Self.shortestDrag {
             end = min(start.addingTimeInterval(Self.shortestDrag), dayEnd)
             start = end.addingTimeInterval(-Self.shortestDrag)
         }
         // The Day on which the clocks go back is longer.
         if end.timeIntervalSince(start) > Self.maximumDuration { end = start.addingTimeInterval(Self.maximumDuration) }
-        return end > currentMinute ? DateInterval(start: start, end: end) : nil
+        return DateInterval(start: start, end: end)
     }
 
     /// Its times when `edge` is dragged to `moment`.
@@ -146,10 +148,10 @@ extension ProjectBook {
         switch edge {
         case .start:
             let earliest = max(plan.end.addingTimeInterval(-Self.maximumDuration), min(calendar.earliestSelectableDay, plan.start))
-            let start = Self.nearestQuarter(to: moment, orOneOf: [plan.start])
+            let start = Self.snap(moment, to: [plan.start])
             return DateInterval(start: min(max(start, earliest), plan.end.addingTimeInterval(-shortest)), end: plan.end)
         case .end:
-            let end = Self.nearestQuarter(to: moment, orOneOf: [plan.end])
+            let end = Self.snap(moment, to: [plan.end])
             return DateInterval(start: plan.start, end: max(min(end, plan.start.addingTimeInterval(Self.maximumDuration)),
                                                             plan.start.addingTimeInterval(shortest)))
         }
@@ -165,13 +167,7 @@ extension ProjectBook {
         let duration = plan.interval.duration
         let dayStart = max(calendar.startOfDay(for: day), calendar.earliestSelectableDay)
         let latest = calendar.nextDay(after: dayStart).addingTimeInterval(-duration)
-        let start = Self.nearestQuarter(to: moment, orOneOf: [plan.start])
+        let start = Self.snap(moment, to: [plan.start])
         return DateInterval(start: max(min(start, latest), dayStart), duration: duration)
-    }
-
-    private static func nearestQuarter(to moment: Date, orOneOf others: [Date]) -> Date {
-        let quarter = step(ofMinutes: 15, before: moment)
-        return (others + [quarter, quarter.addingTimeInterval(15 * 60)])
-            .min { abs($0.timeIntervalSince(moment)) < abs($1.timeIntervalSince(moment)) } ?? moment
     }
 }

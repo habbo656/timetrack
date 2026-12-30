@@ -362,7 +362,7 @@ final class ReportEditorModel: Identifiable {
             start = interval.start
             end = interval.end
             splitTime = interval.start
-            isPlanned = interval.end > now
+            isPlanned = interval.isPlanned
         case let .editPlanned(existing):
             start = existing.start
             end = existing.end
@@ -476,18 +476,18 @@ final class ReportEditorModel: Identifiable {
     /// Stores what was typed first, as an edit of its own.
     func applyAndTakeOver() {
         guard case let .editPlanned(plan) = kind else { return }
-        if store(merging: false) {
+        if save(merging: false) {
             takeOver(plan.id)
             close()
         }
     }
 
     func apply(merging: Bool = false) {
-        if store(merging: merging) { close() }
+        if save(merging: merging) { close() }
     }
 
-    /// Returns whether it was stored; otherwise the editor stays open.
-    private func store(merging: Bool) -> Bool {
+    /// Returns whether it was saved; otherwise the editor stays open.
+    private func save(merging: Bool) -> Bool {
         guard store.requestEdit() else { return false }
         refusal = nil
         do {
