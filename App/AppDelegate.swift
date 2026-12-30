@@ -90,8 +90,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         store.projectBook.onDiscard = { [unowned self] discarded in
             hint.show(discarded.shortened.hint, announcing: discarded.hint)
         }
-        store.projectBook.onMeetingEnded = { [unowned self] entry in
-            if let question = MeetingQuestion(entry) { ask(question) }
+        store.projectBook.onMeetingEnded = { [unowned self] entry, interrupted in
+            if let question = MeetingQuestion(entry, interrupted: interrupted) { ask(question) }
         }
         store.onSaveFailure = { [unowned self] message in hint.show(message, for: .seconds(8)) }
         store.requestEdit = { [unowned self] in
@@ -276,7 +276,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @discardableResult
     private func ask(_ question: MeetingQuestion) -> NSPanel {
-        inputLine.ask(question, text: MeetingQuestion.prefix + LaunchOptions.inputText, parse: store.parseMeeting, suggest: store.meetingSuggestions) {
+        inputLine.ask(question, text: MeetingQuestion.prefix + LaunchOptions.inputText, parse: store.parseMeeting, suggest: store.meetingSuggestions,
+                      assign: { [unowned self] in store.assignMeeting(question.meeting.id, to: $0) }) {
             [unowned self] command in
             guard case let .start(description, projectID) = command else { return }
             store.nameMeeting(question.meeting.id, description: description, projectID: projectID)

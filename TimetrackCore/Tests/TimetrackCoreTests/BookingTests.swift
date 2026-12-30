@@ -219,77 +219,62 @@ struct BookingTests {
         #expect(book.bookedUntil == at(60))
     }
 
-    // MARK: Meetings
-
-    @Test func aCallDuringTheBookingIsNotTrackedByItself() {
-        for (minute, isActive) in [(10.0, true), (11, true), (70, true), (75, false)] {
-            setClock(minute)
-            book.callObserved(isActive: isActive, placeholder: "Teams meeting")
-        }
-        #expect(history == ["Workshop 0-"])
-        // But it still shows that the user is there.
-        input(80, last: 1)
-        #expect(history == ["Workshop 0-"])
-        input(85, last: 1)
-        #expect(history == ["Workshop 0-75"])
+    @Test func theReportCountsTheBookedTimeEntryUpToNow() {
+        setClock(20)
+        #expect(book.trackedMinutes(onDayOf: clock.now, calendar: TrackingTests.utc, roundingGridMinutes: 1) == 20)
     }
+
+    // MARK: Meetings
 
     func call(_ minute: Double, isActive: Bool) {
         setClock(minute)
         book.callObserved(isActive: isActive, placeholder: "Teams meeting")
     }
 
-    @Test func removingTheBookingTracksTheCallAgain() throws {
+    @Test func aMeetingIsTrackedSeparatelyAndTheBookingGoesOn() {
         call(10, isActive: true)
         call(11, isActive: true)
-        try book.removeBooking()
-        call(12, isActive: true)
-        call(30, isActive: false)
-        #expect(history == ["Workshop 0-10", "Teams meeting 10-30", "Workshop 30-"])
-    }
-
-    @Test func aMeetingNoLongerBookedEndsWithItsCall() throws {
-        try book.removeBooking()
-        call(10, isActive: true)
-        call(11, isActive: true)
-        try book.book(until: at(60))
-        try book.removeBooking()
-        call(30, isActive: false)
-        #expect(history == ["Workshop 0-10", "Teams meeting 10-30", "Workshop 30-"])
-    }
-
-    @Test func theReportCountsTheBookedTimeEntryUpToNow() {
-        setClock(20)
-        #expect(book.trackedMinutes(onDayOf: clock.now, calendar: TrackingTests.utc, roundingGridMinutes: 1) == 20)
-    }
-
-    @Test func aBookedMeetingGoesOnAfterItsCall() throws {
-        var asked = 0
-        book.onMeetingEnded = { _ in asked += 1 }
-        try book.removeBooking()
-        for minute in [10.0, 11] {
-            setClock(minute)
-            book.callObserved(isActive: true, placeholder: "Teams meeting")
-        }
-        #expect(history == ["Workshop 0-10", "Teams meeting 10-"])
-        try book.book(until: at(60))
-        setClock(30)
-        book.callObserved(isActive: false, placeholder: "Teams meeting")
-        #expect(history == ["Workshop 0-10", "Teams meeting 10-"])
         #expect(book.bookedUntil == at(60))
-        // What it was about is asked all the same.
-        #expect(asked == 1)
+        call(30, isActive: false)
+        #expect(history == ["Workshop 0-10", "Teams meeting 10-30", "Workshop 30-"])
+        #expect(book.bookedUntil == at(60))
+        lock(40)
+        unlock(90)
+        #expect(history == ["Workshop 0-10", "Teams meeting 10-30", "Workshop 30-60"])
+        #expect(away == [60, 90])
+    }
+
+    @Test func aMeetingEndingWhileLockedLeavesTheBookingAlone() {
+        call(10, isActive: true)
+        call(11, isActive: true)
+        lock(20)
+        call(30, isActive: false)
+        unlock(50)
+        #expect(history == ["Workshop 0-10", "Teams meeting 10-30", "Workshop 30-"])
+        #expect(away == nil)
+    }
+
+    /// Nothing would run after it, although the user has booked the time.
+    @Test func aBookedMeetingThatInterruptedNothingGoesOn() throws {
+        try book.stopTracking()
+        var asked: [String?] = []
+        book.onMeetingEnded = { asked.append($1?.descriptionText) }
+        call(10, isActive: true)
+        call(11, isActive: true)
+        try book.book(until: at(60))
+        call(30, isActive: false)
+        #expect(history.last == "Teams meeting 10-")
+        #expect(asked == [nil])
     }
 
     @Test func aCallWhileLockedPastTheBookedEndCounts() {
-        setClock(50)
-        book.callObserved(isActive: true, placeholder: "Teams meeting")
+        call(50, isActive: true)
+        call(51, isActive: true)
         lock(55)
         input(65, last: 55)
-        #expect(history == ["Workshop 0-"])
-        setClock(70)
-        book.callObserved(isActive: false, placeholder: "Teams meeting")
-        #expect(history == ["Workshop 0-70"])
+        #expect(history == ["Workshop 0-50", "Teams meeting 50-"])
+        call(70, isActive: false)
+        #expect(history == ["Workshop 0-50", "Teams meeting 50-70", "Workshop 70-70"])
     }
 
     // MARK: Crash, shutdown and restart

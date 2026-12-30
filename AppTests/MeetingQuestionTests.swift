@@ -18,7 +18,8 @@ struct MeetingQuestionTests {
     private func ask(_ meetings: LaunchOptions.Meeting) throws -> NSPanel {
         var panel: NSPanel?
         for question in app.store.simulateMeetings(meetings) {
-            panel = inputLine.ask(question, parse: app.store.parseMeeting, suggest: app.store.meetingSuggestions) { [store = app.store] command in
+            panel = inputLine.ask(question, parse: app.store.parseMeeting, suggest: app.store.meetingSuggestions,
+                                  assign: { [store = app.store] in store.assignMeeting(question.meeting.id, to: $0) }) { [store = app.store] command in
                 guard case let .start(description, projectID) = command else { return }
                 store.nameMeeting(question.meeting.id, description: description, projectID: projectID)
             }
@@ -33,6 +34,16 @@ struct MeetingQuestionTests {
         #expect(app.history.contains("14:30–14:55 Meeting: Kickoff @Website"))
         #expect(app.history.last == "14:55– Fix login @Acme")
         #expect(!panel.isVisible)
+    }
+
+    @Test func theFirstRowMakesTheMeetingPartOfTheInterruptedActivity() async throws {
+        let before = app.history
+        let panel = try ask(.ended)
+        try await press("\u{F701}", 125, in: panel)
+        try await press("\r", 36, in: panel)
+        #expect(!panel.isVisible)
+        #expect(app.history.last == before.last)
+        #expect(app.store.undoManager.undoActionName == "Assign Meeting")
     }
 
     @Test func severalMeetingsAreAskedOneAfterTheOther() async throws {
@@ -107,7 +118,7 @@ struct MeetingQuestionTests {
 
     @Test func aCallIsTrackedAndAskedAboutUnlessNamedByHand() throws {
         var isInCall: Bool? = false, questions = 0
-        app.book.onMeetingEnded = { if MeetingQuestion($0) != nil { questions += 1 } }
+        app.book.onMeetingEnded = { if MeetingQuestion($0, interrupted: $1) != nil { questions += 1 } }
         let monitor = CallMonitor(isMicrophoneInUse: { isInCall }) { [store = app.store] event in store.handleSystemEvent(event) }
         func poll(_ hour: Int, _ minute: Int) {
             app.clock.now = TestApp.at(hour, minute)

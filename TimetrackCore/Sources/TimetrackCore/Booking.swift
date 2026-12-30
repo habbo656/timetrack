@@ -12,8 +12,8 @@ final class StoredBooking {
     }
 }
 
-/// Booking the running Time Entry until a time (ticket #58): until then neither inactivity, a screen lock, sleep nor a
-/// meeting stops it. It stays an ordinary running Time Entry, so tracked time never lies in the future. When the user is
+/// Booking the running Time Entry until a time (ticket #58): until then neither inactivity, a screen lock nor sleep
+/// stops it, and it goes on after a meeting. It stays an ordinary running Time Entry, so tracked time never lies in the future. When the user is
 /// still away at the booked end, the Away Time starts there (`leave`).
 extension ProjectBook {
     /// The booked end of the running Time Entry; `nil` without one and once it has passed.
@@ -22,25 +22,19 @@ extension ProjectBook {
     }
 
     /// Books the running Time Entry until `end`, to the minute, instead of any earlier booking. Does nothing while idle and
-    /// for a time that has passed. A meeting being tracked goes on after its call, too.
+    /// for a time that has passed.
     public func book(until end: Date) throws {
         let end = Self.minute(of: end)
         guard runningTimeEntry != nil, end > clock() else { return }
-        try restoringStateOnFailure {
-            deleteBooking()
-            context.insert(StoredBooking(until: end))
-            call?.isBooked = true
-            try save()
-        }
+        deleteBooking()
+        context.insert(StoredBooking(until: end))
+        try save()
     }
 
-    /// The Time Entry keeps running, and stops by itself again as usual; a call going on is tracked as if never booked.
+    /// The Time Entry keeps running, and stops by itself again as usual.
     public func removeBooking() throws {
-        try restoringStateOnFailure {
-            deleteBooking()
-            call?.isBooked = false
-            try save()
-        }
+        deleteBooking()
+        try save()
     }
 
     /// The times offered for a booking: the next eight half hours of the local clock.

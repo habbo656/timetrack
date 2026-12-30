@@ -7,7 +7,7 @@ import Testing
 struct MeetingTests {
     static let nine = Date(timeIntervalSinceReferenceDate: 818_899_200 + 9 * 3600) // 2026-12-14 09:00 UTC
     struct DiskFull: Error {}
-    @MainActor final class Ended { var meetings: [String] = [] }
+    @MainActor final class Ended { var meetings: [String] = []; var interrupted: [String?] = [] }
     let clock = TestClock(now: nine)
     let book: ProjectBook
     let ended = Ended()
@@ -16,7 +16,7 @@ struct MeetingTests {
         let clock = clock, ended = ended
         book = try ProjectBook(inMemory: true, clock: { clock.now })
         try book.createProject(name: "Acme", description: nil, colorHex: "#3B82F6")
-        book.onMeetingEnded = { ended.meetings.append($0.activity?.descriptionText ?? "–") }
+        book.onMeetingEnded = { ended.meetings.append($0.activity?.descriptionText ?? "–"); ended.interrupted.append($1?.descriptionText) }
     }
 
     func at(_ minutes: Double) -> Date { Self.nine.addingTimeInterval(minutes * 60) }
@@ -53,6 +53,66 @@ struct MeetingTests {
 
     func lock(_ minute: Double) { clock.now = at(minute); book.screenLocked() }
     func unlock(_ minute: Double) { clock.now = at(minute); book.screenUnlocked() }
+
+    // MARK: Part of the interrupted Activity
+
+    /// The latest meeting, assigned to the Activity it interrupted.
+    func assignToInterrupted() throws {
+        let meeting = try #require(book.timeEntries.last { $0.activity?.descriptionText == "Teams meeting" })
+        try book.assign(meeting, to: #require(book.activities.first { $0.descriptionText == "Fix login" }))
+    }
+
+    @Test func aMeetingCanBePartOfTheInterruptedActivity() throws {
+        try submit(0, "Fix login @Acme")
+        call(10, 30)
+        #expect(ended.interrupted == ["Fix login"])
+        let undo = try #require(try book.recordingUndo { try assignToInterrupted() })
+        #expect(history == ["Fix login @Acme 0-"])
+        #expect(book.activities.count == 1)
+        try book.undo(undo)
+        #expect(history == ["Fix login @Acme 0-10", "Teams meeting 10-30", "Fix login @Acme 30-"])
+    }
+
+    @Test func itIsPartOfTheInterruptedActivityAlsoWhenAnotherRunsSince() throws {
+        try submit(0, "Fix login @Acme")
+        observe(10, isActive: true)
+        observe(11, isActive: true)
+        try submit(20, "Email")
+        observe(30, isActive: false)
+        #expect(ended.interrupted == ["Fix login"])
+        try assignToInterrupted()
+        #expect(history == ["Fix login @Acme 0-20", "Email 20-"])
+    }
+
+    @Test func meetingsBackToBackInterruptedTheSameActivity() throws {
+        try submit(0, "Fix login @Acme")
+        call(10, 20)
+        call(20, 30)
+        #expect(ended.interrupted == ["Fix login", "Fix login"])
+        try assignToInterrupted()
+        #expect(history == ["Fix login @Acme 0-10", "Teams meeting 10-20", "Fix login @Acme 20-"])
+    }
+
+    @Test func aMeetingThatInterruptedNothingIsPartOfNothing() {
+        call(10, 30)
+        #expect(ended.interrupted == [nil])
+    }
+
+    /// The question about the time since the call waits, too.
+    @Test func assigningItKeepsTheAwayTimeAfterTheCall() throws {
+        try submit(0, "Fix login @Acme")
+        observe(10, isActive: true)
+        observe(11, isActive: true)
+        lock(20)
+        observe(30, isActive: false)
+        unlock(60)
+        try assignToInterrupted()
+        #expect(history == ["Fix login @Acme 0-30"])
+        #expect(book.pendingAwayTime?.start == at(30))
+        #expect(book.pendingAwayTime?.end == at(60))
+        try book.resolveAwayTime(.discard, thenTracking: false)
+        #expect(history == ["Fix login @Acme 0-30"])
+    }
 
     // MARK: Start and end
 

@@ -298,6 +298,17 @@
         }
       }
     },
+    "Assign Meeting": {
+      "comment": "Undo menu item's action",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Besprechung zuordnen"
+          }
+        }
+      }
+    },
     "Assign the Away Time to": {
       "localizations": {
         "de": {
@@ -1810,6 +1821,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Überstundensaldo"
+          }
+        }
+      }
+    },
+    "Part of “%@”": {
+      "comment": "Answer about a meeting: it belongs to the Activity it interrupted",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gehört zu „%@“"
           }
         }
       }
