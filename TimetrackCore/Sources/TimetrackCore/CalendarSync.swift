@@ -7,22 +7,41 @@ public enum CalendarError: Error, Equatable, Sendable {
     case notAllowedYet
     /// The user or an administrator does not allow the access.
     case denied
-    /// macOS knows no account whose events the app shows.
-    case noAccount
+    /// There is no calendar on this Mac.
+    case noCalendar
     /// The connection could not be stored.
     case notStored
 }
 
-/// The calendar outside the app (docs/adr/0016), implemented with EventKit in `App/Calendar/` and faked in tests. It only reads.
+/// One of the user's calendars, whose events they can show.
+public struct EventCalendar: Identifiable, Hashable, Sendable {
+    public let id: String
+    public let title: String
+    /// The name of the account it belongs to.
+    public let account: String
+    /// Probably the one for work: shown until the user chooses.
+    public let isPreselected: Bool
+
+    public init(id: String, title: String, account: String, isPreselected: Bool) {
+        self.id = id
+        self.title = title
+        self.account = account
+        self.isPreselected = isPreselected
+    }
+}
+
+/// The calendars outside the app (docs/adr/0016), implemented with EventKit in `App/Calendar/` and faked in tests. It only reads.
 @MainActor
 public protocol CalendarProvider: AnyObject {
     /// Lets macOS ask the user when it has to.
     func requestAccess() async throws(CalendarError)
-    /// All events with time in the period, each occurrence of a recurring one by itself. Never asks the user.
-    func events(in period: DateInterval) throws(CalendarError) -> [CalendarEvent]
+    /// All calendars there are, in the order to list them. Never asks the user.
+    func calendars() throws(CalendarError) -> [EventCalendar]
+    /// All events of these calendars with time in the period, each occurrence of a recurring one by itself. Never asks the user.
+    func events(in period: DateInterval, of calendarIDs: Set<EventCalendar.ID>) throws(CalendarError) -> [CalendarEvent]
 }
 
-/// Keeps the store's Calendar Events up to date with the connected calendar (ticket #3). Reads two weeks back and four
+/// Keeps the store's Calendar Events up to date with the calendars the user shows (ticket #3). Reads two weeks back and four
 /// ahead, and the period the Report shows. When reading fails, the last known events stay.
 @MainActor
 @Observable
@@ -32,6 +51,10 @@ public final class CalendarSync {
     public private(set) var isConnecting = false
     /// Why the last attempt to connect or to read the events failed.
     public private(set) var problem: CalendarError?
+    /// All there are, as last read.
+    public private(set) var calendars: [EventCalendar] = []
+    /// `nil` until the user chooses.
+    private var chosenIDs: Set<EventCalendar.ID>?
     /// Told when the stored events changed.
     @ObservationIgnored public var onChange: (() -> Void)?
 
@@ -43,6 +66,7 @@ public final class CalendarSync {
         self.book = book
         self.provider = provider
         isConnected = book.storedSettings?.isCalendarConnected == true
+        chosenIDs = book.storedSettings?.calendarIDs.map(Set.init)
     }
 
     /// Asks for access, for the first time or again, and reads the events. `problem` tells when that failed.
@@ -70,6 +94,27 @@ public final class CalendarSync {
         problem = nil
     }
 
+    /// The calendars whose events are shown: those the user chose, before that the preselected ones, or all without any. Also
+    /// when none of the chosen ones is left, since macOS can give them new ids.
+    public var shownCalendarIDs: Set<EventCalendar.ID> {
+        let all = Set(calendars.map(\.id))
+        if let chosenIDs, chosenIDs.isEmpty || !chosenIDs.isDisjoint(with: all) { return chosenIDs.intersection(all) }
+        let preselected = Set(calendars.filter(\.isPreselected).map(\.id))
+        return preselected.isEmpty ? all : preselected
+    }
+
+    public func setShown(_ id: EventCalendar.ID, _ isShown: Bool) throws {
+        var ids = shownCalendarIDs
+        if isShown { ids.insert(id) } else { ids.remove(id) }
+        // Also those of periods that are not read again now.
+        book.deleteCalendarEvents()
+        book.settingsForChange.calendarIDs = ids.sorted()
+        try book.save()
+        chosenIDs = ids
+        refresh()
+        onChange?()
+    }
+
     /// The Report shows this period; `nil`: none with events.
     public func show(_ period: DateInterval?) {
         guard period != shownPeriod else { return }
@@ -82,8 +127,9 @@ public final class CalendarSync {
         guard isConnected else { return }
         var hasChanged = false
         do {
+            calendars = try provider.calendars()
             for period in periods {
-                let events = try provider.events(in: period)
+                let events = try provider.events(in: period, of: shownCalendarIDs)
                 if try book.storeCalendarEvents(events, from: period.start, to: period.end) { hasChanged = true }
             }
             problem = nil

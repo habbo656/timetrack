@@ -42,7 +42,7 @@ Runs with `--snapshot`, `--describe-menubar`, `--introduction` or `--now` are is
 Isolated runs also
 
 - do not watch for Teams calls (`CallMonitor`)
-- use a simulated Outlook calendar, never the user's; "Connect…" succeeds at once
+- use simulated calendars, never the user's; "Connect…" succeeds at once
 - do not watch idle time, lock or sleep (`AwayMonitor`), since the pinned clock does not match the system idle time
 - show no no-timer reminder notifications (the app asks for notification permission in the introduction or when the first reminder is due, not at launch)
 - record no heartbeat and skip crash recovery at launch
@@ -85,7 +85,7 @@ Isolated runs also
 | `--describe-menubar` | Prints icon, title, tooltip and menu as text and quits |
 | `--tracking on\|off` | Starts with the demo Time Entry running or stopped. The demo history is seeded into the isolated store, so the menu bar shows the running Time Entry and the Input Line suggests its Activities |
 | `--submit "<text>"` | Submits that text to the Input Line at launch (`--submit stop` stops), before the snapshot or `--describe-menubar` |
-| `--calendar connected\|denied\|update\|no-account` | Connects the simulated Outlook calendar, which then is in that state (`denied`: the access was withdrawn; `update`: macOS has to ask again; `no-account`: connecting fails). Without it, no calendar is connected. For `report`, `report-editor`, `settings`, `introduction` and `meeting` |
+| `--calendar connected\|denied\|update\|no-calendar` | Connects the simulated calendars, which then are in that state (`denied`: the access was withdrawn; `update`: macOS has to ask again; `no-calendar`: connecting fails). Without it, no calendar is connected. For `report`, `report-editor`, `settings`, `introduction` and `meeting` |
 | `--booked on` | Books the running Time Entry until the next half hour, for `--describe-menubar` and `menu-header` |
 | `--menu-bar-display icon\|duration\|total` | Sets the initial menu bar display |
 | `-AppleLanguages "(de)" -AppleLocale de_DE` | Renders in German. Append it, like the next one |

@@ -45,7 +45,7 @@ A notification shown when the user has been active for a while (default 10 minut
 _Avoid_: Nag, alert
 
 **Introduction**:
-The window that guides a new user through the first steps: creating Projects, starting the first Activity, whether it reads the Calendar and tracks Meetings, what the app does by itself, and whether it may send reminders and launch at login. It opens by itself once, at the first start without Projects and Time Entries; it can be skipped, and shown again from Settings.
+The window that guides a new user through the first steps: creating Projects, starting the first Activity, whether it reads the Calendars and tracks Meetings, what the app does by itself, and whether it may send reminders and launch at login. It opens by itself once, at the first start without Projects and Time Entries; it can be skipped, and shown again from Settings.
 _Avoid_: Onboarding, tour, wizard
 
 **Day**:
@@ -59,18 +59,18 @@ _Avoid_: Timesheet, overview, Auswertung
 
 **Timeline**:
 The in-app time grid of a Report's Day or Week, showing each Time Entry as a block. It always has 24 clock hours: when the clocks change, the skipped hour stays empty and the repeated hour is shown once. Blocks that would cover each other, such as a short Time Entry and the next one, are side by side. Planned Entries and Calendar Events lie behind the Time Entries, which are narrower where they overlap one, so that it stays visible and clickable at the right.
-_Avoid_: Calendar (reserved for the user's Outlook calendar), schedule
+_Avoid_: Calendar (reserved for the user's calendars outside the app), schedule
 
 **Regular Working Hours**:
 The fixed part of a Day, 7:00 to 17:00, on which the Timeline is centred when it opens; unrelated to the Target Hours.
 _Avoid_: Core hours, business hours
 
 **Calendar**:
-The user's Outlook calendar, outside the app: the Microsoft Exchange accounts in macOS Calendar. Once the user connects it in Settings, the app reads it and never changes it.
+One of the user's calendars in macOS Calendar, outside the app. Once the user connects them in Settings, the app reads those chosen there and never changes them. Until the user chooses, these are the ones of Microsoft Exchange accounts, or all without such an account.
 _Avoid_: Calendar for the Report's own views (Timeline, Month)
 
 **Calendar Event**:
-One event of the Calendar, or one occurrence of a recurring one, shown read-only in the Timeline's second layer with its title and times. All-day, cancelled and declined ones are left out. Like a Planned Entry, it counts nowhere as tracked time until the user takes it over; the title becomes the Activity's description. One taken over or hidden is not offered again. For a recurring one, the Project chosen last time is preselected. After a Meeting, the Input Line offers those that share at least half of the shorter one's time with it, and fills in a single one that covers about the same time; naming the Meeting after one takes it over.
+One event of a Calendar, or one occurrence of a recurring one, shown read-only in the Timeline's second layer with its title and times. All-day, cancelled and declined ones are left out. Like a Planned Entry, it counts nowhere as tracked time until the user takes it over; the title becomes the Activity's description. One taken over or hidden is not offered again. For a recurring one, the Project chosen last time is preselected. After a Meeting, the Input Line offers those that share at least half of the shorter one's time with it, and fills in a single one that covers about the same time; naming the Meeting after one takes it over.
 _Avoid_: Appointment, meeting (a tracked call), Planned Entry
 
 **No Project**:
@@ -147,7 +147,7 @@ The UI's German translation (String Catalog `App/Localizable.xcstrings`) uses th
 | Booking | Buchung ("Book Until": Buchen bis, "booked until": gebucht bis) |
 | Planned Entry | Geplanter Eintrag |
 | Take Over | Übernehmen |
-| Calendar / Calendar Event | Outlook-Kalender / Outlook-Termin ("Hide": Ausblenden) |
+| Calendar / Calendar Event | Kalender / Kalendertermin, short: Termin ("Hide": Ausblenden) |
 | Introduction | Einführung |
 | Meeting | Besprechung (the prefix of its description: "Meeting: ") |
 | No Project | Ohne Projekt |

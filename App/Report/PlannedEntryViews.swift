@@ -81,7 +81,7 @@ struct PlannedBlock: View {
 
     private var tooltip: String {
         if isEvent {
-            let title = String(localized: "Outlook event: \(segment.item.title)", comment: "Tooltip of a calendar event in the Timeline")
+            let title = String(localized: "Calendar event: \(segment.item.title)", comment: "Tooltip of a calendar event in the Timeline")
             return "\(title)\n\(segment.timeRange)"
         }
         let title = String(localized: "Planned: \(segment.item.title)", comment: "Tooltip of a Planned Entry in the Timeline")
@@ -121,7 +121,7 @@ extension PlannedItem {
     var takeOverTitle: String {
         switch self {
         case .planned: String(localized: "Take Over Planned Entry")
-        case .event: String(localized: "Take Over Outlook Event", comment: "Title of the preview, and undo menu item's action")
+        case .event: String(localized: "Take Over Event", comment: "Title of the preview, and undo menu item's action")
         }
     }
 }

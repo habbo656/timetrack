@@ -4,7 +4,7 @@ The app is sandboxed (#141), although it does not go into the App Store (docs/ad
 
 - `com.apple.security.app-sandbox`
 - `com.apple.security.temporary-exception.files.home-relative-path.read-write` for `~/Library/Application Support/Timetrack Widgets/`, where it writes the widgets' file (docs/adr/0010). An App Group would need a Team ID, which an ad-hoc signed app does not have.
-- `com.apple.security.personal-information.calendars`, since #3: lets macOS ask the user for access when they connect the Outlook calendar (docs/adr/0016)
+- `com.apple.security.personal-information.calendars`, since #3: lets macOS ask the user for access when they connect their calendars (docs/adr/0016)
 
 The store lies in the app's container, `~/Library/Containers/de.habbo656.timetrack/Data/Library/Application Support/Timetrack`, next to its preferences. An exception for its old folder would have kept it in place, but the container also protects it: macOS asks the user before another app reads it.
 

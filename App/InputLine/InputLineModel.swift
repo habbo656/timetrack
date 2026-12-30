@@ -40,7 +40,7 @@ final class InputLineModel {
             case let .project(project): ["@\(project.name)", project.description].compactMap { $0 }.joined(separator: ", ")
             case let .interrupted(suggestion): "\(Self.partOf(suggestion)), \(Format.projectName(suggestion.project))"
             case let .event(event):
-                [String(localized: "Outlook event: \(event.title)", comment: "Tooltip of a calendar event in the Timeline"), event.timeRange,
+                [String(localized: "Calendar event: \(event.title)", comment: "Tooltip of a calendar event in the Timeline"), event.timeRange,
                  event.project.map { Format.projectName($0) }].compactMap(\.self).joined(separator: ", ")
             }
         }

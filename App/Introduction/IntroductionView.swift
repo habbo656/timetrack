@@ -335,15 +335,15 @@ private struct MeetingsStep: View {
 
     var body: some View {
         VStack(spacing: 22) {
-            StepHeader(title: "Do you use Outlook or Teams?",
-                       text: "Then Timetrack can help you track your meetings. You can change both at any time in Settings.")
+            StepHeader(title: "Do you have many meetings?",
+                       text: "Timetrack can help you track them. You can change both at any time in Settings.")
             MeetingPicture()
                 .frame(maxWidth: .infinity)
                 .frame(height: 92)
                 .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 10))
                 .accessibilityHidden(true)
             VStack(spacing: 10) {
-                Question("calendar", "Show Outlook events?", calendarText) { calendarAnswer }
+                Question("calendar", "Show calendar events?", calendarText) { calendarAnswer }
                 Divider()
                 Question("video", "Track Teams meetings?",
                          "Timetrack then tracks your calls and asks afterwards what they were about. It only notices that Teams uses the microphone, and never listens.") {
@@ -364,7 +364,7 @@ private struct MeetingsStep: View {
 
     private var calendarText: Text {
         if let problem = calendar.problem { return Text(verbatim: problem.notice) }
-        return Text("The Report then shows the events of the Microsoft accounts in your Calendar app, and you can take them over. Timetrack never changes them.")
+        return Text("The Report then shows the events of your Calendar app, and you can take them over. You choose the calendars in Settings. Timetrack never changes them.")
     }
 
     @ViewBuilder private var calendarAnswer: some View {

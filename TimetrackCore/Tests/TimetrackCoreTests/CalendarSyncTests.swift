@@ -2,10 +2,12 @@ import Foundation
 import Testing
 @testable import TimetrackCore // only to make saving fail
 
-/// Answers with `events` or fails with `error`.
+/// Answers with the `events` of the calendar "work" and those `otherEvents` names, or fails with `error`.
 @MainActor
 final class FakeCalendar: CalendarProvider {
     var events: [CalendarEvent] = []
+    var otherEvents: [EventCalendar.ID: [CalendarEvent]] = [:]
+    var allCalendars = [EventCalendar(id: "work", title: "Calendar", account: "Exchange", isPreselected: true)]
     var accessError: CalendarError?
     var error: CalendarError?
     private(set) var periods: [DateInterval] = []
@@ -15,10 +17,15 @@ final class FakeCalendar: CalendarProvider {
         error = nil
     }
 
-    func events(in period: DateInterval) throws(CalendarError) -> [CalendarEvent] {
-        periods.append(period)
+    func calendars() throws(CalendarError) -> [EventCalendar] {
         if let error { throw error }
-        return events.filter { $0.start < period.end && $0.end > period.start }
+        return allCalendars
+    }
+
+    func events(in period: DateInterval, of calendarIDs: Set<EventCalendar.ID>) throws(CalendarError) -> [CalendarEvent] {
+        periods.append(period)
+        let chosen = (calendarIDs.contains("work") ? events : []) + otherEvents.filter { calendarIDs.contains($0.key) }.flatMap(\.value)
+        return chosen.filter { $0.start < period.end && $0.end > period.start }
     }
 }
 
@@ -57,7 +64,7 @@ struct CalendarSyncTests {
         #expect(CalendarSync(book: book, provider: provider).isConnected)
     }
 
-    @Test(arguments: [CalendarError.denied, .noAccount]) func withoutAccessNothingIsConnected(error: CalendarError) async {
+    @Test(arguments: [CalendarError.denied, .noCalendar]) func withoutAccessNothingIsConnected(error: CalendarError) async {
         provider.accessError = error
         await sync.connect()
         #expect(!sync.isConnected)
@@ -92,7 +99,7 @@ struct CalendarSyncTests {
     }
 
     /// After an update, macOS may have to ask again; the user may withdraw the access or remove the account.
-    @Test(arguments: [CalendarError.notAllowedYet, .denied, .noAccount])
+    @Test(arguments: [CalendarError.notAllowedYet, .denied, .noCalendar])
     func whenReadingFailsTheLastKnownEventsStay(error: CalendarError) async {
         await sync.connect()
         provider.error = error
@@ -111,6 +118,73 @@ struct CalendarSyncTests {
         await sync.connect()
         #expect(sync.problem == nil)
         #expect(stored == ["today", "tomorrow"])
+    }
+
+    /// Besides "work", a calendar of the user's own with one event.
+    private func addPrivateCalendar() {
+        provider.allCalendars.append(EventCalendar(id: "home", title: "Home", account: "iCloud", isPreselected: false))
+        provider.otherEvents["home"] = [event("dentist", 2)]
+    }
+
+    @Test func theCalendarForWorkIsShownUntilTheUserChooses() async throws {
+        addPrivateCalendar()
+        await sync.connect()
+        #expect(sync.calendars.map(\.id) == ["work", "home"])
+        #expect(sync.shownCalendarIDs == ["work"])
+        #expect(stored == ["today"])
+        try sync.setShown("home", true)
+        #expect(stored == ["today", "dentist"])
+        try sync.setShown("work", false)
+        #expect(stored == ["dentist"])
+        // Also after a restart.
+        let restarted = CalendarSync(book: book, provider: provider)
+        restarted.refresh()
+        #expect(restarted.shownCalendarIDs == ["home"])
+        #expect(stored == ["dentist"])
+        // None is a choice as well.
+        try sync.setShown("home", false)
+        #expect(stored.isEmpty)
+        sync.refresh()
+        #expect(sync.shownCalendarIDs.isEmpty)
+        #expect(stored.isEmpty)
+    }
+
+    @Test func withoutACalendarForWorkAllAreShown() async {
+        addPrivateCalendar()
+        provider.allCalendars.removeFirst()
+        await sync.connect()
+        #expect(sync.shownCalendarIDs == ["home"])
+        #expect(stored == ["dentist"])
+    }
+
+    @Test func calendarsWithNewIDsAreChosenAnew() async throws {
+        addPrivateCalendar()
+        await sync.connect()
+        try sync.setShown("work", false)
+        try sync.setShown("home", true)
+        provider.allCalendars = [EventCalendar(id: "new", title: "Calendar", account: "Exchange", isPreselected: true)]
+        provider.otherEvents = ["new": [event("again", 0)]]
+        sync.refresh()
+        #expect(sync.shownCalendarIDs == ["new"])
+        #expect(stored == ["again"])
+    }
+
+    @Test func hidingACalendarAlsoRemovesItsEventsFarAway() async throws {
+        provider.events.append(event("far", 200))
+        await sync.connect()
+        sync.show(DateInterval(start: event("", 198).start, duration: 7 * 86400))
+        sync.show(nil)
+        #expect(stored == ["today", "far"])
+        try sync.setShown("work", false)
+        #expect(stored.isEmpty)
+    }
+
+    @Test func aChoiceThatCannotBeSavedChangesNothing() async {
+        await sync.connect()
+        book.simulatedSaveFailure = DiskFull()
+        #expect(throws: DiskFull.self) { try sync.setShown("work", false) }
+        #expect(sync.shownCalendarIDs == ["work"])
+        #expect(stored == ["today"])
     }
 
     @Test func aPeriodShownFarAwayIsReadAsWell() async {

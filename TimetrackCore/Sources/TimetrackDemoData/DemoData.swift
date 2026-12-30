@@ -57,7 +57,7 @@ public enum DemoData {
         return builder.build()
     }
 
-    /// The events of the simulated Outlook calendar around `now`: a daily one on this Week's working days, two at the time of
+    /// The events of the simulated calendar around `now`: a daily one on this Week's working days, two at the time of
     /// the simulated meetings (`--meeting`), one of them ongoing, and one tomorrow.
     public static func calendarEvents(now: Date, calendar: Calendar = .timetrack) -> [CalendarEvent] {
         let today = calendar.startOfDay(for: now), monday = calendar.dateInterval(of: .weekOfYear, for: now)!.start

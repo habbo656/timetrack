@@ -8,13 +8,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Timetrack zeigt deine Outlook-Termine im Bericht, damit du sie als erfasste Zeit übernehmen kannst. Es ändert deine Kalender nie."
+            "value" : "Timetrack zeigt deine Kalendertermine im Bericht, damit du sie als erfasste Zeit übernehmen kannst. Es ändert deine Kalender nie."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Timetrack shows your Outlook events in the Report, so that you can take them over as tracked time. It never changes your calendars."
+            "value" : "Timetrack shows your calendar events in the Report, so that you can take them over as tracked time. It never changes your calendars."
           }
         }
       }

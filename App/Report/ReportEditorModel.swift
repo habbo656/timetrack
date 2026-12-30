@@ -167,7 +167,7 @@ final class ReportEditing {
     /// Without confirmation: ⌘Z takes it back. The calendar itself never changes.
     func hide(_ event: CalendarEvent) {
         guard store.requestEdit() else { return }
-        applyEdit(undoName: String(localized: "Hide Outlook Event", comment: "Undo menu item's action")) { try $0.hide(event) }
+        applyEdit(undoName: String(localized: "Hide Event", comment: "Undo menu item's action")) { try $0.hide(event) }
     }
 
     // MARK: Selection

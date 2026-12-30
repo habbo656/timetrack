@@ -3583,55 +3583,12 @@
         }
       }
     },
-    "Outlook event: %@": {
-      "comment": "Tooltip of a calendar event in the Timeline",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Outlook-Termin: %@"
-          }
-        }
-      }
-    },
-    "Take Over Outlook Event": {
-      "comment": "Title of the preview, and undo menu item's action",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Outlook-Termin übernehmen"
-          }
-        }
-      }
-    },
-    "Hide Outlook Event": {
-      "comment": "Undo menu item's action",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Outlook-Termin ausblenden"
-          }
-        }
-      }
-    },
     "Hide": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Ausblenden"
-          }
-        }
-      }
-    },
-    "Outlook Calendar": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Outlook-Kalender"
           }
         }
       }
@@ -3667,7 +3624,7 @@
       }
     },
     "The calendar could not be disconnected. Please try again.": {
-      "comment": "Hint after disconnecting the Outlook calendar failed",
+      "comment": "Hint after disconnecting the calendar failed",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -3678,7 +3635,7 @@
       }
     },
     "macOS has to ask you once more whether Timetrack may read your calendars, as after an update. Until then, the events are not updated.": {
-      "comment": "Notice about the Outlook calendar",
+      "comment": "Notice about the calendar",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -3689,7 +3646,7 @@
       }
     },
     "Timetrack is not allowed to read your calendars. Allow full access in System Settings › Privacy & Security › Calendars.": {
-      "comment": "Notice about the Outlook calendar",
+      "comment": "Notice about the calendar",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -3699,19 +3656,8 @@
         }
       }
     },
-    "No Microsoft Exchange account with calendars is set up on this Mac. Add yours in System Settings › Internet Accounts.": {
-      "comment": "Notice about the Outlook calendar",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Auf diesem Mac ist kein Microsoft-Exchange-Account mit Kalendern eingerichtet. Füge deinen in den Systemeinstellungen unter „Internetaccounts“ hinzu."
-          }
-        }
-      }
-    },
     "The calendar could not be connected. Please try again.": {
-      "comment": "Notice about the Outlook calendar",
+      "comment": "Notice about the calendar",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -3741,56 +3687,6 @@
         }
       }
     },
-    "The Report shows the events of the Microsoft accounts in the Calendar app of this Mac, and you can take them over as tracked time. macOS can only allow access to all calendars; Timetrack uses just these, never changes them, and keeps their titles and times on this Mac.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Der Bericht zeigt die Termine der Microsoft-Accounts aus der Kalender-App dieses Macs, und du kannst sie als erfasste Zeit übernehmen. macOS kann den Zugriff nur für alle Kalender erlauben; Timetrack verwendet nur diese, ändert sie nie und behält ihre Titel und Zeiten auf diesem Mac."
-          }
-        }
-      }
-    },
-    "Do you use Outlook or Teams?": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nutzt du Outlook oder Teams?"
-          }
-        }
-      }
-    },
-    "Then Timetrack can help you track your meetings. You can change both at any time in Settings.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dann hilft dir Timetrack, deine Besprechungen zu erfassen. Beides kannst du jederzeit in den Einstellungen ändern."
-          }
-        }
-      }
-    },
-    "Show Outlook events?": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Outlook-Termine anzeigen?"
-          }
-        }
-      }
-    },
-    "The Report then shows the events of the Microsoft accounts in your Calendar app, and you can take them over. Timetrack never changes them.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Der Bericht zeigt dann die Termine der Microsoft-Accounts aus deiner Kalender-App, und du kannst sie übernehmen. Timetrack ändert sie nie."
-          }
-        }
-      }
-    },
     "Track Teams meetings?": {
       "localizations": {
         "de": {
@@ -3807,6 +3703,130 @@
           "stringUnit": {
             "state": "translated",
             "value": "Timetrack erfasst dann deine Anrufe und fragt danach, worum es ging. Es merkt nur, dass Teams das Mikrofon verwendet, und hört nie mit."
+          }
+        }
+      }
+    },
+    "Calendar event: %@": {
+      "comment": "Tooltip of a calendar event in the Timeline",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kalendertermin: %@"
+          }
+        }
+      }
+    },
+    "Take Over Event": {
+      "comment": "Title of the preview, and undo menu item's action",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Termin übernehmen"
+          }
+        }
+      }
+    },
+    "Hide Event": {
+      "comment": "Undo menu item's action",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Termin ausblenden"
+          }
+        }
+      }
+    },
+    "Apple Calendar": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Kalender"
+          }
+        }
+      }
+    },
+    "There is no calendar on this Mac. Add your account in System Settings › Internet Accounts.": {
+      "comment": "Notice about the calendar",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf diesem Mac gibt es keinen Kalender. Füge deinen Account in den Systemeinstellungen unter „Internetaccounts“ hinzu."
+          }
+        }
+      }
+    },
+    "The Report shows the events of the Calendar app of this Mac, and you can take them over as tracked time. Timetrack never changes them, and keeps their titles and times on this Mac.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Bericht zeigt die Termine aus der Kalender-App dieses Macs, und du kannst sie als erfasste Zeit übernehmen. Timetrack ändert sie nie und behält ihre Titel und Zeiten auf diesem Mac."
+          }
+        }
+      }
+    },
+    "Do you have many meetings?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hast du viele Besprechungen?"
+          }
+        }
+      }
+    },
+    "Timetrack can help you track them. You can change both at any time in Settings.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Timetrack hilft dir, sie zu erfassen. Beides kannst du jederzeit in den Einstellungen ändern."
+          }
+        }
+      }
+    },
+    "Show calendar events?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kalendertermine anzeigen?"
+          }
+        }
+      }
+    },
+    "The Report then shows the events of your Calendar app, and you can take them over. You choose the calendars in Settings. Timetrack never changes them.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Bericht zeigt dann die Termine aus deiner Kalender-App, und du kannst sie übernehmen. Die Kalender wählst du in den Einstellungen. Timetrack ändert sie nie."
+          }
+        }
+      }
+    },
+    "Calendar events": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kalendertermine"
+          }
+        }
+      }
+    },
+    "Shown Calendars": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Angezeigte Kalender"
           }
         }
       }

@@ -41,6 +41,8 @@ final class StoredSettings {
     var tracksMeetings: Bool?
     /// Whether the user connected the calendar (CalendarSync.swift).
     var isCalendarConnected: Bool?
+    /// The calendars whose events are shown; `nil` until the user chooses.
+    var calendarIDs: [String]?
 
     init() {}
 }

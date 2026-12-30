@@ -44,7 +44,7 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSUIElement: true
         # Translated in App/InfoPlist.xcstrings.
-        NSCalendarsFullAccessUsageDescription: Timetrack shows your Outlook events in the Report, so that you can take them over as tracked time. It never changes your calendars.
+        NSCalendarsFullAccessUsageDescription: Timetrack shows your calendar events in the Report, so that you can take them over as tracked time. It never changes your calendars.
         LSMinimumSystemVersion: "27.0"
         # Clicks on a widget (App/Widgets/WidgetLink.swift).
         CFBundleURLTypes:
@@ -56,7 +56,7 @@ targets:
       path: App/Timetrack.entitlements
       properties:
         com.apple.security.app-sandbox: true
-        # Outlook events (docs/adr/0016).
+        # Calendar Events (docs/adr/0016).
         com.apple.security.personal-information.calendars: true
         com.apple.security.temporary-exception.files.home-relative-path.read-write:
           - /Library/Application Support/Timetrack Widgets/

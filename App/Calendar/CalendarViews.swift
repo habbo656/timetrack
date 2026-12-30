@@ -6,15 +6,15 @@ extension CalendarError {
         switch self {
         case .notAllowedYet:
             String(localized: "macOS has to ask you once more whether Timetrack may read your calendars, as after an update. Until then, the events are not updated.",
-                   comment: "Notice about the Outlook calendar")
+                   comment: "Notice about the calendar")
         case .denied:
             String(localized: "Timetrack is not allowed to read your calendars. Allow full access in System Settings › Privacy & Security › Calendars.",
-                   comment: "Notice about the Outlook calendar")
-        case .noAccount:
-            String(localized: "No Microsoft Exchange account with calendars is set up on this Mac. Add yours in System Settings › Internet Accounts.",
-                   comment: "Notice about the Outlook calendar")
+                   comment: "Notice about the calendar")
+        case .noCalendar:
+            String(localized: "There is no calendar on this Mac. Add your account in System Settings › Internet Accounts.",
+                   comment: "Notice about the calendar")
         case .notStored:
-            String(localized: "The calendar could not be connected. Please try again.", comment: "Notice about the Outlook calendar")
+            String(localized: "The calendar could not be connected. Please try again.", comment: "Notice about the calendar")
         }
     }
 
@@ -22,7 +22,7 @@ extension CalendarError {
     var systemSettings: URL? {
         switch self {
         case .denied: URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars")
-        case .noAccount: URL(string: "x-apple.systempreferences:com.apple.Internet-Accounts-Settings.extension")
+        case .noCalendar: URL(string: "x-apple.systempreferences:com.apple.Internet-Accounts-Settings.extension")
         case .notAllowedYet, .notStored: nil
         }
     }
@@ -30,7 +30,7 @@ extension CalendarError {
 
 extension AppStore {
     func disconnectCalendar() {
-        attempt(String(localized: "The calendar could not be disconnected. Please try again.", comment: "Hint after disconnecting the Outlook calendar failed")) {
+        attempt(String(localized: "The calendar could not be disconnected. Please try again.", comment: "Hint after disconnecting the calendar failed")) {
             try calendarSync.disconnect()
         }
     }
@@ -38,14 +38,14 @@ extension AppStore {
     /// Connects the simulated calendar, which then gets into this state. Only in isolated runs.
     func simulateCalendar(_ state: SimulatedCalendar.State) async {
         guard LaunchOptions.usesIsolatedStore, let provider = calendarSync.provider as? SimulatedCalendar else { return }
-        if state == .noAccount { provider.state = state }
+        if state == .noCalendar { provider.state = state }
         await calendarSync.connect()
         provider.state = state
         calendarSync.refresh()
     }
 }
 
-/// Connecting the Outlook calendar.
+/// Connecting macOS Calendar, and choosing the calendars to show.
 struct CalendarSettings: View {
     let store: AppStore
     private var calendar: CalendarSync { store.calendarSync }
@@ -62,20 +62,38 @@ struct CalendarSettings: View {
                         Button("Connect…") { Task { await calendar.connect() } }
                     }
                 } label: {
-                    Text(verbatim: "Microsoft Exchange")
+                    Text("Calendar events")
                     if calendar.isConnected { Text("Connected") }
                 }
                 if let problem = calendar.problem { ProblemRow(calendar: calendar, problem: problem) }
             } header: {
-                Text("Outlook Calendar")
+                Text("Apple Calendar")
             } footer: {
-                Text("The Report shows the events of the Microsoft accounts in the Calendar app of this Mac, and you can take them over as tracked time. macOS can only allow access to all calendars; Timetrack uses just these, never changes them, and keeps their titles and times on this Mac.")
+                Text("The Report shows the events of the Calendar app of this Mac, and you can take them over as tracked time. Timetrack never changes them, and keeps their titles and times on this Mac.")
                     .font(.callout).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
+            }
+            if calendar.isConnected, calendar.problem == nil {
+                Section {
+                    ForEach(calendar.calendars) { source in
+                        Toggle(isOn: isShown(source)) {
+                            Text(verbatim: source.title)
+                            Text(verbatim: source.account)
+                        }
+                    }
+                } header: {
+                    Text("Shown Calendars")
+                }
             }
         }
         .onAppear { calendar.refresh() }
         .onChange(of: calendar.isConnected) { _, isConnected in
             if isConnected { VoiceOver.announce(String(localized: "Connected")) }
+        }
+    }
+
+    private func isShown(_ source: EventCalendar) -> Binding<Bool> {
+        Binding { calendar.shownCalendarIDs.contains(source.id) } set: { isShown in
+            store.attempt { try calendar.setShown(source.id, isShown) }
         }
     }
 }

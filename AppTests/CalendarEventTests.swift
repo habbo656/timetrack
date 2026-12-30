@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import TimetrackCore
 
-/// Outlook events in the Report and in the question about a meeting (#3). The history is `TestApp`'s; geometry as in `TimelineTests`.
+/// Calendar Events in the Report and in the question about a meeting (#3). The history is `TestApp`'s; geometry as in `TimelineTests`.
 @MainActor
 struct CalendarEventTests {
     let app: TestApp
@@ -58,7 +58,7 @@ struct CalendarEventTests {
         #expect(app.history.contains("11:00–11:30 report @Acme"))
         #expect(shown().map(\.title) == ["later"])
         #expect(store.preselectedProjectID(for: .event(self.event("next", TestApp.at(9), TestApp.at(10), series: "s"))) == app.acme)
-        #expect(store.undoManager.undoActionName == "Take Over Outlook Event")
+        #expect(store.undoManager.undoActionName == "Take Over Event")
         store.undoManager.undo()
         #expect(app.history == history)
         #expect(shown().count == 2)
@@ -77,7 +77,7 @@ struct CalendarEventTests {
         let hide = try #require(editing.deleteSelection)
         hide()
         #expect(shown() == [events[0]])
-        #expect(store.undoManager.undoActionName == "Hide Outlook Event")
+        #expect(store.undoManager.undoActionName == "Hide Event")
         store.undoManager.undo()
         #expect(shown() == events)
     }
