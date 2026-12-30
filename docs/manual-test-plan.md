@@ -126,6 +126,29 @@ Needs the Microsoft Teams app and a second person or device to call. Turn on *Se
 - [ ] **4a.5** Open the preview of a meeting and cancel it within 20 seconds.
   - Expected: nothing changes.
 
+## 4b. Outlook calendar
+
+Needs a Microsoft 365 account and a build with a client ID (`MicrosoftCalendar.registeredClientID`); without one, Settings has no tab "Calendar". In Outlook, create for today one event that has passed, one that is ongoing, one in the future, a daily one, an all-day one and one that you decline.
+
+- [ ] **4b.1** Choose *Settings › Calendar › Connect…*, and close Microsoft's page.
+  - Expected: Settings says that the sign-in was not completed and mentions an administrator's approval.
+- [ ] **4b.2** Connect again and sign in. If Microsoft asks for an administrator's approval, return to the app from that page.
+  - Expected: Microsoft asks only to read basic details of your calendars and to keep the access. Settings shows "Connected" with the time. If an administrator has to approve the app, Settings says so in plain words; the remaining steps then do not apply.
+- [ ] **4b.3** Open the Report's Week and Day.
+  - Expected: the events have an outline and, where there is room, a calendar symbol; the all-day and the declined one are missing. They cannot be dragged. The Month shows none.
+- [ ] **4b.4** Take over the one that has passed (double-click) and the daily one of today, both with a Project. Take over the daily one of another past Day.
+  - Expected: the preview is that of a Planned Entry. For the second daily one, the Project is preselected. One ⌘Z brings an event back.
+- [ ] **4b.5** Hide an event with the Delete key. In Outlook, move another one. Wait 5 minutes or open the Report again.
+  - Expected: the hidden one stays away, the other one has moved. Outlook itself is unchanged.
+- [ ] **4b.6** Turn Wi-Fi off, quit and start Timetrack, and open the Report and Settings.
+  - Expected: the events are still there. Settings says that Outlook cannot be reached.
+- [ ] **4b.7** With *Track Microsoft Teams meetings* on, take part in a Teams meeting of your calendar for a few minutes. Afterwards make an unscheduled call.
+  - Expected: the question is filled in with the event's title, or offers several when they overlap. After Return, the event has disappeared from the second layer. The unscheduled call is asked about with "Meeting: ".
+- [ ] **4b.8** Install a newer build and open the Report.
+  - Expected: macOS may ask for access to "Timetrack Calendar" in the Keychain. After "Always Allow", the events are updated; after "Deny", the Report offers "Sign In Again…".
+- [ ] **4b.9** Choose "Disconnect" and look for "Timetrack Calendar" in Keychain Access.
+  - Expected: the events and the Keychain item are gone.
+
 ## 5. Widgets
 
 - [ ] **5.1** Right-click the desktop, choose *Edit Widgets* and add Timetrack's "Now" (small) and "Today" (small and medium).
@@ -352,6 +375,11 @@ In the order of the plan. Timetrack:
 | Track Microsoft Teams meetings | Besprechungen in Microsoft Teams erfassen |
 | Teams meeting | Teams-Besprechung |
 | Part of “Desk work” | Gehört zu „Desk work“ |
+| Calendar (tab of Settings) | Kalender |
+| Connect… | Verbinden … |
+| Disconnect | Trennen |
+| Sign In Again… | Erneut anmelden … |
+| Hide | Ausblenden |
 | Now | Jetzt |
 | Today | Heute |
 | Not tracking | Keine Erfassung |

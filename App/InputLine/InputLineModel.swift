@@ -20,6 +20,8 @@ final class InputLineModel {
         case project(ProjectValue)
         /// The Activity a meeting interrupted: the meeting was part of it.
         case interrupted(Suggestion)
+        /// An event at the time of the meeting; choosing it fills in its title, so that a Project can be added.
+        case event(MeetingEvent)
 
         /// The interrupted Activity may be suggested as well.
         var id: String {
@@ -27,6 +29,7 @@ final class InputLineModel {
             case let .activity(suggestion): suggestion.id.uuidString
             case let .project(project): project.id.uuidString
             case .interrupted: "interrupted"
+            case let .event(event): "event " + event.event.id
             }
         }
 
@@ -36,6 +39,9 @@ final class InputLineModel {
             case let .activity(suggestion): "\(suggestion.description), \(Format.projectName(suggestion.project))"
             case let .project(project): ["@\(project.name)", project.description].compactMap { $0 }.joined(separator: ", ")
             case let .interrupted(suggestion): "\(Self.partOf(suggestion)), \(Format.projectName(suggestion.project))"
+            case let .event(event):
+                [String(localized: "Outlook event: \(event.title)", comment: "Tooltip of a calendar event in the Timeline"), event.timeRange,
+                 event.project.map { Format.projectName($0) }].compactMap(\.self).joined(separator: ", ")
             }
         }
 
@@ -64,6 +70,12 @@ final class InputLineModel {
     let running: Running?
     /// Set when the line asks about a meeting instead of starting an Activity.
     let question: MeetingQuestion?
+    /// The events at the time of the meeting.
+    let events: [MeetingEvent]
+    /// The one last filled in.
+    private var filledInEvent: MeetingEvent?
+    /// The text the line opened with.
+    private let initialText: String
     /// Which of the questions asked in a row this is, and how many there are by now.
     var questionPosition = (position: 1, count: 1)
     private let parse: (String) -> Result<InputLineCommand, InputLineRejection>
@@ -87,7 +99,8 @@ final class InputLineModel {
     /// Set when Enter was refused; cleared on the next edit.
     private var submitError: InputLineRejection?
 
-    init(data: ProjectDirectory, running: Running?, question: MeetingQuestion? = nil, text: String = "",
+    /// A single one of the `events` is filled in instead of the bare prefix `text`.
+    init(data: ProjectDirectory, running: Running?, question: MeetingQuestion? = nil, events: [MeetingEvent] = [], text: String = "",
          parse: @escaping (String) -> Result<InputLineCommand, InputLineRejection>,
          suggest: @escaping (String) -> [Suggestion], submit: @escaping (InputLineCommand) -> Void,
          assign: @escaping (ActivityValue.ID) -> Void = { _ in }, close: @escaping () -> Void) {
@@ -96,7 +109,11 @@ final class InputLineModel {
         self.question = question
         self.parse = parse
         self.suggest = suggest
-        self.text = text
+        self.events = events
+        let only = events.count == 1 && text == MeetingQuestion.prefix ? events[0] : nil
+        filledInEvent = only
+        initialText = only?.text ?? text
+        self.text = initialText
         self.submit = submit
         self.assign = assign
         self.close = close
@@ -105,16 +122,24 @@ final class InputLineModel {
 
     var isCompleting: Bool { !data.projectCompletions(for: text).isEmpty }
 
-    /// Project completions while an `@` word is being typed, otherwise up to 8 Activity suggestions. The Activity a meeting
-    /// interrupted comes first, and last once the user types something else.
+    /// Project completions while an `@` word is being typed, otherwise up to 8 Activity suggestions. The events at the time of a
+    /// meeting and the Activity it interrupted come first, and last once the user types something else.
     var rows: [Row] {
         let completions = data.projectCompletions(for: text)
         if !completions.isEmpty { return completions.map(Row.project) }
         let activities = suggest(text).map(Row.activity)
-        guard let interrupted = question?.interrupted else { return activities }
-        let row = Row.interrupted(.init(id: interrupted.id, description: interrupted.description, project: data.project(interrupted.projectID)))
-        let isUntouched = text.isEmpty || text == MeetingQuestion.prefix
-        return isUntouched ? [row] + activities : activities + [row]
+        let answers = events.filter { $0.text != text }.map(Row.event) + (question?.interrupted.map {
+            [Row.interrupted(.init(id: $0.id, description: $0.description, project: data.project($0.projectID)))]
+        } ?? [])
+        let isUntouched = text.isEmpty || text == MeetingQuestion.prefix || text == initialText || text == filledInEvent?.text
+        return isUntouched ? answers + activities : activities + answers
+    }
+
+    /// The event that a meeting named like this was: the one filled in, whose title may have been continued, or one with
+    /// just this title.
+    func event(named description: String) -> CalendarEvent? {
+        if let filledInEvent, description.hasPrefix(filledInEvent.title) { return filledInEvent.event }
+        return events.first { $0.title == description }?.event
     }
 
     var isTracking: Bool { running != nil }
@@ -174,6 +199,9 @@ final class InputLineModel {
         case let .project(project): text = data.completingProject(project, in: text)
         case let .activity(suggestion): submit(.start(description: suggestion.description, projectID: suggestion.project?.id))
         case let .interrupted(suggestion): assign(suggestion.id)
+        case let .event(event):
+            filledInEvent = event
+            text = event.text
         }
     }
 

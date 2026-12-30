@@ -48,11 +48,13 @@ targets:
         CFBundleURLTypes:
           - CFBundleURLName: de.habbo656.timetrack
             CFBundleURLSchemes: [timetrack]
-    # Sandboxed, with access to nothing but its container and the widgets' file (docs/adr/0013).
+    # Sandboxed, with access to nothing but its container, the widgets' file and the network (docs/adr/0013).
     entitlements:
       path: App/Timetrack.entitlements
       properties:
         com.apple.security.app-sandbox: true
+        # Only for the calendar (docs/adr/0016).
+        com.apple.security.network.client: true
         com.apple.security.temporary-exception.files.home-relative-path.read-write:
           - /Library/Application Support/Timetrack Widgets/
     settings:

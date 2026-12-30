@@ -20,7 +20,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case nil, .model: FoundationModelGenerator()
         case let state?: SimulatedGenerator(state: state)
         }
-        return AppStore(projectBook: book, summaryGenerator: generator)
+        let calendar: (any CalendarProvider)? = LaunchOptions.usesIsolatedStore
+            ? SimulatedCalendar(events: DemoData.calendarEvents(now: now)) : MicrosoftCalendar.forApp()
+        return AppStore(projectBook: book, summaryGenerator: generator, calendarProvider: calendar)
     }()
     private var data: ProjectDirectory { store.data }
     private var status: MenuBarStatus {
@@ -91,7 +93,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             hint.show(discarded.shortened.hint, announcing: discarded.hint)
         }
         store.projectBook.onMeetingEnded = { [unowned self] entry, interrupted in
-            if let question = MeetingQuestion(entry, interrupted: interrupted) { ask(question) }
+            if let question = MeetingQuestion(entry, interrupted: interrupted) { askWithCurrentEvents(question) }
         }
         store.onSaveFailure = { [unowned self] message in hint.show(message, for: .seconds(8)) }
         store.requestEdit = { [unowned self] in
@@ -146,6 +148,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             print(menuBar.describe())
             exit(0)
         }
+        if let state = LaunchOptions.calendar {
+            Task {
+                await store.simulateCalendar(state)
+                showWhatWasAskedFor()
+            }
+        } else {
+            showWhatWasAskedFor()
+        }
+    }
+
+    /// `--snapshot` or `--meeting`.
+    private func showWhatWasAskedFor() {
         if let snapshot = LaunchOptions.snapshot {
             takeSnapshot(window: snapshot.window, path: snapshot.path)
         } else if let meeting = LaunchOptions.meeting {
@@ -274,13 +288,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     // MARK: Meetings
 
+    /// Reads the calendar first, since the Report, which keeps it up to date, may be closed. Does not wait for long.
+    private func askWithCurrentEvents(_ question: MeetingQuestion) {
+        guard store.calendar.isConnected else {
+            ask(question)
+            return
+        }
+        Task {
+            await store.calendar.refresh(waitingAtMost: .seconds(3))
+            // Unless the meeting was named or deleted in the Report meanwhile.
+            guard let entry = store.projectBook.timeEntry(question.meeting.id), MeetingQuestion(entry) != nil else { return }
+            ask(question)
+        }
+    }
+
     @discardableResult
     private func ask(_ question: MeetingQuestion) -> NSPanel {
-        inputLine.ask(question, text: MeetingQuestion.prefix + LaunchOptions.inputText, parse: store.parseMeeting, suggest: store.meetingSuggestions,
+        inputLine.ask(question, events: { [unowned self] in store.meetingEvents(during: question.meeting) }, text: MeetingQuestion.prefix + LaunchOptions.inputText, parse: store.parseMeeting, suggest: store.meetingSuggestions,
                       assign: { [unowned self] in store.assignMeeting(question.meeting.id, to: $0) }) {
-            [unowned self] command in
+            [unowned self] command, event in
             guard case let .start(description, projectID) = command else { return }
-            store.nameMeeting(question.meeting.id, description: description, projectID: projectID)
+            store.nameMeeting(question.meeting.id, description: description, projectID: projectID, event: event)
         }
     }
 

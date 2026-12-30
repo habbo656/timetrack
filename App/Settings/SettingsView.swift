@@ -5,12 +5,13 @@ import TimetrackCore
 /// All settings of spec #5, stored in TimetrackCore through AppStore.
 struct SettingsView: View {
     enum Tab: String, CaseIterable {
-        case general, tracking, report, export, hours
+        case general, tracking, calendar, report, export, hours
 
         var title: LocalizedStringKey {
             switch self {
             case .general: "General"
             case .tracking: "Time Tracking"
+            case .calendar: "Calendar"
             case .report: "Report"
             case .export: "Export"
             case .hours: "Working Hours"
@@ -26,7 +27,7 @@ struct SettingsView: View {
         // A segmented picker as in the Report; a TabView's tab bar cannot be checked in snapshots.
         VStack(spacing: 0) {
             Picker("Settings", selection: $tab) {
-                ForEach(Tab.allCases, id: \.self) { Text($0.title).tag($0) }
+                ForEach(Tab.allCases.filter { $0 != .calendar || store.calendar.isAvailable }, id: \.self) { Text($0.title).tag($0) }
             }
             .pickerStyle(.segmented)
             .labelsHidden()
@@ -37,6 +38,7 @@ struct SettingsView: View {
                 switch tab {
                 case .general: general
                 case .tracking: tracking
+                case .calendar: CalendarSettings(store: store)
                 case .report: report
                 case .export: ExportSettings(store: store)
                 case .hours: WorkingHoursSettings(store: store)

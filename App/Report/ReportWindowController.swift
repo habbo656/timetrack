@@ -31,6 +31,8 @@ private final class ReportWindow: NSWindow {
 final class ReportWindowController {
     private var window: NSWindow?
     private let store: AppStore
+    /// Refreshes the Calendar Events while the Report is open.
+    private var calendarTimer: Timer?
 
     init(store: AppStore) {
         self.store = store
@@ -47,6 +49,7 @@ final class ReportWindowController {
 
     @discardableResult
     func show() -> NSWindow? {
+        refreshCalendarWhileOpen()
         // Already open: keep the period, open editors and drafts.
         if let window, window.isVisible || window.isMiniaturized {
             store.refresh()
@@ -71,5 +74,21 @@ final class ReportWindowController {
         }
         if let window { WindowPresenter.shared.show(window) }
         return window
+    }
+
+    private func refreshCalendarWhileOpen() {
+        Task { await store.calendar.refresh() }
+        calendarTimer = calendarTimer ?? Timer.scheduledTimer(withTimeInterval: 5 * 60, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.refreshCalendarIfOpen() }
+        }
+    }
+
+    private func refreshCalendarIfOpen() {
+        guard let window, window.isVisible || window.isMiniaturized else {
+            calendarTimer?.invalidate()
+            calendarTimer = nil
+            return
+        }
+        Task { await store.calendar.refresh() }
     }
 }

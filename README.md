@@ -106,7 +106,7 @@ Timetrack needs very little access. Both items are optional, and you can change 
 
 **What it does not ask for:** Accessibility, Input Monitoring, screen recording, calendar, contacts, camera, microphone or location. To notice that you are away, Timetrack only asks macOS *how long ago* the last keyboard or mouse input was, and whether the screen is locked or the Mac asleep. It does not see what you type or which apps you use. The one exception is off until you turn on *Settings › Time Tracking › Track Microsoft Teams meetings*: then Timetrack asks macOS every few seconds *whether* Teams is using the microphone. It cannot hear anything, and does not learn who you talk to or what the meeting is called.
 
-Timetrack also runs in the *App Sandbox* of macOS: it cannot open your documents or other apps' data, and it has no network access.
+Timetrack also runs in the *App Sandbox* of macOS: it cannot open your documents or other apps' data. It is allowed to use the network, but only for one purpose: reading your Outlook calendar once you connect it. No released version offers that yet, so for now Timetrack makes no connections at all.
 
 ## Privacy
 

@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 import TimetrackCore
 
-/// Time grid for a Day or Week, below a strip with the Days Off. Planned Entries lie behind the Time Entries. Clicking a block selects its Time Entry for the Delete key,
+/// Time grid for a Day or Week, below a strip with the Days Off. Planned Entries and Calendar Events lie behind the Time Entries. Clicking a block selects its Time Entry for the Delete key,
 /// double-clicking edits it, double-clicking empty space creates one. Dragging a block's edge changes its start or end,
 /// dragging a block moves it, dragging over empty space creates one (`TimelineDragging`).
 struct ReportTimeline: View {

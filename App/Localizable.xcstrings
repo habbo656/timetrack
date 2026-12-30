@@ -3560,6 +3560,239 @@
           }
         }
       }
+    },
+    "Calendar": {
+      "comment": "Settings tab",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kalender"
+          }
+        }
+      }
+    },
+    "Untitled event": {
+      "comment": "A calendar event without a title",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Termin ohne Titel"
+          }
+        }
+      }
+    },
+    "Outlook event: %@": {
+      "comment": "Tooltip of a calendar event in the Timeline",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Outlook-Termin: %@"
+          }
+        }
+      }
+    },
+    "Take Over Outlook Event": {
+      "comment": "Title of the preview, and undo menu item's action",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Outlook-Termin übernehmen"
+          }
+        }
+      }
+    },
+    "Hide Outlook Event": {
+      "comment": "Undo menu item's action",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Outlook-Termin ausblenden"
+          }
+        }
+      }
+    },
+    "Hide": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausblenden"
+          }
+        }
+      }
+    },
+    "Outlook Calendar": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Outlook-Kalender"
+          }
+        }
+      }
+    },
+    "Connect…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbinden …"
+          }
+        }
+      }
+    },
+    "Disconnect": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trennen"
+          }
+        }
+      }
+    },
+    "Connected": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbunden"
+          }
+        }
+      }
+    },
+    "Connected, updated %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbunden, aktualisiert: %@"
+          }
+        }
+      }
+    },
+    "Waiting for the sign-in…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warten auf die Anmeldung …"
+          }
+        }
+      }
+    },
+    "Sign In Again…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erneut anmelden …"
+          }
+        }
+      }
+    },
+    "The sign-in was not completed. If Microsoft asked for an administrator's approval, your IT department has to approve Timetrack first.": {
+      "comment": "Notice about the Outlook calendar",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Anmeldung wurde nicht abgeschlossen. Falls Microsoft die Genehmigung eines Administrators verlangt hat, muss deine IT-Abteilung Timetrack zuerst freigeben."
+          }
+        }
+      }
+    },
+    "Your organization has to approve Timetrack first. Ask your IT department, then connect again.": {
+      "comment": "Notice about the Outlook calendar",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Organisation muss Timetrack zuerst freigeben. Bitte deine IT-Abteilung darum und verbinde den Kalender dann erneut."
+          }
+        }
+      }
+    },
+    "Microsoft refused access to the calendar. Your organization may not allow it.": {
+      "comment": "Notice about the Outlook calendar",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Microsoft hat den Zugriff auf den Kalender abgelehnt. Möglicherweise erlaubt ihn deine Organisation nicht."
+          }
+        }
+      }
+    },
+    "The sign-in to Outlook has expired. The events are no longer updated.": {
+      "comment": "Notice about the Outlook calendar",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Anmeldung bei Outlook ist abgelaufen. Die Termine werden nicht mehr aktualisiert."
+          }
+        }
+      }
+    },
+    "Outlook cannot be reached. The last known events are shown.": {
+      "comment": "Notice about the Outlook calendar",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Outlook ist nicht erreichbar. Die zuletzt bekannten Termine werden angezeigt."
+          }
+        }
+      }
+    },
+    "Microsoft cannot be reached. Check your internet connection.": {
+      "comment": "Notice about the Outlook calendar",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Microsoft ist nicht erreichbar. Prüfe deine Internetverbindung."
+          }
+        }
+      }
+    },
+    "The sign-in could not be saved in the Keychain.": {
+      "comment": "Notice about the Outlook calendar",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Anmeldung konnte nicht im Schlüsselbund gesichert werden."
+          }
+        }
+      }
+    },
+    "The calendar could not be disconnected. Please try again.": {
+      "comment": "Hint after disconnecting the Outlook calendar failed",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Kalender konnte nicht getrennt werden. Bitte versuche es erneut."
+          }
+        }
+      }
+    },
+    "The Report shows the events of your calendar, and you can take them over as tracked time. Timetrack only reads their titles and times, never changes them, and keeps them on this Mac. You sign in on Microsoft's own page.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Bericht zeigt die Termine deines Kalenders, und du kannst sie als erfasste Zeit übernehmen. Timetrack liest nur ihre Titel und Zeiten, ändert sie nie und behält sie auf diesem Mac. Du meldest dich auf der Seite von Microsoft an."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -47,9 +47,11 @@ all_windows() {
   names=()
   window report-day report --report-period day
   window report-week report --report-period week
+  window report-calendar report --report-period day --calendar expired
   window report-month report --report-period month
   window report-editor report-editor --report-editor edit
   window take-over report-editor --report-editor take-over
+  window settings-calendar settings --settings-tab calendar --calendar connected
   window projects projects
   local tab
   for tab in general tracking report export hours; do

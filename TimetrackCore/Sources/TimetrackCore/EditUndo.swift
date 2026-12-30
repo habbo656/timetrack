@@ -31,6 +31,14 @@ public struct EditUndo {
         let end: Date
     }
 
+    /// A Calendar Event taken over or hidden.
+    struct DecisionState: Equatable {
+        let seriesID: String?
+        let projectID: UUID?
+        let isHidden: Bool
+        let decidedAt: Date
+    }
+
     /// `before` is `nil` for something the edit added, `after` for something it removed.
     struct Change<State: Equatable> {
         let before: State?
@@ -41,6 +49,8 @@ public struct EditUndo {
     let activities: [UUID: Change<ActivityState>]
     let daysOff: [UUID: Change<DaysOffState>]
     let planned: [UUID: Change<PlannedState>]
+    /// By the event's id.
+    let decisions: [String: Change<DecisionState>]
     /// The booked end; taking over a Planned Entry changes it. `nil`: it did not change.
     let booking: Change<Date>?
     /// The beginning of the call whose rest the edit kept from being tracked, as starting by hand does.
@@ -54,7 +64,7 @@ public enum EditUndoError: Error, Equatable, Sendable {
     case changedSince
 }
 
-/// Undoing edits of Time Entries, Activities, Days Off and Planned Entries (ticket #53). Several edits are undone latest first.
+/// Undoing edits of Time Entries, Activities, Days Off, Planned Entries and what was decided about Calendar Events (ticket #53). Several edits are undone latest first.
 extension ProjectBook {
     /// Runs an edit and returns what undoes it; `nil` when it changed nothing. Throws what the edit throws.
     public func recordingUndo(of edit: () throws -> Void) throws -> EditUndo? {
@@ -65,10 +75,11 @@ extension ProjectBook {
         let activities = Self.changes(from: before.activities, to: after.activities)
         let daysOff = Self.changes(from: before.daysOff, to: after.daysOff)
         let planned = Self.changes(from: before.planned, to: after.planned)
+        let decisions = Self.changes(from: before.decisions, to: after.decisions)
         let booking = before.booking == after.booking ? nil : EditUndo.Change(before: before.booking, after: after.booking)
-        guard !(entries.isEmpty && activities.isEmpty && daysOff.isEmpty && planned.isEmpty && booking == nil) else { return nil }
+        guard !(entries.isEmpty && activities.isEmpty && daysOff.isEmpty && planned.isEmpty && decisions.isEmpty && booking == nil) else { return nil }
         let activityIDs = Set(entries.values.compactMap { $0.before?.activityID })
-        return EditUndo(entries: entries, activities: activities, daysOff: daysOff, planned: planned,
+        return EditUndo(entries: entries, activities: activities, daysOff: daysOff, planned: planned, decisions: decisions,
                         booking: booking, overriddenCall: wasOverridden == false && call?.isOverridden == true ? call?.since : nil,
                         entryActivities: activityIDs.compactMap { before.activities[$0] })
     }
@@ -82,13 +93,15 @@ extension ProjectBook {
         let entries = try restoredEntries(undo, current: current.entries)
         let activities = try restoredActivities(undo, current: current.activities)
         guard undo.daysOff.allSatisfy({ current.daysOff[$0.key] == $0.value.after }),
-              undo.planned.allSatisfy({ current.planned[$0.key] == $0.value.after }) else { throw EditUndoError.changedSince }
+              undo.planned.allSatisfy({ current.planned[$0.key] == $0.value.after }),
+              undo.decisions.allSatisfy({ current.decisions[$0.key] == $0.value.after }) else { throw EditUndoError.changedSince }
 
         let wasRunning = runningTimeEntry != nil
         for (state, project) in activities { restore(state, project: project) }
         restore(entries, replacing: undo.entries.keys)
         restoreDaysOff(undo.daysOff)
         restorePlanned(undo.planned)
+        restoreDecisions(undo.decisions)
         // One changed or removed since stays like that.
         if let booking = undo.booking, current.booking == booking.after {
             deleteBooking()
@@ -231,6 +244,15 @@ extension ProjectBook {
         }
     }
 
+    private func restoreDecisions(_ changes: [String: EditUndo.Change<EditUndo.DecisionState>]) {
+        for stored in storedCalendarDecisions where changes[stored.eventID] != nil { context.delete(stored) }
+        for (id, change) in changes {
+            guard let before = change.before else { continue }
+            context.insert(StoredCalendarDecision(eventID: id, seriesID: before.seriesID, projectID: before.projectID, isHidden: before.isHidden,
+                                                  decidedAt: before.decidedAt))
+        }
+    }
+
     // MARK: Recording
 
     /// Everything an edit can change, by id.
@@ -239,6 +261,7 @@ extension ProjectBook {
         let activities: [UUID: EditUndo.ActivityState]
         let daysOff: [UUID: EditUndo.DaysOffState]
         let planned: [UUID: EditUndo.PlannedState]
+        let decisions: [String: EditUndo.DecisionState]
         let booking: Date?
 
         @MainActor init(_ book: ProjectBook) {
@@ -252,12 +275,15 @@ extension ProjectBook {
             planned = Dictionary(uniqueKeysWithValues: book.storedPlannedEntries.map {
                 ($0.id, .init(id: $0.id, description: $0.descriptionText, projectID: $0.projectID, start: $0.start, end: $0.end))
             })
+            decisions = Dictionary(uniqueKeysWithValues: book.storedCalendarDecisions.map {
+                ($0.eventID, .init(seriesID: $0.seriesID, projectID: $0.projectID, isHidden: $0.isHidden, decidedAt: $0.decidedAt))
+            })
             booking = book.storedBooking?.until
         }
     }
 
-    private static func changes<State>(from before: [UUID: State], to after: [UUID: State]) -> [UUID: EditUndo.Change<State>] {
-        var changes: [UUID: EditUndo.Change<State>] = [:]
+    private static func changes<ID, State>(from before: [ID: State], to after: [ID: State]) -> [ID: EditUndo.Change<State>] {
+        var changes: [ID: EditUndo.Change<State>] = [:]
         for id in Set(before.keys).union(after.keys) where before[id] != after[id] {
             changes[id] = .init(before: before[id], after: after[id])
         }

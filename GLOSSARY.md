@@ -25,7 +25,7 @@ Time the user intends to spend, with a start, an end, a description and optional
 _Avoid_: Plan (in the UI), appointment, event, draft
 
 **Take Over**:
-Turning a Planned Entry that has started into tracked time, with a preview of what changes. It wins over what was tracked: overlapped Time Entries are shortened or split, fully covered ones removed, and a running one goes on after it. One that has ended becomes a Time Entry; an ongoing one becomes the running Activity from its planned start, with a Booking until its planned end, and the one that was running ends. The Planned Entry disappears; undoing brings it and the tracked time back in one step.
+Turning a Planned Entry or Calendar Event that has started into tracked time, with a preview of what changes. It wins over what was tracked: overlapped Time Entries are shortened or split, fully covered ones removed, and a running one goes on after it. One that has ended becomes a Time Entry; an ongoing one becomes the running Activity from its planned start, with a Booking until its planned end, and the one that was running ends. The Planned Entry disappears, and a Calendar Event is not offered again; undoing brings it and the tracked time back in one step.
 _Avoid_: Convert, confirm, accept
 
 **Input Line**:
@@ -37,7 +37,7 @@ The interval between tracking stopping automatically (inactivity, screen lock, s
 _Avoid_: Idle time, break, pause
 
 **Meeting**:
-A call in the Microsoft Teams app, noticed by Teams using the microphone and tracked by itself as a Time Entry of its own once it has lasted 30 seconds, from its beginning; the preview before joining counts as part of it. Afterwards the Activity that ran before continues, and the Input Line asks what the Meeting was about: the user names it, or makes it part of the Activity it interrupted, which then has one continuous Time Entry; until that is answered, its Activity has a placeholder as its description and No Project. Starting or stopping by hand during a Meeting wins: the rest of it is not tracked by itself. During a call the user counts as present: neither inactivity nor a screen lock stops tracking, and Away Time starts at its end at the earliest; sleep ends it. When it begins while an Away Time question is open, that Away Time stays as it is, and what the user chooses to keep tracking continues after the Meeting.
+A call in the Microsoft Teams app, noticed by Teams using the microphone and tracked by itself as a Time Entry of its own once it has lasted 30 seconds, from its beginning; the preview before joining counts as part of it. Afterwards the Activity that ran before continues, and the Input Line asks what the Meeting was about: the user names it, if they like after a Calendar Event at that time, or makes it part of the Activity it interrupted, which then has one continuous Time Entry; until that is answered, its Activity has a placeholder as its description and No Project. Starting or stopping by hand during a Meeting wins: the rest of it is not tracked by itself. During a call the user counts as present: neither inactivity nor a screen lock stops tracking, and Away Time starts at its end at the earliest; sleep ends it. When it begins while an Away Time question is open, that Away Time stays as it is, and what the user chooses to keep tracking continues after the Meeting.
 _Avoid_: Call, appointment, event
 
 **No-timer Reminder**:
@@ -58,15 +58,20 @@ The view of tracked time over a period (Day, Week or Month), grouped by Day and,
 _Avoid_: Timesheet, overview, Auswertung
 
 **Timeline**:
-The in-app time grid of a Report's Day or Week, showing each Time Entry as a block. It always has 24 clock hours: when the clocks change, the skipped hour stays empty and the repeated hour is shown once. Blocks that would cover each other, such as a short Time Entry and the next one, are side by side. Planned Entries lie behind the Time Entries, which are narrower where they overlap one, so that it stays visible and clickable at the right.
-_Avoid_: Calendar (reserved for macOS Calendar events), schedule
+The in-app time grid of a Report's Day or Week, showing each Time Entry as a block. It always has 24 clock hours: when the clocks change, the skipped hour stays empty and the repeated hour is shown once. Blocks that would cover each other, such as a short Time Entry and the next one, are side by side. Planned Entries and Calendar Events lie behind the Time Entries, which are narrower where they overlap one, so that it stays visible and clickable at the right.
+_Avoid_: Calendar (reserved for the user's Outlook calendar), schedule
 
 **Regular Working Hours**:
 The fixed part of a Day, 7:00 to 17:00, on which the Timeline is centred when it opens; unrelated to the Target Hours.
 _Avoid_: Core hours, business hours
 
 **Calendar**:
-The user's macOS Calendar and its events; outside the app.
+The user's Outlook calendar (Microsoft 365), outside the app. Once the user connects it in Settings, the app reads it and never changes it.
+_Avoid_: Calendar for the Report's own views (Timeline, Month)
+
+**Calendar Event**:
+One event of the Calendar, or one occurrence of a recurring one, shown read-only in the Timeline's second layer with its title and times. All-day, cancelled and declined ones are left out. Like a Planned Entry, it counts nowhere as tracked time until the user takes it over; the title becomes the Activity's description. One taken over or hidden is not offered again. For a recurring one, the Project chosen last time is preselected. After a Meeting, the Input Line offers those that share at least half of the shorter one's time with it; naming the Meeting after one takes it over.
+_Avoid_: Appointment, meeting (a tracked call), Planned Entry
 
 **No Project**:
 The group in a Report that collects Activities without a Project; it is treated like a Project there, including its own Project Summary.
@@ -142,6 +147,7 @@ The UI's German translation (String Catalog `App/Localizable.xcstrings`) uses th
 | Booking | Buchung ("Book Until": Buchen bis, "booked until": gebucht bis) |
 | Planned Entry | Geplanter Eintrag |
 | Take Over | Übernehmen |
+| Calendar / Calendar Event | Outlook-Kalender / Outlook-Termin ("Hide": Ausblenden) |
 | Introduction | Einführung |
 | Meeting | Besprechung (the prefix of its description: "Meeting: ") |
 | No Project | Ohne Projekt |

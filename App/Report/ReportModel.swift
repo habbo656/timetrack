@@ -42,10 +42,49 @@ struct EntrySegment: Identifiable {
     }
 }
 
-/// The part of one Planned Entry on one Day.
+/// What lies in the Timeline's second layer.
+enum PlannedItem: Identifiable, Equatable, PlannedTime {
+    case planned(PlannedEntryValue)
+    /// Read-only.
+    case event(CalendarEvent)
+
+    var id: String {
+        switch self {
+        case let .planned(entry): entry.id.uuidString
+        case let .event(event): "event " + event.id
+        }
+    }
+    var title: String {
+        switch self {
+        case let .planned(entry): entry.description
+        case let .event(event): event.title
+        }
+    }
+    var start: Date {
+        switch self {
+        case let .planned(entry): entry.start
+        case let .event(event): event.start
+        }
+    }
+    var end: Date {
+        switch self {
+        case let .planned(entry): entry.end
+        case let .event(event): event.end
+        }
+    }
+    var selection: ReportEditing.Selection {
+        switch self {
+        case let .planned(entry): .planned(entry.id)
+        case let .event(event): .event(event.id)
+        }
+    }
+}
+
+/// The part of one Planned Entry or Calendar Event on one Day.
 struct PlannedSegment: Identifiable {
-    var id: PlannedEntryValue.ID { entry.id }
-    let entry: PlannedEntryValue
+    var id: PlannedItem.ID { item.id }
+    let item: PlannedItem
+    /// `nil` also for an event.
     let project: ProjectValue?
     var start: Date
     var end: Date
@@ -174,11 +213,13 @@ struct ReportModel {
         dayGroup(reportDay(for: day)).segments
     }
 
-    /// The Day's Planned Entries, by start.
+    /// The Day's Planned Entries and Calendar Events, by start, longer ones first.
     func plans(on day: Date) -> [PlannedSegment] {
         let start = calendar.startOfDay(for: day), end = calendar.nextDay(after: start)
-        return book.plannedEntries(from: start, to: end).map {
-            PlannedSegment(entry: $0, project: data.project($0.projectID), start: max($0.start, start), end: min($0.end, end))
+        let items = book.plannedEntries(from: start, to: end).map { (PlannedItem.planned($0), data.project($0.projectID)) }
+            + book.calendarEvents(from: start, to: end).map { (.event($0), nil) }
+        return items.sorted { ($0.0.start, $1.0.end) < ($1.0.start, $0.0.end) }.map { item, project in
+            PlannedSegment(item: item, project: project, start: max(item.start, start), end: min(item.end, end))
         }
     }
 

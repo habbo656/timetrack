@@ -112,7 +112,7 @@ extension DateInterval {
     var isPlanned: Bool { end > LaunchOptions.now }
 }
 
-/// The Timeline's two layers: tracked time and, behind it, Planned Entries; each by start.
+/// The Timeline's two layers: tracked time and, behind it, Planned Entries and Calendar Events; each by start.
 struct TimelineLayers<Element> {
     var tracked: [Element] = []
     var planned: [Element] = []
@@ -129,9 +129,10 @@ extension EntrySegment {
 }
 
 extension PlannedSegment {
-    /// `nil` also for a cut at midnight.
+    /// `nil` also for a cut at midnight and for an event, which cannot be changed.
     func edge(at y: CGFloat, height: CGFloat) -> TimeEntryEdge? {
-        TimelineGrid.edge(at: y, height: height, hasStart: start == entry.start, hasEnd: end == entry.end)
+        guard case .planned = item else { return nil }
+        return TimelineGrid.edge(at: y, height: height, hasStart: start == item.start, hasEnd: end == item.end)
     }
 }
 
@@ -209,8 +210,8 @@ final class TimelineDragging {
             segment = grabbed
         case let .planned(grabbed, frame):
             let edge = grabbed.edge(at: point.y - frame.minY, height: frame.height)
-            guard edge != nil || model.book.canMove(grabbed.entry, calendar: grid.calendar), editing.store.requestEdit() else { return }
-            beginDragging(grabbed, edge, at: point, on: day, grid: grid, model: model, editing: editing)
+            guard case let .planned(plan) = grabbed.item, edge != nil || model.book.canMove(plan, calendar: grid.calendar), editing.store.requestEdit() else { return }
+            beginDragging(plan, grabbed, edge, at: point, on: day, grid: grid, model: model, editing: editing)
             planned = grabbed
         case nil:
             guard editing.store.requestEdit() else { return }
@@ -261,9 +262,9 @@ final class TimelineDragging {
         }
     }
 
-    private func beginDragging(_ segment: PlannedSegment, _ edge: TimeEntryEdge?, at point: CGPoint, on day: Date, grid: TimelineGrid,
+    private func beginDragging(_ plan: PlannedEntryValue, _ segment: PlannedSegment, _ edge: TimeEntryEdge?, at point: CGPoint, on day: Date, grid: TimelineGrid,
                                model: ReportModel, editing: ReportEditing) {
-        let plan = segment.entry, book = model.book
+        let book = model.book
         let grabbedTime = edge == .end ? segment.end : segment.start
         let grabbedAt = point.y - grid.offset(of: grabbedTime, on: day)
         intervalAt = { location in

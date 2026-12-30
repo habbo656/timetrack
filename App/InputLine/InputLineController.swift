@@ -68,18 +68,20 @@ final class InputLineController: NSObject, NSWindowDelegate {
         return panel
     }
 
-    /// Asks what a meeting was about. `answer` receives the description and Project, `assign` the interrupted
+    /// Asks what a meeting was about. `events` returns those at its time, read when the question is shown. `answer` receives
+    /// the description and Project with the event the meeting was, `assign` the interrupted
     /// Activity when the meeting was part of it; Esc and "Later" leave the meeting unnamed.
     @discardableResult
-    func ask(_ question: MeetingQuestion, text: String = MeetingQuestion.prefix, parse: @escaping (String) -> Result<InputLineCommand, InputLineRejection>,
+    func ask(_ question: MeetingQuestion, events: @escaping () -> [MeetingEvent] = { [] }, text: String = MeetingQuestion.prefix, parse: @escaping (String) -> Result<InputLineCommand, InputLineRejection>,
              suggest: @escaping (String) -> [InputLineModel.Suggestion], assign: @escaping (ActivityValue.ID) -> Void,
-             answer: @escaping (InputLineCommand) -> Void) -> NSPanel {
+             answer: @escaping (InputLineCommand, CalendarEvent?) -> Void) -> NSPanel {
         questions.append { [unowned self] in
             InputLineModel(
-                data: data(), running: nil, question: question, text: text, parse: parse, suggest: suggest,
+                data: data(), running: nil, question: question, events: events(), text: text, parse: parse, suggest: suggest,
                 submit: { [unowned self] command in
+                    let event: CalendarEvent? = if case let .start(description, _) = command { model?.event(named: description) } else { nil }
                     close()
-                    answer(command)
+                    answer(command, event)
                 },
                 assign: { [unowned self] activityID in
                     close()

@@ -24,7 +24,9 @@ Where code lives, and the rules of the store, the widgets and the app icon. Reas
 | `AwayTime.swift`, `AppLaunch.swift` | Away Time after inactivity, lock and sleep; heartbeat and recovery after a crash |
 | `Booking.swift` | Booking the running Time Entry until a time: until then nothing stops it by itself |
 | `PlannedEntries.swift` | Planned Entries: storing them, and where drag & drop may put them (`docs/adr/0015-planned-time-apart-from-tracked-time.md`) |
-| `TakingOver.swift` | Taking over a Planned Entry into the tracked time, with preview |
+| `CalendarEvents.swift` | Calendar Events: the last known ones, which were taken over or hidden, and which fit a meeting |
+| `CalendarSync.swift` | Connecting and refreshing the calendar through the `CalendarProvider` seam, which the app implements for Microsoft 365 in `App/Calendar/` and tests fake (`docs/adr/0016-outlook-events-read-through-microsoft-graph.md`) |
+| `TakingOver.swift` | Taking over a Planned Entry or Calendar Event into the tracked time, with preview |
 | `Meetings.swift` | Tracking a meeting while a call uses the microphone, continuing the Activity before it, and what a call means for Away Time |
 | `Reminder.swift` | When the no-timer reminder is due |
 | `Suggestions.swift` | The Input Line suggestions |
@@ -37,7 +39,7 @@ Where code lives, and the rules of the store, the widgets and the app icon. Reas
 | `EditUndo.swift` | Undoing edits by restoring what they changed |
 | `WorkingHours.swift` | Target Hours valid from a date, Days Off, the Overtime Balance with its Opening Balance |
 | `DaysOffBars.swift` | The layout of Days Off as stacked bars across visible Days |
-| `TimelineColumns.swift` | Which blocks of the Timeline are side by side, and how Time Entries lie in front of Planned Entries |
+| `TimelineColumns.swift` | Which blocks of the Timeline are side by side, and how Time Entries lie in front of Planned Entries and Calendar Events |
 | `ClockHours.swift` | Which moments the Timeline's 24 clock hours stand for, also on the Days the clocks change. Compute every position with it, never from the time elapsed since the Day's start |
 | `TimetrackCalendar.swift` | `Calendar.timetrack`, the calendar the app and the widgets pass to the core. Never use `Calendar.current` for Days and Weeks |
 | `TimelineStart.swift` | Where the Timeline opens |
@@ -70,9 +72,9 @@ Every change that saves can fail.
 
 `ProjectBook` is not observable.
 
-- Every history change in the app goes through `AppStore`, which counts it in `historyRevision`: `editHistory` for edits, also of Project Summaries; `editWorkingHours` for Target Hours, Days Off and the balance's start date with its Opening Balance. The `Summarizer` reports through its `onChange`. A view that shows Activities, Time Entries, Planned Entries, working hours or Project Summaries must depend on `historyRevision`, or it stays stale.
+- Every history change in the app goes through `AppStore`, which counts it in `historyRevision`: `editHistory` for edits, also of Project Summaries; `editWorkingHours` for Target Hours, Days Off and the balance's start date with its Opening Balance. The `Summarizer` and `CalendarSync` report through their `onChange`. A view that shows Activities, Time Entries, Planned Entries, Calendar Events, working hours or Project Summaries must depend on `historyRevision`, or it stays stale.
 - Both register the edit with the Report's undo (`AppStore.undoManager`) under the `undoName` they are given, the action's name in the Edit menu; `nil` for what cannot be undone (Project Summaries, Target Hours, the balance's start).
-- `ProjectBook.recordingUndo` compares all Time Entries, Activities, Days Off and Planned Entries, and the booking, before and after the edit, so a new kind of edit of these needs no undo of its own; one of anything else must extend `EditUndo`.
+- `ProjectBook.recordingUndo` compares all Time Entries, Activities, Days Off, Planned Entries and decisions about Calendar Events, and the booking, before and after the edit, so a new kind of edit of these needs no undo of its own; one of anything else must extend `EditUndo`.
 - Views and editors keep the value types (`TimeEntryValue`, `ActivityValue`, `PlannedEntryValue`) and look the model up by id, since a deleted SwiftData model must not be read. The Away Time dialog is the exception: it lists live Activities, which is safe because the Report refuses edits while the dialog waits (`AppStore.requestEdit`).
 
 ### Changing the schema

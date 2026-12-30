@@ -16,6 +16,8 @@ final class TestApp {
     let clock = TestClock()
     let book: ProjectBook
     let store: AppStore
+    /// Not connected at first.
+    let calendarProvider = SimulatedCalendar(events: [])
     let acme: UUID
     let website: UUID
     let legacy: UUID
@@ -39,7 +41,8 @@ final class TestApp {
             try book.submitInputLine(text)
         }
         clock.now = LaunchOptions.now
-        store = AppStore(projectBook: book, summaryGenerator: SimulatedGenerator(state: .available))
+        store = AppStore(projectBook: book, summaryGenerator: SimulatedGenerator(state: .available),
+                         calendarProvider: calendarProvider)
         store.onSaveFailure = { [unowned self] in failures.append($0) }
     }
 

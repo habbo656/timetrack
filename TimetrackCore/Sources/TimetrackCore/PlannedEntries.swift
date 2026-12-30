@@ -21,15 +21,13 @@ final class StoredPlannedEntry {
 }
 
 /// A Planned Entry (GLOSSARY.md): time the user intends to spend, which they may take over into the tracked time.
-public struct PlannedEntryValue: Identifiable, Hashable, Sendable {
+public struct PlannedEntryValue: Identifiable, Hashable, Sendable, PlannedTime {
     public let id: UUID
     public let description: String
     /// `nil`: No Project.
     public let projectID: ProjectValue.ID?
     public let start: Date
     public let end: Date
-
-    public var interval: DateInterval { DateInterval(start: start, end: end) }
 
     public init(id: UUID, description: String, projectID: ProjectValue.ID?, start: Date, end: Date) {
         self.id = id

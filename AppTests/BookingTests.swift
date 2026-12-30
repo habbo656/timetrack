@@ -39,7 +39,7 @@ struct BookingTests {
         app.store.book(until: TestApp.at(16))
         let question = try #require(app.book.runningTimeEntry.flatMap { MeetingQuestion($0) })
         #expect(question.details(position: 1, count: 1).contains(Format.now))
-        app.store.nameMeeting(question.meeting.id, description: "Meeting: Demo", projectID: app.acme)
+        app.store.nameMeeting(question.meeting.id, description: "Meeting: Demo", projectID: app.acme, event: nil)
         #expect(app.history.last == "15:00– Meeting: Demo @Acme")
         #expect(status.running?.bookedUntil == TestApp.at(16))
     }

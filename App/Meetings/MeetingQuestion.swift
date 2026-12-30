@@ -30,13 +30,42 @@ struct MeetingQuestion {
     }
 }
 
+/// A Calendar Event the meeting may have been.
+struct MeetingEvent {
+    let event: CalendarEvent
+    /// Chosen last time for an event of the same series.
+    let project: ProjectValue?
+
+    /// As it can be typed: a word with an "@" in front would name a Project.
+    var title: String {
+        event.title.split(separator: " ").map { word in
+            let name = word.drop { $0 == "@" }
+            return String(name.isEmpty ? word : name)
+        }.joined(separator: " ")
+    }
+
+    /// What it fills in. The space behind the Project keeps the list of Projects closed.
+    var text: String { project.map { "\(title) @\($0.name) " } ?? title }
+
+    var timeRange: String { "\(Format.time(event.start))–\(Format.time(event.end))" }
+}
+
 extension AppStore {
-    /// Names a tracked meeting; without an answer it stays under the placeholder and No Project.
-    func nameMeeting(_ id: TimeEntryValue.ID, description: String, projectID: ProjectValue.ID?) {
+    /// The events at the time of a meeting, the best match first.
+    func meetingEvents(during meeting: TimeEntryValue) -> [MeetingEvent] {
+        let end = max(meeting.end ?? LaunchOptions.now, meeting.start)
+        return projectBook.calendarEvents(during: DateInterval(start: meeting.start, end: end)).map {
+            MeetingEvent(event: $0, project: data.project(projectBook.preselectedProject(for: $0)?.id))
+        }
+    }
+
+    /// Names a tracked meeting; without an answer it stays under the placeholder and No Project. The `event` it was counts
+    /// as taken over.
+    func nameMeeting(_ id: TimeEntryValue.ID, description: String, projectID: ProjectValue.ID?, event: CalendarEvent?) {
         attempt {
             try editHistory(undoName: String(localized: "Name Meeting", comment: "Undo menu item's action")) { book in
                 guard let entry = book.timeEntry(id) else { return }
-                try book.update(entry, start: entry.start, end: nil, description: description, project: projectID.flatMap(book.project))
+                try book.nameMeeting(entry, description, project: projectID.flatMap(book.project), event: event)
             }
         }
     }

@@ -56,6 +56,23 @@ public enum DemoData {
         var builder = Builder(now: now, calendar: calendar)
         return builder.build()
     }
+
+    /// The events of the simulated Outlook calendar around `now`: a daily one on this Week's working days, two at the time of
+    /// the simulated meetings (`--meeting`), one of them ongoing, and one tomorrow.
+    public static func calendarEvents(now: Date, calendar: Calendar = .timetrack) -> [CalendarEvent] {
+        let today = calendar.startOfDay(for: now), monday = calendar.dateInterval(of: .weekOfYear, for: now)!.start
+        func event(_ title: String, _ day: Date, _ offset: Int, _ from: (Int, Int), _ to: (Int, Int), series: String? = nil) -> CalendarEvent {
+            let day = calendar.date(byAdding: .day, value: offset, to: day)!
+            return CalendarEvent(id: "\(title) \(offset)", title: title,
+                                 start: calendar.date(bySettingHour: from.0, minute: from.1, second: 0, of: day)!,
+                                 end: calendar.date(bySettingHour: to.0, minute: to.1, second: 0, of: day)!, seriesID: series)
+        }
+        return (0..<5).map { event("Daily", monday, $0, (9, 45), (10, 15), series: "daily") } + [
+            event("Sprint review", today, 0, (14, 45), (15, 15)),
+            event("Design sync", today, 0, (15, 0), (15, 30)),
+            event("Quarterly planning", today, 1, (14, 0), (15, 30)),
+        ]
+    }
 }
 
 private struct Builder {
