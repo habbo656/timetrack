@@ -109,6 +109,8 @@ Isolated runs also
 | `fill-gaps` | The preview of filling gaps with the limit raised to 60 minutes, since the demo history has only long gaps |
 | `day-off` | The dialog for a new Day Off |
 | `days-off` | The dialog for an existing period |
+| `plan` | The editor of today's first Planned Entry, or of the one `--input-text` names, e.g. `Customer demo` |
+| `take-over` | The preview of taking that one over; at 15:20, `Customer demo` is ongoing |
 
 ### Input Line, Away Time and Projects
 

@@ -19,7 +19,7 @@ It has no team features, no invoicing and no sync between devices. If you need t
 - **Notices when you are away.** Tracking stops when you are inactive, lock the screen or let the Mac sleep. When you return, you decide what the time was: work or a break. And when you work without anything running, it reminds you.
 - **Tracks your Teams meetings.** If you turn it on, Timetrack notices when you are in a Microsoft Teams call and tracks it by itself. Afterwards it asks what the meeting was about, and your previous activity continues.
 - **Widgets for your desktop.** *Now* shows the running activity and its duration, *Today* your tracked time against your target hours and, in the medium size, the time per project. To add them, right-click the desktop and choose **Edit Widgets**.
-- **Report by day, week and month.** A calendar shows your day at a glance, next to it the time per project, rounded to the step you choose (15 minutes by default).
+- **Report by day, week and month.** A calendar shows your day at a glance, next to it the time per project, rounded to the step you choose (15 minutes by default). Plan ahead in the same calendar and take a planned entry over once it has started; until then it does not count as tracked time.
 - **Easy to correct.** Change, add, split or delete entries in the report, and close short gaps between them in one go.
 - **Summaries written on your Mac.** Apple's on-device language model turns your activities into bullet points per project and day. You can edit them and adjust the prompt, or turn the language model off and have your activities listed instead.
 - **Copy as Markdown.** Paste the report into a timesheet, wiki or email, in a format you define with a template.

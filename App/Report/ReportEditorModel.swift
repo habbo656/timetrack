@@ -13,6 +13,10 @@ final class ReportEditing {
     var creating: ReportEditorModel?
     /// The preview of filling gaps, shown as a sheet.
     var fillingGaps: GapFillRequest?
+    /// The Planned Entry being taken over, with the preview as a sheet.
+    var takingOver: PlannedEntryValue?
+    /// The one to take over once the editor's sheet has closed: only one sheet can be open.
+    @ObservationIgnored private var takingOverNext: PlannedEntryValue.ID?
     /// The edited Project Summary waiting for the user to confirm that it is replaced.
     var regenerating: SummaryPlace?
     /// The Days Off dialog, shown as a sheet.
@@ -34,6 +38,7 @@ final class ReportEditing {
         case daysOff(DaysOffPeriod.ID)
         /// A Time Entry's part on one Day, by the Day's start.
         case timeEntry(TimeEntryValue.ID, day: Date)
+        case planned(PlannedEntryValue.ID)
     }
 
     struct Reveal: Equatable {
@@ -59,13 +64,16 @@ final class ReportEditing {
         let model = ReportEditorModel(kind: kind, store: store) { [weak self] in
             self?.sheet = nil
             self?.creating = nil
+        } takeOver: { [weak self] in
+            self?.takingOverNext = $0
         }
         if case .create = kind { creating = model } else { sheet = model }
     }
 
-    /// `false` where time is already tracked or in the future.
+    /// `false` where time is already tracked. In the future, it offers a Planned Entry.
     func create(at moment: Date) -> Bool {
-        guard let interval = store.projectBook.defaultInterval(at: moment) else { return false }
+        let book = store.projectBook
+        guard let interval = book.defaultInterval(at: moment) ?? book.defaultPlannedInterval(at: moment) else { return false }
         open(.create(interval))
         return true
     }
@@ -101,6 +109,45 @@ final class ReportEditing {
         applyEdit(undoName: String(localized: "Delete Time Entries", comment: "Undo menu item's action")) { book in
             try book.delete(stored, on: day, calendar: calendar)
         }
+    }
+
+    // MARK: Planned Entries
+
+    func changeTimes(of plan: PlannedEntryValue, to interval: DateInterval) {
+        guard interval != plan.interval, store.requestEdit() else { return }
+        let calendar = store.data.calendar
+        applyEdit(undoName: String(localized: "Edit Planned Entry")) { book in
+            try book.changeTimes(ofPlannedEntry: plan.id, start: interval.start, end: interval.end, calendar: calendar)
+        }
+    }
+
+    /// Without confirmation: ⌘Z takes it back.
+    func deletePlanned(_ id: PlannedEntryValue.ID) {
+        guard store.requestEdit() else { return }
+        applyEdit(undoName: String(localized: "Delete Planned Entry", comment: "Undo menu item's action")) { try $0.deletePlannedEntry(id) }
+    }
+
+    /// Shows what taking it over changes. Nothing happens before its start.
+    func beginTakingOver(_ id: PlannedEntryValue.ID) {
+        guard store.requestEdit(), let plan = store.projectBook.plannedEntry(id), store.projectBook.canTakeOver(plan) else { return }
+        takingOver = plan
+    }
+
+    /// The editor's sheet has closed.
+    func sheetClosed() {
+        guard let next = takingOverNext else { return }
+        takingOverNext = nil
+        beginTakingOver(next)
+    }
+
+    func takeOver(_ plan: PlannedEntryValue, projectID: ProjectValue.ID?) {
+        guard store.requestEdit() else { return }
+        let isSaved = store.attempt {
+            try store.editHistory(undoName: String(localized: "Take Over Planned Entry")) { book in
+                try book.takeOverPlannedEntry(plan.id, project: projectID.flatMap(book.project))
+            }
+        }
+        if isSaved { takingOver = nil }
     }
 
     // MARK: Selection
@@ -150,7 +197,7 @@ final class ReportEditing {
         daysOffEdit = DaysOffEdit(periodID: nil, first: days.lowerBound, last: days.upperBound)
     }
 
-    /// What the Return key does: edits the selected Time Entry or Days Off, enters a Day Off on the selected Days.
+    /// What the Return key does: edits the selected Time Entry, Planned Entry or Days Off, enters a Day Off on the selected Days.
     /// `false` without a selection.
     func openSelection() -> Bool {
         switch selection {
@@ -161,6 +208,9 @@ final class ReportEditing {
         case let .daysOff(id):
             guard let period = store.projectBook.daysOff(calendar: store.data.calendar).first(where: { $0.id == id }) else { return false }
             editDaysOff(period)
+        case let .planned(id):
+            guard let plan = store.projectBook.plannedEntry(id) else { return false }
+            open(.editPlanned(plan))
         case nil: return false
         }
         return true
@@ -201,11 +251,12 @@ final class ReportEditing {
         if selection == .daysOff(id) { deselect() }
     }
 
-    /// What the Delete key does; `nil` without a selected period or Time Entry.
+    /// What the Delete key does; `nil` without a selected period, Time Entry or Planned Entry.
     var deleteSelection: (() -> Void)? {
         switch selection {
         case let .daysOff(id): { self.deleteDaysOff(id) }
         case let .timeEntry(id, day): { self.delete(id, on: day) }
+        case let .planned(id): { self.deletePlanned(id) }
         case .days, nil: nil
         }
     }
@@ -256,7 +307,9 @@ final class ReportEditing {
 final class ReportEditorModel: Identifiable {
     enum Kind {
         case edit(TimeEntryValue)
+        /// A Time Entry, or a Planned Entry when it ends in the future.
         case create(DateInterval)
+        case editPlanned(PlannedEntryValue)
         case split(TimeEntryValue)
         /// Changes the Activity for all its Time Entries.
         case changeActivity(ActivityValue)
@@ -265,6 +318,7 @@ final class ReportEditorModel: Identifiable {
     let kind: Kind
     private let store: AppStore
     let close: () -> Void
+    private let takeOver: (PlannedEntryValue.ID) -> Void
     /// The Project the Activity already has: stays valid as `@Name` when archived.
     private let currentProjectID: ProjectValue.ID?
 
@@ -274,7 +328,14 @@ final class ReportEditorModel: Identifiable {
         didSet { if text != oldValue { refusal = nil } }
     }
     var start: Date { didSet { refusal = nil } }
-    var end: Date { didSet { refusal = nil } }
+    var end: Date {
+        didSet {
+            refusal = nil
+            if case .create = kind { isPlanned = end > LaunchOptions.now }
+        }
+    }
+    /// Whether this creates or edits a Planned Entry. Kept as shown when the end passes while the editor is open.
+    private(set) var isPlanned: Bool
     var splitTime: Date { didSet { refusal = nil } }
     let completion = ProjectCompletion()
     /// Why the last attempt to apply the edit failed.
@@ -282,12 +343,14 @@ final class ReportEditorModel: Identifiable {
     /// Set while the user is asked whether to merge with an existing Activity.
     var collision: ActivityCollision?
 
-    init(kind: Kind, store: AppStore, close: @escaping () -> Void) {
+    /// `takeOver` is called before `close` when the Planned Entry is to be taken over next.
+    init(kind: Kind, store: AppStore, close: @escaping () -> Void, takeOver: @escaping (PlannedEntryValue.ID) -> Void = { _ in }) {
         self.kind = kind
         self.store = store
         self.close = close
+        self.takeOver = takeOver
         let now = LaunchOptions.now, book = store.projectBook
-        var activity: Activity?
+        var activity: Activity?, isPlanned = false, plan: PlannedEntryValue?
         switch kind {
         case let .edit(entry), let .split(entry):
             start = entry.start
@@ -299,14 +362,28 @@ final class ReportEditorModel: Identifiable {
             start = interval.start
             end = interval.end
             splitTime = interval.start
+            isPlanned = interval.isPlanned
+        case let .editPlanned(existing):
+            start = existing.start
+            end = existing.end
+            splitTime = existing.start
+            isPlanned = true
+            plan = existing
         case let .changeActivity(existing):
             start = now
             end = now
             splitTime = now
             activity = book.activity(existing.id)
         }
-        currentProjectID = activity?.project?.id
-        text = activity.map(book.inputText) ?? ""
+        self.isPlanned = isPlanned
+        if let plan {
+            let project = plan.projectID.flatMap(book.project)
+            currentProjectID = project?.id
+            text = book.inputText(plan.description, project: project)
+        } else {
+            currentProjectID = activity?.project?.id
+            text = activity.map(book.inputText) ?? ""
+        }
     }
 
     /// The Projects to complete; read live, like everything about the history.
@@ -318,7 +395,7 @@ final class ReportEditorModel: Identifiable {
 
     var showsTimes: Bool {
         switch kind {
-        case .edit, .create: true
+        case .edit, .create, .editPlanned: true
         default: false
         }
     }
@@ -329,6 +406,7 @@ final class ReportEditorModel: Identifiable {
         return switch kind {
         case let .edit(entry), let .split(entry): min(earliest, entry.start)
         case let .create(interval): min(earliest, interval.start)
+        case let .editPlanned(plan): min(earliest, plan.start)
         case .changeActivity: earliest
         }
     }
@@ -360,6 +438,7 @@ final class ReportEditorModel: Identifiable {
         switch kind {
         case let .edit(entry): store.nearestTimeEntries(to: entry.id)
         case let .create(interval): store.nearestTimeEntries(to: interval)
+        case let .editPlanned(plan): store.nearestTimeEntries(to: plan.interval)
         case .split, .changeActivity: (nil, nil)
         }
     }
@@ -389,12 +468,33 @@ final class ReportEditorModel: Identifiable {
         return nil
     }
 
+    /// Only an existing Planned Entry that has started.
+    var canTakeOver: Bool {
+        if case .editPlanned = kind { start <= LaunchOptions.now } else { false }
+    }
+
+    /// Stores what was typed first, as an edit of its own.
+    func applyAndTakeOver() {
+        guard case let .editPlanned(plan) = kind else { return }
+        if save(merging: false) {
+            takeOver(plan.id)
+            close()
+        }
+    }
+
     func apply(merging: Bool = false) {
-        guard store.requestEdit() else { return }
+        if save(merging: merging) { close() }
+    }
+
+    /// Returns whether it was saved; otherwise the editor stays open.
+    private func save(merging: Bool) -> Bool {
+        guard store.requestEdit() else { return false }
         refusal = nil
         do {
             try store.editHistory(undoName: undoName(merging: merging)) { book in try apply(to: book, merging: merging) }
-            close()
+            return true
+        } catch TimeEntryEditError.tooLong where isPlanned {
+            refusal = String(localized: "A Planned Entry cannot be longer than 24 hours.", comment: "Notice for a Planned Entry")
         } catch let error as TimeEntryEditError {
             refusal = error.notice
         } catch let collision as ActivityCollision {
@@ -407,13 +507,15 @@ final class ReportEditorModel: Identifiable {
             NSLog("Timetrack: cannot store the edit: \(error)")
             refusal = String(localized: "The change could not be saved.")
         }
+        return false
     }
 
     /// The Edit menu's name for this edit, the editor's title.
     private func undoName(merging: Bool) -> String {
         switch kind {
         case .edit: String(localized: "Edit Time Entry")
-        case .create: String(localized: "New Time Entry")
+        case .create: isPlanned ? String(localized: "New Planned Entry") : String(localized: "New Time Entry")
+        case .editPlanned: String(localized: "Edit Planned Entry")
         case .split: String(localized: "Split Time Entry")
         case .changeActivity:
             merging ? String(localized: "Merge Activities", comment: "Undo menu item's action") : String(localized: "Edit Activity")
@@ -437,6 +539,12 @@ final class ReportEditorModel: Identifiable {
             // Opened on a running Time Entry, the editor never sets its end, even if tracking stopped meanwhile.
             try book.update(entry, start: start, end: isRunning ? nil : end, description: input.description, project: input.project,
                             calendar: calendar)
+        case .create where isPlanned:
+            try book.createPlannedEntry(input.description, project: input.project, start: start, end: end, calendar: calendar)
+        case let .editPlanned(plan):
+            guard book.plannedEntry(plan.id) != nil else { throw MissingError.plannedEntry }
+            try book.updatePlannedEntry(plan.id, description: input.description, project: input.project, start: start, end: end,
+                                        calendar: calendar)
         case .create:
             try book.createTimeEntry(input.description, project: input.project, start: start, end: end, calendar: calendar)
         case let .changeActivity(activity):
@@ -448,11 +556,12 @@ final class ReportEditorModel: Identifiable {
 
 /// What the editor was opened for disappeared while it was open.
 private enum MissingError: Error {
-    case timeEntry, activity
+    case timeEntry, plannedEntry, activity
 
     var notice: String {
         switch self {
         case .timeEntry: String(localized: "This Time Entry no longer exists.", comment: "Notice in an editor")
+        case .plannedEntry: String(localized: "This Planned Entry no longer exists.", comment: "Notice in an editor")
         case .activity: String(localized: "This Activity no longer exists.", comment: "Notice in an editor")
         }
     }

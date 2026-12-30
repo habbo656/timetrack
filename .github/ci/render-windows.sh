@@ -49,6 +49,7 @@ all_windows() {
   window report-week report --report-period week
   window report-month report --report-period month
   window report-editor report-editor --report-editor edit
+  window take-over report-editor --report-editor take-over
   window projects projects
   local tab
   for tab in general tracking report export hours; do

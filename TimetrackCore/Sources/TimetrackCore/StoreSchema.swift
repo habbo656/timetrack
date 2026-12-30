@@ -10,7 +10,7 @@ enum StoreSchemaV2: VersionedSchema {
     static let versionIdentifier = Schema.Version(2, 0, 0)
     static var models: [any PersistentModel.Type] {
         [Project.self, Activity.self, TimeEntry.self, StoredSettings.self, Heartbeat.self, StoredDaysOff.self,
-         StoredProjectSummary.self, StoredTargetHours.self, StoredBooking.self]
+         StoredProjectSummary.self, StoredTargetHours.self, StoredBooking.self, StoredPlannedEntry.self]
     }
 }
 
@@ -20,7 +20,7 @@ enum StoreMigrationPlan: SchemaMigrationPlan {
     static var stages: [MigrationStage] {
         // Adds the Target Hours' "valid from" dates and settings, all empty.
         [.lightweight(fromVersion: StoreSchemaV0.self, toVersion: StoreSchemaV1.self),
-         // Adds the setting for tracking meetings and the booking of the running Time Entry, both empty.
+         // Adds the setting for tracking meetings, the booking of the running Time Entry and Planned Entries, all empty.
          .lightweight(fromVersion: StoreSchemaV1.self, toVersion: StoreSchemaV2.self)]
     }
 }

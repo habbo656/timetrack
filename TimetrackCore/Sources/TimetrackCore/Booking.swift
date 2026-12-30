@@ -51,8 +51,11 @@ extension ProjectBook {
     /// The booked end of the running Time Entry, also once it has passed.
     var bookedEnd: Date? {
         guard runningTimeEntry != nil else { return nil }
-        return fetch(FetchDescriptor<StoredBooking>()).first?.until
+        return storedBooking?.until
     }
+
+    /// Also without a running Time Entry.
+    var storedBooking: StoredBooking? { fetch(FetchDescriptor<StoredBooking>()).first }
 
     /// Up to here a booking counts the user as present, whatever they do; `distantPast` without one.
     var presentByBookingUntil: Date { min(bookedEnd ?? .distantPast, clock()) }

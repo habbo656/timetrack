@@ -98,9 +98,10 @@ enum LaunchOptions {
     /// Only in isolated runs.
     static var meeting: Meeting? { usesIsolatedStore ? value(after: "--meeting").flatMap(Meeting.init(rawValue:)) : nil }
 
-    /// `--report-editor edit|running|create|split|activity|overlap|fill-gaps|day-off|days-off` opens that editor in the Report
+    /// `--report-editor edit|running|create|split|activity|overlap|fill-gaps|day-off|days-off|plan|take-over` opens that editor in the Report
     /// (`overlap`: an edit refused for overlapping; `fill-gaps`: the preview of filling gaps; `day-off`: a new Day Off on the
-    /// Report's Day; `days-off`: the latest period), for the `report-editor` snapshot. Only in isolated runs: `overlap` applies its edit.
+    /// Report's Day; `days-off`: the latest period; `plan`: today's Planned Entry that `--input-text`
+    /// names, otherwise the first; `take-over`: taking that one over), for the `report-editor` snapshot. Only in isolated runs: `overlap` applies its edit.
     static var reportEditor: String? { usesIsolatedStore ? value(after: "--report-editor") : nil }
 
     /// `--summarize model|available|preparing|off|ineligible|failing` presses "Summarize" when the Report opens, with

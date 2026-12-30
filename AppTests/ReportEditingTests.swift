@@ -59,8 +59,10 @@ struct ReportEditingTests {
 
     @Test func editorsOpenAsSheetOrPopup() throws {
         #expect(!editing.create(at: TestApp.at(9, 30)))
-        #expect(!editing.create(at: TestApp.at(16)))
         #expect(editing.creating == nil)
+        #expect(editing.create(at: TestApp.at(16)))
+        #expect(editing.creating?.isPlanned == true)
+        editing.creating?.close()
         #expect(editing.create(at: TestApp.at(12, 50)))
         #expect(editing.creating?.start == TestApp.at(12, 45))
         editing.creating?.close()

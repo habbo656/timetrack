@@ -42,6 +42,18 @@ struct EntrySegment: Identifiable {
     }
 }
 
+/// The part of one Planned Entry on one Day.
+struct PlannedSegment: Identifiable {
+    var id: PlannedEntryValue.ID { entry.id }
+    let entry: PlannedEntryValue
+    let project: ProjectValue?
+    var start: Date
+    var end: Date
+
+    var interval: DateInterval { DateInterval(start: start, end: end) }
+    var timeRange: String { "\(Format.time(start))–\(Format.time(end))" }
+}
+
 struct ActivityGroup: Identifiable {
     var id: ActivityValue.ID { activity.id }
     let activity: ActivityValue
@@ -160,6 +172,14 @@ struct ReportModel {
     /// By start.
     func segments(on day: Date) -> [EntrySegment] {
         dayGroup(reportDay(for: day)).segments
+    }
+
+    /// The Day's Planned Entries, by start.
+    func plans(on day: Date) -> [PlannedSegment] {
+        let start = calendar.startOfDay(for: day), end = calendar.nextDay(after: start)
+        return book.plannedEntries(from: start, to: end).map {
+            PlannedSegment(entry: $0, project: data.project($0.projectID), start: max($0.start, start), end: min($0.end, end))
+        }
     }
 
     // MARK: Grouping

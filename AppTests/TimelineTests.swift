@@ -45,13 +45,13 @@ struct TimelineTests {
     @Test func overlappingBlocksAreSideBySide() {
         let first = DateInterval(start: TestApp.at(9), end: TestApp.at(11))
         let second = DateInterval(start: TestApp.at(10), end: TestApp.at(12))
-        let frames = grid.frames(of: [first, second], on: app.today, width: 100)
+        let frames = grid.frames(of: .init(tracked: [first, second]), on: app.today, width: 100).tracked
         #expect(frames.map(\.minY) == [360, 400])
         #expect(frames.map(\.height) == [80, 80])
         #expect(frames[0].maxX <= frames[1].minX)
-        let added = grid.frames(adding: second, to: [first], on: app.today, width: 100)
+        let added = grid.frames(adding: second, to: \.tracked, of: .init(tracked: [first]), on: app.today, width: 100)
         #expect(added.added == frames[1])
-        #expect(added.others == [frames[0]])
+        #expect(added.others.tracked == [frames[0]])
     }
 
     // MARK: Drags

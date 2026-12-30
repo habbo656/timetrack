@@ -38,6 +38,34 @@ public struct TimelineColumn: Hashable, Sendable {
         return result
     }
 
+    /// The part of a Day's column each block covers, 0...1, with Planned Entries behind the tracked time (ticket #1). Each kind
+    /// is side by side for itself. Where the two overlap, the tracked blocks leave a strip on the right in which every
+    /// Planned Entry stays visible and clickable; the first one also fills the space behind them.
+    public static func layered(tracked: [ClosedRange<Double>], planned: [ClosedRange<Double>]) -> (tracked: [ClosedRange<Double>], planned: [ClosedRange<Double>]) {
+        let trackedColumns = sideBySide(tracked), plannedColumns = sideBySide(planned)
+        /// The width tracked time leaves in front of a Planned Entry.
+        func front(_ plan: Int) -> Double { 1 - min(0.3 + 0.15 * Double(plannedColumns[plan].count - 1), 0.6) }
+
+        var trackedPlaces = trackedColumns.map(\.place)
+        for cluster in clusters(tracked) {
+            let overlapped = planned.indices.filter { plan in cluster.contains { overlap(tracked[$0], planned[plan]) } }
+            // All of a cluster, or its blocks would cover each other.
+            guard let width = overlapped.map(front).min() else { continue }
+            for block in cluster { trackedPlaces[block] = trackedPlaces[block].lowerBound * width...trackedPlaces[block].upperBound * width }
+        }
+        var plannedPlaces = plannedColumns.map(\.place)
+        for cluster in clusters(planned) where cluster.contains(where: { plan in tracked.contains { overlap($0, planned[plan]) } }) {
+            for plan in cluster {
+                let width = front(plan), place = plannedPlaces[plan]
+                plannedPlaces[plan] = (plannedColumns[plan].index == 0 ? 0 : width + place.lowerBound * (1 - width))...(width + place.upperBound * (1 - width))
+            }
+        }
+        return (trackedPlaces, plannedPlaces)
+    }
+
+    /// The covered part of the Day's column, 0...1.
+    private var place: ClosedRange<Double> { Double(index) / Double(count)...Double(index + span) / Double(count) }
+
     /// Touching is not overlapping.
     private static func overlap(_ a: ClosedRange<Double>, _ b: ClosedRange<Double>) -> Bool {
         a.lowerBound < b.upperBound && b.lowerBound < a.upperBound

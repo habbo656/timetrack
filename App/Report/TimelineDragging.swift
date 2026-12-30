@@ -25,28 +25,31 @@ struct TimelineGrid {
         CGFloat(calendar.clockHours(of: moment, on: day)) * hourHeight
     }
 
-    /// Where the blocks of these times, in order, are in the Day's column of `width`: side by side where they would cover
-    /// each other.
-    func frames(of intervals: [DateInterval], on day: Date, width: CGFloat) -> [CGRect] {
-        let extents = intervals.map {
-            calendar.blockRange(from: $0.start, to: $0.end, on: day, minimum: Double(Self.minimumBlockHeight / hourHeight))
+    /// Where the blocks of these times are in the Day's column of `width` (`TimelineColumn.layered`).
+    func frames(of times: TimelineLayers<DateInterval>, on day: Date, width: CGFloat) -> TimelineLayers<CGRect> {
+        func extents(_ intervals: [DateInterval]) -> [ClosedRange<Double>] {
+            intervals.map { calendar.blockRange(from: $0.start, to: $0.end, on: day, minimum: Double(Self.minimumBlockHeight / hourHeight)) }
         }
-        return zip(extents, TimelineColumn.sideBySide(extents)).map { extent, column in
-            let columnWidth = (width - 4) / CGFloat(column.count)
-            let gap: CGFloat = column.index + column.span < column.count ? 1 : 0
-            return CGRect(x: 2 + CGFloat(column.index) * columnWidth, y: CGFloat(extent.lowerBound) * hourHeight,
-                          width: max(CGFloat(column.span) * columnWidth - gap, 0),
+        func frame(_ extent: ClosedRange<Double>, _ place: ClosedRange<Double>) -> CGRect {
+            let gap: CGFloat = place.upperBound < 0.999 ? 1 : 0
+            return CGRect(x: 2 + CGFloat(place.lowerBound) * (width - 4), y: CGFloat(extent.lowerBound) * hourHeight,
+                          width: max(CGFloat(place.upperBound - place.lowerBound) * (width - 4) - gap, 0),
                           height: CGFloat(extent.upperBound - extent.lowerBound) * hourHeight)
         }
+        let tracked = extents(times.tracked), planned = extents(times.planned)
+        let places = TimelineColumn.layered(tracked: tracked, planned: planned)
+        return TimelineLayers(tracked: zip(tracked, places.tracked).map(frame), planned: zip(planned, places.planned).map(frame))
     }
 
-    /// The place of one more block among `others`, which are in order, and the places they get beside it.
-    func frames(adding interval: DateInterval, to others: [DateInterval], on day: Date, width: CGFloat) -> (added: CGRect, others: [CGRect]) {
-        let index = others.firstIndex { interval.start < $0.start } ?? others.count
-        var intervals = others
-        intervals.insert(interval, at: index)
-        var frames = frames(of: intervals, on: day, width: width)
-        let added = frames.remove(at: index)
+    /// The place of one more block in a layer of `others`, and the places they get beside it.
+    func frames(adding interval: DateInterval, to layer: WritableKeyPath<TimelineLayers<DateInterval>, [DateInterval]>,
+                of others: TimelineLayers<DateInterval>, on day: Date, width: CGFloat) -> (added: CGRect, others: TimelineLayers<CGRect>) {
+        let index = others[keyPath: layer].firstIndex { interval.start < $0.start } ?? others[keyPath: layer].count
+        var times = others
+        times[keyPath: layer].insert(interval, at: index)
+        var frames = frames(of: times, on: day, width: width)
+        let isPlanned = layer == \.planned
+        let added = isPlanned ? frames.planned.remove(at: index) : frames.tracked.remove(at: index)
         return (added, frames)
     }
 
@@ -63,14 +66,56 @@ struct TimelineGrid {
         calendar.moment(atClockHours: Double(y / hourHeight), on: day, sameSideAs: reference)
     }
 
-    /// The block at a point on the Day.
-    func block(at point: CGPoint, of segments: [EntrySegment], on day: Date) -> (segment: EntrySegment, frame: CGRect)? {
+    /// Where a Planned Entry's block has room for its text, within the block: above or below the tracked blocks in front of
+    /// it, or else in the strip they leave at the right.
+    static func textArea(of block: CGRect, behind tracked: [CGRect]) -> CGRect {
+        let covering = tracked.filter { $0.intersects(block) }
+        guard let top = covering.map(\.minY).min(), let bottom = covering.map(\.maxY).max(), let right = covering.map(\.maxX).max() else {
+            return CGRect(origin: .zero, size: block.size)
+        }
+        if top - block.minY >= twoLines { return CGRect(x: 0, y: 0, width: block.width, height: top - block.minY) }
+        if block.maxY - bottom >= twoLines { return CGRect(x: 0, y: bottom - block.minY, width: block.width, height: block.maxY - bottom) }
+        // Beside a block in a later column, there is nothing in front.
+        let left = max(right - block.minX, 0)
+        return CGRect(x: left, y: 0, width: max(block.width - left, 0), height: block.height)
+    }
+
+    /// The height of a block that shows the times below the description.
+    static let twoLines: CGFloat = 29
+
+    enum Block {
+        case tracked(EntrySegment, CGRect)
+        case planned(PlannedSegment, CGRect)
+    }
+
+    /// The block at a point on the Day; tracked time lies in front.
+    func block(at point: CGPoint, of segments: [EntrySegment], plans: [PlannedSegment], on day: Date) -> Block? {
         guard let column = days.firstIndex(of: day) else { return nil }
         let width = (width - gutterWidth) / CGFloat(days.count)
         let local = CGPoint(x: point.x - gutterWidth - CGFloat(column) * width, y: point.y)
-        return zip(segments, frames(of: segments.map(\.interval), on: day, width: width))
-            .first { $1.contains(local) }.map { (segment: $0, frame: $1) }
+        let frames = frames(of: .init(tracked: segments.map(\.interval), planned: plans.map(\.interval)), on: day, width: width)
+        return zip(segments, frames.tracked).first { $1.contains(local) }.map(Block.tracked)
+            ?? zip(plans, frames.planned).first { $1.contains(local) }.map(Block.planned)
     }
+
+    /// The edge grabbed at `y` in a block of `height`; `nil` for its inside and for one that is not there to grab.
+    static func edge(at y: CGFloat, height: CGFloat, hasStart: Bool, hasEnd: Bool) -> TimeEntryEdge? {
+        let reach = min(6, height / 4)
+        if y < reach, hasStart { return .start }
+        if y > height - reach, hasEnd { return .end }
+        return nil
+    }
+}
+
+extension DateInterval {
+    /// Whether a new entry with these times is a Planned Entry.
+    var isPlanned: Bool { end > LaunchOptions.now }
+}
+
+/// The Timeline's two layers: tracked time and, behind it, Planned Entries; each by start.
+struct TimelineLayers<Element> {
+    var tracked: [Element] = []
+    var planned: [Element] = []
 }
 
 extension EntrySegment {
@@ -79,20 +124,26 @@ extension EntrySegment {
     /// The edge grabbed at `y` in this segment's block of `height`; `nil` for its inside, for a cut at midnight and for
     /// the end of the running Time Entry.
     func edge(at y: CGFloat, height: CGFloat) -> TimeEntryEdge? {
-        let reach = min(6, height / 4)
-        if y < reach, start == entry.start { return .start }
-        if y > height - reach, end == entry.end { return .end }
-        return nil
+        TimelineGrid.edge(at: y, height: height, hasStart: start == entry.start, hasEnd: end == entry.end)
     }
 }
 
-/// One drag in the Timeline: changes a Time Entry's start or end, moves it or creates one. The core decides where it
+extension PlannedSegment {
+    /// `nil` also for a cut at midnight.
+    func edge(at y: CGFloat, height: CGFloat) -> TimeEntryEdge? {
+        TimelineGrid.edge(at: y, height: height, hasStart: start == entry.start, hasEnd: end == entry.end)
+    }
+}
+
+/// One drag in the Timeline: changes the start or end of a Time Entry or Planned Entry, moves it or creates one. The core decides where it
 /// may go; nothing is stored before the release.
 @MainActor
 @Observable
 final class TimelineDragging {
     /// The dragged part of a Time Entry; `nil` without a drag and while dragging over empty space.
     private(set) var segment: EntrySegment?
+    /// The dragged part of a Planned Entry.
+    private(set) var planned: PlannedSegment?
     /// The times on release; `nil` without a drag.
     private(set) var interval: DateInterval?
     /// The clicks of a drag's release do not count.
@@ -131,6 +182,7 @@ final class TimelineDragging {
     /// Nothing changes; the rest of the drag is ignored.
     func cancel() {
         segment = nil
+        planned = nil
         interval = nil
         intervalAt = nil
         drop = nil
@@ -144,7 +196,8 @@ final class TimelineDragging {
 
     private func begin(at point: CGPoint, grid: TimelineGrid, model: ReportModel, editing: ReportEditing) {
         guard let day = grid.day(at: point) else { return }
-        if let (grabbed, frame) = grid.block(at: point, of: model.segments(on: day), on: day) {
+        switch grid.block(at: point, of: model.segments(on: day), plans: model.plans(on: day), on: day) {
+        case let .tracked(grabbed, frame):
             if let edge = grabbed.edge(at: point.y - frame.minY, height: frame.height) {
                 guard editing.store.requestEdit() else { return }
                 beginResizing(grabbed, edge, at: point, grid: grid, model: model, editing: editing)
@@ -154,7 +207,12 @@ final class TimelineDragging {
                 beginMoving(grabbed, grabbedAt: point.y - grid.offset(of: grabbed.start, on: day), grid: grid, model: model, editing: editing)
             }
             segment = grabbed
-        } else {
+        case let .planned(grabbed, frame):
+            let edge = grabbed.edge(at: point.y - frame.minY, height: frame.height)
+            guard edge != nil || model.book.canMove(grabbed.entry, calendar: grid.calendar), editing.store.requestEdit() else { return }
+            beginDragging(grabbed, edge, at: point, on: day, grid: grid, model: model, editing: editing)
+            planned = grabbed
+        case nil:
             guard editing.store.requestEdit() else { return }
             beginCreating(at: point, on: day, grid: grid, model: model, editing: editing)
         }
@@ -203,16 +261,40 @@ final class TimelineDragging {
         }
     }
 
+    private func beginDragging(_ segment: PlannedSegment, _ edge: TimeEntryEdge?, at point: CGPoint, on day: Date, grid: TimelineGrid,
+                               model: ReportModel, editing: ReportEditing) {
+        let plan = segment.entry, book = model.book
+        let grabbedTime = edge == .end ? segment.end : segment.start
+        let grabbedAt = point.y - grid.offset(of: grabbedTime, on: day)
+        intervalAt = { location in
+            guard let target = edge == nil ? grid.nearestDay(to: location) : day else { return nil }
+            let moment = grid.moment(at: location.y - grabbedAt, on: target, sameSideAs: grabbedTime)
+            return if let edge {
+                book.resized(plan, edge, to: moment, calendar: grid.calendar)
+            } else {
+                book.moved(plan, toStart: moment, on: target, calendar: grid.calendar)
+            }
+        }
+        drop = { interval in
+            editing.changeTimes(of: plan, to: interval)
+            editing.select(.planned(plan.id))
+        }
+    }
+
     private func beginCreating(at point: CGPoint, on day: Date, grid: TimelineGrid, model: ReportModel, editing: ReportEditing) {
         let book = model.book
         guard let anchor = grid.moments(at: point.y, on: day).first(where: {
             book.newInterval(from: $0, to: $0, calendar: grid.calendar) != nil
+                || book.newPlannedInterval(from: $0, to: $0, calendar: grid.calendar) != nil
         }) else {
             NSSound.beep()
             return
         }
         intervalAt = { location in
-            book.newInterval(from: anchor, to: grid.moment(at: location.y, on: day, sameSideAs: anchor), calendar: grid.calendar)
+            let moment = grid.moment(at: location.y, on: day, sameSideAs: anchor)
+            // Up to a time in the future it is a plan, which may overlap anything.
+            return book.newPlannedInterval(from: anchor, to: moment, calendar: grid.calendar)
+                ?? book.newInterval(from: anchor, to: moment, calendar: grid.calendar)
         }
         drop = { editing.open(.create($0)) }
     }

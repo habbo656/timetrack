@@ -169,6 +169,12 @@ Create Time Entries on two earlier Days of one week, last week if this one is to
   - Expected: one swipe moves by exactly one period; with natural scrolling, a swipe to the left shows the next one. Mostly vertical scrolling never changes the period.
 - [ ] **6.12** In the editor, change times so that there is a gap of 10 minutes between two Time Entries. Then move another block, delete one with the Delete key, use "Fill Gaps…" and enter a Day Off. Press ⌘Z four times.
   - Expected: the Edit menu names each step, and each is taken back, latest first.
+- [ ] **6.13** On today, drag over empty space in the future and create `Plan A @Acme`. Drag it to tomorrow and back, resize it, and create a second one that overlaps it.
+  - Expected: the editor is called "New Planned Entry" and says that it does not count as tracked time. Planned Entries are paler, may overlap, and the tracked time beside the calendar does not change.
+- [ ] **6.14** Create a Planned Entry in the future and move it over tracked time of Day A. Click and right-click it at its right, then choose "Take Over…".
+  - Expected: it stays visible beside the narrower Time Entries. The preview names each Time Entry that changes. After "Take Over", the times are as shown, and one ⌘Z restores everything.
+- [ ] **6.15** Start tracking. Create a Planned Entry from about 15 minutes ago to 30 minutes from now, open it by a double-click and choose "Take Over…" in the editor.
+  - Expected: the editor closes and the preview opens. Afterwards it runs from its planned start, and the menu bar menu shows "booked until" its end. One in the future offers no "Take Over…".
 
 ## 7. Project Summaries
 
@@ -352,6 +358,8 @@ In the order of the plan. Timetrack:
 | Report | Bericht |
 | New Time Entry | Neuer Zeiteintrag |
 | Create | Anlegen |
+| New Planned Entry | Neuer geplanter Eintrag |
+| Take Over… | Übernehmen … |
 | New Day Off… | Neuer freier Tag … |
 | Fill Gaps… | Lücken füllen… |
 | Summarize | Zusammenfassen |
