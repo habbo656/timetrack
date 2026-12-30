@@ -116,6 +116,27 @@ enum LaunchOptions {
         usesIsolatedStore ? value(after: "--summarize").flatMap(SimulatedGenerator.State.init(rawValue:)) : nil
     }
 
+    /// `--ollama reachable|cloud|no-models|unreachable|real` selects Ollama for Project Summaries, simulated in that state
+    /// (`cloud`: with a cloud model selected) or the real one. Only in isolated runs.
+    static var ollama: SimulatedOllama.State? {
+        usesIsolatedStore ? value(after: "--ollama").flatMap(SimulatedOllama.State.init(rawValue:)) : nil
+    }
+
+    /// Applies `--ollama` with `--ollama-address <address>` and `--ollama-model <name>`, which replace the default address and
+    /// the simulated model.
+    @MainActor
+    static func selectOllama(in summarizer: Summarizer) {
+        guard let ollama else { return }
+        let model: String? = switch ollama {
+        case .reachable, .unreachable: SimulatedOllama.localModel
+        case .cloud: SimulatedOllama.cloudModel
+        case .noModels, .real: nil
+        }
+        try? summarizer.setLanguageModelSource(.ollama)
+        try? summarizer.setOllamaModel(value(after: "--ollama-model") ?? model)
+        if let address = value(after: "--ollama-address").flatMap(OllamaAddress.init) { try? summarizer.setOllamaAddress(address) }
+    }
+
     /// `--summarize-with-ai on|off` sets "Summarize with AI". Only in isolated runs.
     static var summarizesWithModel: Bool? {
         guard usesIsolatedStore else { return nil }

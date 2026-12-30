@@ -22,7 +22,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         let calendar: any CalendarProvider = LaunchOptions.usesIsolatedStore
             ? SimulatedCalendar(events: DemoData.calendarEvents(now: now)) : MacCalendar()
-        return AppStore(projectBook: book, summaryGenerator: generator, calendarProvider: calendar)
+        // Isolated runs send nothing over the network, unless asked to.
+        let ollama: any OllamaConnection = LaunchOptions.usesIsolatedStore && LaunchOptions.ollama != .real
+            ? SimulatedOllama(state: LaunchOptions.ollama ?? .reachable) : OllamaURLSession()
+        return AppStore(projectBook: book, summaryGenerator: generator, ollama: ollama, calendarProvider: calendar)
     }()
     private var data: ProjectDirectory { store.data }
     private var status: MenuBarStatus {
@@ -169,6 +172,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Asks about unsaved text first.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        store.languageModel.commitAddress()
         // Without a window, the Projects window has no unsaved changes, since closing it asks.
         if let window = projectsWindow.window, window.isVisible || window.isMiniaturized {
             if projects.hasUnsavedChanges { projectsWindow.show() }

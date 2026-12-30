@@ -3840,6 +3840,231 @@
           }
         }
       }
+    },
+    "Language Model": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprachmodell"
+          }
+        }
+      }
+    },
+    "Ollama Address": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama-Adresse"
+          }
+        }
+      }
+    },
+    "Ollama Model": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama-Modell"
+          }
+        }
+      }
+    },
+    "Select a model": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modell auswählen"
+          }
+        }
+      }
+    },
+    "Try Again": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erneut versuchen"
+          }
+        }
+      }
+    },
+    "%@ (not installed)": {
+      "comment": "A model in Ollama",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (nicht installiert)"
+          }
+        }
+      }
+    },
+    "%@ (cloud)": {
+      "comment": "A model in Ollama",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (Cloud)"
+          }
+        }
+      }
+    },
+    "Looking for the language model…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprachmodell wird gesucht …"
+          }
+        }
+      }
+    },
+    "This is not a valid address, so it is not used. Enter it like http://localhost:11434.": {
+      "comment": "Notice under the address of Ollama",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das ist keine gültige Adresse, deshalb wird sie nicht verwendet. Gib sie so ein: http://localhost:11434"
+          }
+        }
+      }
+    },
+    "This address is not this Mac: to summarize them, Timetrack sends your Activities to %@.": {
+      "comment": "Notice under the address of Ollama; the value is the name of a computer",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Adresse ist nicht dieser Mac: Zum Zusammenfassen sendet Timetrack deine Aktivitäten an %@."
+          }
+        }
+      }
+    },
+    "This model runs in the cloud: your Activities are sent to Ollama's servers.": {
+      "comment": "Notice under the selected model",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Modell läuft in der Cloud: Deine Aktivitäten werden an die Server von Ollama gesendet."
+          }
+        }
+      }
+    },
+    "Ollama has no models yet. Install one with Ollama first.": {
+      "comment": "Notice under the list of models",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama hat noch keine Modelle. Installiere zuerst eines mit Ollama."
+          }
+        }
+      }
+    },
+    "Ollama cannot be reached. Check that it is running on this Mac.": {
+      "comment": "Notice under the list of models",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama ist nicht erreichbar. Prüfe, ob es auf diesem Mac läuft."
+          }
+        }
+      }
+    },
+    "Ollama cannot be reached. Check that it is running there, and that Timetrack is allowed in System Settings › Privacy & Security › Local Network.": {
+      "comment": "Notice under the list of models",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama ist nicht erreichbar. Prüfe, ob es dort läuft und ob Timetrack in den Systemeinstellungen unter „Datenschutz & Sicherheit“ › „Lokales Netzwerk“ erlaubt ist."
+          }
+        }
+      }
+    },
+    "macOS allows http:// only for this Mac and the local network. Enter an address that starts with https://.": {
+      "comment": "Notice under the list of models",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS erlaubt http:// nur für diesen Mac und das lokale Netzwerk. Gib eine Adresse ein, die mit https:// beginnt."
+          }
+        }
+      }
+    },
+    "Ollama does not answer at this address, but something else does.": {
+      "comment": "Notice under the list of models",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unter dieser Adresse antwortet nicht Ollama, sondern etwas anderes."
+          }
+        }
+      }
+    },
+    "Ollama cannot be reached, so the Activities are listed instead. Check that it is running, and its address in Settings.": {
+      "comment": "Notice after creating Project Summaries without the language model",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama ist nicht erreichbar, deshalb werden stattdessen die Aktivitäten aufgelistet. Prüfe, ob es läuft, und seine Adresse in den Einstellungen."
+          }
+        }
+      }
+    },
+    "macOS refuses the unencrypted connection to Ollama, so the Activities are listed instead. Enter an address that starts with https:// in Settings.": {
+      "comment": "Notice after creating Project Summaries without the language model",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS verweigert die unverschlüsselte Verbindung zu Ollama, deshalb werden stattdessen die Aktivitäten aufgelistet. Gib in den Einstellungen eine Adresse ein, die mit https:// beginnt."
+          }
+        }
+      }
+    },
+    "Ollama does not answer at its address, so the Activities are listed instead. Check the address in Settings.": {
+      "comment": "Notice after creating Project Summaries without the language model",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unter der angegebenen Adresse antwortet nicht Ollama, deshalb werden stattdessen die Aktivitäten aufgelistet. Prüfe die Adresse in den Einstellungen."
+          }
+        }
+      }
+    },
+    "No Ollama model is selected, so the Activities are listed instead. Select one in Settings.": {
+      "comment": "Notice after creating Project Summaries without the language model",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es ist kein Ollama-Modell ausgewählt, deshalb werden stattdessen die Aktivitäten aufgelistet. Wähle eines in den Einstellungen aus."
+          }
+        }
+      }
+    },
+    "Ollama does not have the model %@, so the Activities are listed instead. Select another one in Settings.": {
+      "comment": "Notice after creating Project Summaries without the language model",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama hat das Modell %@ nicht, deshalb werden stattdessen die Aktivitäten aufgelistet. Wähle in den Einstellungen ein anderes aus."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

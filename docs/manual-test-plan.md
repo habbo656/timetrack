@@ -213,6 +213,14 @@ Create Time Entries on two earlier Days of one week, last week if this one is to
   - Expected: written summaries have replaced the lists of 7.1, never with more bullet points than Activities, in the language chosen in *Settings › Report*.
 - [ ] **7.4** Turn off *Settings › Report › Summarize with AI*, add a Time Entry with a new Activity and click "Summarize". Turn the setting on again.
   - Expected: the affected card lists its Activities, without a notice; the others stay.
+- [ ] **7.5** With [Ollama](https://ollama.com) running on this Mac and a model installed, choose *Settings › Report › Language Model › Ollama* and select the model. Add a Time Entry with a new Activity and click "Summarize"; meanwhile, use the Report.
+  - Expected: no warning in Settings, and macOS asks for nothing. The Report stays usable while the model loads, and the affected card gets a written summary; the others stay.
+- [ ] **7.6** Quit Ollama, add another Activity and click "Summarize". Start Ollama and click it again.
+  - Expected: first the Activities are listed, with a notice that Ollama cannot be reached; then a written summary replaces the list. The Apple model writes nothing.
+- [ ] **7.7** Enter the address of Ollama on another computer in the network (there, `OLLAMA_HOST=0.0.0.0`), by IP address and by `.local` name.
+  - Expected: Settings warn that Activities are sent to that computer. macOS asks once for access to the local network, with Timetrack's explanation; after allowing it, that computer's models are listed (click "Try Again" if needed).
+- [ ] **7.8** Signed in to Ollama, install a cloud model (`ollama pull <name>`, from ollama.com/search?c=cloud), select it and click "Summarize" with something to summarize.
+  - Expected: the list marks it "(cloud)", Settings warn that Activities are sent to Ollama's servers, and it writes a summary. Choose Apple Intelligence again afterwards.
 
 ## 8. Unsaved text when logging out
 
@@ -397,6 +405,9 @@ In the order of the plan. Timetrack:
 | Fill Gaps… | Lücken füllen… |
 | Summarize | Zusammenfassen |
 | Summarize with AI | Mit KI zusammenfassen |
+| Language Model | Sprachmodell |
+| Try Again | Erneut versuchen |
+| (cloud) | (Cloud) |
 | Model is being prepared… | Modell wird vorbereitet … |
 | Cancel | Abbrechen |
 | Save | Sichern |

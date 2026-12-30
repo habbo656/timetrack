@@ -16,7 +16,9 @@ struct FoundationModelGenerator: SummaryGenerator {
         var bulletPoints: [String]
     }
 
-    var availability: SummaryAvailability {
+    func availability() async -> SummaryAvailability { currentAvailability }
+
+    private var currentAvailability: SummaryAvailability {
         switch SystemLanguageModel.default.availability {
         case .available: .available
         case .unavailable(.modelNotReady): .preparing
@@ -27,7 +29,7 @@ struct FoundationModelGenerator: SummaryGenerator {
     }
 
     func waitWhilePreparing() async throws {
-        while availability == .preparing { try await Task.sleep(for: .seconds(2)) }
+        while currentAvailability == .preparing { try await Task.sleep(for: .seconds(2)) }
     }
 
     /// A session of its own for each summary: earlier ones must not influence it.

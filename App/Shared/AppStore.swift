@@ -28,6 +28,7 @@ final class AppStore {
             guard !isRestoringSettings else { return }
             attempt(saveSettingMessage) { try summarizer.setSummarizesWithModel(summarizesWithModel) }
                 onFailure: { summarizesWithModel = projectBook.summarizesWithModel }
+            languageModel.refresh()
         }
     }
     /// The Project Summaries' language and Summary Prompt. Changing them leaves existing summaries as they are.
@@ -85,14 +86,18 @@ final class AppStore {
     @ObservationIgnored let projectBook: ProjectBook
     /// Generates Project Summaries; observable itself.
     @ObservationIgnored let summarizer: Summarizer
+    /// Which language model it uses; observable itself.
+    @ObservationIgnored private(set) lazy var languageModel = LanguageModelSettings(store: self)
     /// Reads the user's calendar; observable itself.
     @ObservationIgnored let calendarSync: CalendarSync
 
-    init(projectBook: ProjectBook, summaryGenerator: any SummaryGenerator, calendarProvider: any CalendarProvider) {
+    init(projectBook: ProjectBook, summaryGenerator: any SummaryGenerator, ollama: any OllamaConnection,
+         calendarProvider: any CalendarProvider) {
         self.projectBook = projectBook
-        summarizer = Summarizer(book: projectBook, generator: summaryGenerator)
+        summarizer = Summarizer(book: projectBook, generator: summaryGenerator, ollama: Ollama(connection: ollama))
         calendarSync = CalendarSync(book: projectBook, provider: calendarProvider)
         if let usesModel = LaunchOptions.summarizesWithModel { try? summarizer.setSummarizesWithModel(usesModel) }
+        LaunchOptions.selectOllama(in: summarizer)
         summarizesWithModel = projectBook.summarizesWithModel
         summaryLanguage = projectBook.summaryLanguage
         summaryPrompt = projectBook.summaryPrompt

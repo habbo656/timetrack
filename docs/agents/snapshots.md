@@ -43,6 +43,7 @@ Isolated runs also
 
 - do not watch for Teams calls (`CallMonitor`)
 - use simulated calendars, never the user's; "Connect…" succeeds at once
+- use a simulated Ollama and send nothing over the network, except with `--ollama real`
 - do not watch idle time, lock or sleep (`AwayMonitor`), since the pinned clock does not match the system idle time
 - show no no-timer reminder notifications (the app asks for notification permission in the introduction or when the first reminder is due, not at launch)
 - record no heartbeat and skip crash recovery at launch
@@ -61,7 +62,7 @@ Isolated runs also
 
 | Target | Shows | Options |
 | --- | --- | --- |
-| `report` | The Report | `--report-period`, `--report-date`, `--activities`, `--summarize`, `--summarize-with-ai` |
+| `report` | The Report | `--report-period`, `--report-date`, `--activities`, `--summarize`, `--summarize-with-ai`, `--ollama` |
 | `report-editor` | The Report's sheet or popup | `--report-editor` (required), `--report-period`, `--report-date`, `--input-text`, `--type-text` |
 | `menubar` | The status item button | `--menu-bar-display` |
 | `menu-header` | The menu's top item, rendered in a window of its own | `--booked` |
@@ -70,7 +71,7 @@ Isolated runs also
 | `meeting` | The Input Line asking about a Teams meeting | `--meeting`, `--input-text` |
 | `discard-hint` | The hint after a Time Entry under a minute was discarded: starts the `--input-text` Activity, default "Fix login", and stops it in the same pinned minute | `--input-text` |
 | `projects` | The Projects window | `--project` |
-| `settings` | The Settings window or one of its dialogs | `--settings-tab`, `--calendar`, `--export-template`, `--target-hours`, `--overtime-balance`, `--input-text`, `--shortcut-conflict` |
+| `settings` | The Settings window or one of its dialogs | `--settings-tab`, `--calendar`, `--ollama`, `--summarize-with-ai`, `--export-template`, `--target-hours`, `--overtime-balance`, `--input-text`, `--shortcut-conflict` |
 | `introduction` | The introduction | `--introduction`, `--calendar` (step `meetings`), `--shortcut-conflict` |
 | `widgets` | All widgets in all their states, in one picture | |
 
@@ -101,6 +102,9 @@ Isolated runs also
 | `--summarize available\|preparing\|off\|ineligible\|failing` | Presses "Summarize" when the Report opens, with a simulated language model in that state |
 | `--summarize model` | The same with the real model. The snapshot is taken after 1.5 seconds, so it may show a run in progress |
 | `--summarize-with-ai on\|off` | Sets "Summarize with AI" (`off`: "Summarize" writes Plain Lists, whatever the model's state) |
+| `--ollama reachable\|cloud\|no-models\|unreachable` | Selects a simulated Ollama in that state (`cloud`: with a cloud model selected). For the `report` tab of `settings` and, with any `--summarize` value, for the Report; that value's state applies only to the Apple model |
+| `--ollama real` | Selects the real Ollama; without `--ollama-model`, no model is selected |
+| `--ollama-address <address>`, `--ollama-model <name>` | With `--ollama`: replace the default address (an invalid one is ignored) and the selected model, e.g. by a missing one |
 
 `--report-editor` picks the editor, whose Activity `--input-text` replaces:
 

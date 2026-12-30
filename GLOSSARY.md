@@ -78,8 +78,16 @@ The group in a Report that collects Activities without a Project; it is treated 
 _Avoid_: Unassigned, Other
 
 **Project Summary**:
-Bullet points describing what was done for one Project on one Day, generated from its Activities (never more bullet points than Activities) and editable by the user. It is outdated once the Time Entries it was written from change (times, or the Activity's description or Project); the running one counts as changed when it ends. The language model writes it, or it is the Plain List when the model is unavailable or the user has turned it off ("Summarize with AI" in Settings, on by default; switching it changes no existing Project Summary). "Summarize" fills the missing and outdated ones of the Days shown and never touches one edited by hand. A single one can be created when it is missing, or regenerated, which replaces it, after a question when it was edited; if the user cancels waiting for the model, it stays as it is or missing.
+Bullet points describing what was done for one Project on one Day, generated from its Activities (never more bullet points than Activities) and editable by the user. It is outdated once the Time Entries it was written from change (times, or the Activity's description or Project); the running one counts as changed when it ends. The language model writes it, or it is the Plain List when the model is unavailable or the user has turned it off ("Summarize with AI" in Settings, on by default). Switching that, or choosing another Language Model, changes no existing Project Summary. "Summarize" fills the missing and outdated ones of the Days shown and never touches one edited by hand. A single one can be created when it is missing, or regenerated, which replaces it, after a question when it was edited; if the user cancels waiting for the model, it stays as it is or missing.
 _Avoid_: Description, notes, Zusammenfassung
+
+**Language Model**:
+What writes the Project Summaries: Apple Intelligence on this Mac (the default), or a model the user selects in Ollama at an address they enter, by default this Mac. When the chosen one is unavailable, the Plain List is written with the reason, never a summary by the other one. Choosing another one, its address or its model ends a run.
+_Avoid_: AI (except in the setting "Summarize with AI"), engine, provider
+
+**Cloud Model**:
+A Language Model listed by Ollama that runs on Ollama's servers, even when Ollama itself runs on this Mac. It is marked in the list, and Settings warn that Activities are sent there.
+_Avoid_: Remote model, online model
 
 **Rounding Grid**:
 The step in minutes (1, 5, 6, 10, 15, 30 or 60; default 15) to which a Report rounds each Project's time on a Day, halves rounded up; a Day's total is the sum of the rounded times, while Activities and Time Entries stay unrounded. A stored setting.
@@ -165,5 +173,7 @@ The UI's German translation (String Catalog `App/Localizable.xcstrings`) uses th
 | Target Hours | Sollstunden ("valid from": gültig ab) |
 | Summary Prompt | Prompt für Zusammenfassungen |
 | Summarize with AI (setting) | Mit KI zusammenfassen |
+| Language Model | Sprachmodell |
+| Cloud Model | in the list: "(Cloud)" |
 | Export Template | Exportvorlage |
 | Fill Gaps | Lücken füllen |
