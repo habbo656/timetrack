@@ -18,6 +18,7 @@ struct AppSettings: Equatable {
     var reminderIntervalMinutes: Int
     var roundingGridMinutes: Int
     var showsWeekend: Bool
+    var showsCalendarEvents: Bool
     var gapLimitMinutes: Int
     var tracksMeetings: Bool
 
@@ -33,6 +34,7 @@ struct AppSettings: Equatable {
         reminderIntervalMinutes = book.reminderIntervalMinutes
         roundingGridMinutes = book.roundingGridMinutes
         showsWeekend = book.showsWeekend
+        showsCalendarEvents = book.showsCalendarEvents
         gapLimitMinutes = book.gapLimitMinutes
         tracksMeetings = book.tracksMeetings
     }

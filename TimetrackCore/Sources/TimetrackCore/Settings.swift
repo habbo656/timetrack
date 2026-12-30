@@ -18,6 +18,7 @@ final class StoredSettings {
     var reminderIntervalMinutes: Int?
     /// The Report (Report.swift).
     var showsWeekend: Bool?
+    var showsCalendarEvents: Bool?
     var roundingGridMinutes: Int?
     /// Filling gaps (GapFilling.swift).
     var gapLimitMinutes: Int?

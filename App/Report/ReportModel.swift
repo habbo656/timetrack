@@ -164,6 +164,7 @@ struct ReportModel {
     /// The running Time Entry is shown with its length as of this moment (no live growth).
     let openedAt: Date
     let roundingGridMinutes: Int
+    let showsCalendarEvents: Bool
 
     var calendar: Calendar { data.calendar }
 
@@ -213,11 +214,12 @@ struct ReportModel {
         dayGroup(reportDay(for: day)).segments
     }
 
-    /// The Day's Planned Entries and Calendar Events, by start, longer ones first.
+    /// The Day's Planned Entries and, with Show Calendar Events on, Calendar Events, by start, longer ones first.
     func plans(on day: Date) -> [PlannedSegment] {
         let start = calendar.startOfDay(for: day), end = calendar.nextDay(after: start)
+        let events = showsCalendarEvents ? book.calendarEvents(from: start, to: end) : []
         let items = book.plannedEntries(from: start, to: end).map { (PlannedItem.planned($0), data.project($0.projectID)) }
-            + book.calendarEvents(from: start, to: end).map { (.event($0), nil) }
+            + events.map { (.event($0), nil) }
         return items.sorted { ($0.0.start, $1.0.end) < ($1.0.start, $0.0.end) }.map { item, project in
             PlannedSegment(item: item, project: project, start: max(item.start, start), end: min(item.end, end))
         }

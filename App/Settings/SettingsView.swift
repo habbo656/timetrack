@@ -124,6 +124,9 @@ struct SettingsView: View {
                     ForEach(ProjectBook.roundingGrids, id: \.self) { Text("\($0) min").tag($0) }
                 }
                 Toggle("Show weekend", isOn: $store.settings.showsWeekend)
+                if store.calendarSync.isConnected {
+                    Toggle("Show calendar events", isOn: $store.settings.showsCalendarEvents)
+                }
             } footer: {
                 footer("Rounded per Project and Day. Activities and Time Entries stay exact.")
             }

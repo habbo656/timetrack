@@ -166,6 +166,16 @@ extension ProjectBook {
         try save()
     }
 
+    /// Whether the Report's Timeline shows Calendar Events (default on). Nothing else depends on it.
+    public var showsCalendarEvents: Bool {
+        storedSettings?.showsCalendarEvents ?? true
+    }
+
+    public func setShowsCalendarEvents(_ shows: Bool) throws {
+        settingsForChange.showsCalendarEvents = shows
+        try save()
+    }
+
     /// The rounding grid for per-Project-per-Day durations, one of `roundingGrids` (default 15).
     public var roundingGridMinutes: Int {
         storedSettings?.roundingGridMinutes.flatMap { Self.roundingGrids.contains($0) ? $0 : nil } ?? 15

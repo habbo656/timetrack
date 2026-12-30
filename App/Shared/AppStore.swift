@@ -145,6 +145,7 @@ final class AppStore {
             if isOn { onReminderSwitchedOn?() }
         }
         try store(\.showsWeekend, projectBook.setShowsWeekend)
+        try store(\.showsCalendarEvents, projectBook.setShowsCalendarEvents)
         try store(\.roundingGridMinutes, projectBook.setRoundingGridMinutes)
         try store(\.gapLimitMinutes, projectBook.setGapLimitMinutes)
         try store(\.tracksMeetings) { tracks in

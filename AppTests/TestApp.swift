@@ -77,7 +77,7 @@ final class TestApp {
 
     var model: ReportModel {
         ReportModel(data: store.data, book: book, historyRevision: store.historyRevision, openedAt: LaunchOptions.now,
-                    roundingGridMinutes: 15)
+                    roundingGridMinutes: 15, showsCalendarEvents: store.settings.showsCalendarEvents)
     }
 }
 

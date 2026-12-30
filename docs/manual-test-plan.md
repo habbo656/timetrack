@@ -150,6 +150,8 @@ Needs a Microsoft Exchange account whose events the Calendar app shows, and a pr
   - Expected: the events disappear and come back, without those taken over or hidden, and from the same calendars as before. The page says "Connected", and Settings shows the same for both.
 - [ ] **4b.10** Under *Settings › Calendar*, turn the private calendar on and the Exchange one off, with the Report open. Quit and start Timetrack.
   - Expected: the Report shows the private event at once and those of Exchange no longer, also after the start. Turning Exchange on again brings its events back, without those taken over or hidden.
+- [ ] **4b.11** Select an event in the Report's Week and turn *Show calendar events* off. Press the Delete key, and turn it on again under *Settings › Report*.
+  - Expected: the events disappear, Planned Entries stay, and Time Entries that were beside an event have the full width. The Delete key hides nothing: all events come back, and the checkbox in the Report is on again. The Month has no such checkbox.
 
 ## 5. Widgets
 
