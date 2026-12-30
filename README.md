@@ -125,6 +125,10 @@ open build/Build/Products/Debug/Timetrack.app
 
 More for developers: [AGENTS.md](AGENTS.md). Found a bug or missing something? [Open an issue](https://github.com/habbo656/timetrack/issues).
 
+## Support
+
+Timetrack is free. If it helps you and you would like to support its development, you can [buy me a coffee](https://buymeacoffee.com/habbo656).
+
 ## License
 
 Timetrack is source-available under the [PolyForm Internal Use License 1.0.0](LICENSE), with an additional permission for personal use. In short (the license text is what counts):
