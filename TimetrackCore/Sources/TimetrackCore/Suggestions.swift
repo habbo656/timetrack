@@ -9,14 +9,15 @@ extension ProjectBook {
     /// Up to 8 previous Activities matching `text`, most recently used first. The text without its `@` words
     /// must be a substring of the description or of the Project's name or description, ignoring case; each
     /// `@` word keeps the Activities whose Project name starts with it. Activities of archived Projects are
-    /// never suggested.
-    public func suggestions(for text: String) -> [Activity] {
+    /// never suggested. With a `prefix`, only Activities whose description starts with it.
+    public func suggestions(for text: String, startingWith prefix: String = "") -> [Activity] {
         let words = text.split(whereSeparator: \.isWhitespace)
         let projectPrefixes = words.filter { $0.hasPrefix("@") && $0.count > 1 }.map { $0.dropFirst() }
         let query = words.filter { !$0.hasPrefix("@") }.joined(separator: " ")
 
         func matches(_ activity: Activity) -> Bool {
             if activity.project?.isArchived == true { return false }
+            if !prefix.isEmpty, !activity.descriptionText.hasPrefix(prefix) { return false }
             for prefix in projectPrefixes {
                 guard let name = activity.project?.name, name.lowercased().hasPrefix(prefix.lowercased()) else { return false }
             }

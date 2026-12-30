@@ -92,6 +92,12 @@ enum LaunchOptions {
     /// the app's last heartbeat 25 minutes ago and a launch now.
     static var awayCause: String? { value(after: "--away-cause") }
 
+    enum Meeting: String { case ended, several }
+
+    /// `--meeting ended|several` simulates one or two Teams meetings that just ended and asks about them (prototype of #46).
+    /// Only in isolated runs.
+    static var meeting: Meeting? { usesIsolatedStore ? value(after: "--meeting").flatMap(Meeting.init(rawValue:)) : nil }
+
     /// `--report-editor edit|running|create|split|activity|overlap|fill-gaps|day-off|days-off` opens that editor in the Report
     /// (`overlap`: an edit refused for overlapping; `fill-gaps`: the preview of filling gaps; `day-off`: a new Day Off on the
     /// Report's Day; `days-off`: the latest period), for the `report-editor` snapshot. Only in isolated runs: `overlap` applies its edit.

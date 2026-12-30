@@ -52,6 +52,8 @@ final class InputLineModel {
     let data: ProjectDirectory
     /// The running Activity as it was when the input line opened; `nil` while idle.
     let running: Running?
+    /// Set when the line asks about a meeting instead of starting an Activity.
+    let question: MeetingQuestion?
     private let parse: (String) -> Result<InputLineCommand, InputLineRejection>
     private let suggest: (String) -> [Suggestion]
     private let submit: (InputLineCommand) -> Void
@@ -72,10 +74,12 @@ final class InputLineModel {
     /// Set when Enter was refused; cleared on the next edit.
     private var submitError: InputLineRejection?
 
-    init(data: ProjectDirectory, running: Running?, text: String = "", parse: @escaping (String) -> Result<InputLineCommand, InputLineRejection>,
+    init(data: ProjectDirectory, running: Running?, question: MeetingQuestion? = nil, text: String = "",
+         parse: @escaping (String) -> Result<InputLineCommand, InputLineRejection>,
          suggest: @escaping (String) -> [Suggestion], submit: @escaping (InputLineCommand) -> Void, close: @escaping () -> Void) {
         self.data = data
         self.running = running
+        self.question = question
         self.parse = parse
         self.suggest = suggest
         self.text = text
@@ -97,6 +101,7 @@ final class InputLineModel {
 
     /// The running Activity as it would be typed, e.g. "Checkout API @Acme"; a prompt when idle.
     var placeholder: String {
+        if question != nil { return String(localized: "Description @Project") }
         guard let running else {
             return String(localized: "What are you working on?", comment: "Input line placeholder when not tracking")
         }

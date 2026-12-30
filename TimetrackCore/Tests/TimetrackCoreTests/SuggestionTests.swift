@@ -43,6 +43,14 @@ struct SuggestionTests {
         #expect(suggested("portal") == ["Fix login @Acme"])
     }
 
+    @Test func aPrefixLimitsTheSuggestions() throws {
+        try track("Meeting: Team standup @Internal", "Fix standup page @Acme", "Meeting: Planning @Acme")
+        func descriptions(_ text: String) -> [String] { book.suggestions(for: text, startingWith: "Meeting: ").map(\.descriptionText) }
+        #expect(descriptions("") == ["Meeting: Planning", "Meeting: Team standup"])
+        #expect(descriptions("stand") == ["Meeting: Team standup"])
+        #expect(descriptions("@acme") == ["Meeting: Planning"])
+    }
+
     @Test func mostRecentlyUsedComeFirst() throws {
         try track("Fix login @Acme", "Write release notes", "Team meeting @Internal", "Fix login @Acme")
         #expect(suggested("") == ["Fix login @Acme", "Team meeting @Internal", "Write release notes"])

@@ -139,6 +139,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         if let snapshot = LaunchOptions.snapshot {
             takeSnapshot(window: snapshot.window, path: snapshot.path)
+        } else if let meeting = LaunchOptions.meeting {
+            askAboutMeetings(meeting)
         }
     }
 
@@ -256,6 +258,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return awayTimeWindow.show(model)
     }
 
+    /// Simulated meetings (prototype of #46), asked about one after the other.
+    @discardableResult
+    private func askAboutMeetings(_ meetings: LaunchOptions.Meeting) -> NSPanel? {
+        var panel: NSPanel?
+        for question in store.simulateMeetings(meetings) {
+            panel = inputLine.ask(question, text: MeetingQuestion.prefix + LaunchOptions.inputText, parse: store.parseMeeting, suggest: store.meetingSuggestions) {
+                [unowned self] command in
+                guard case let .start(description, projectID) = command else { return }
+                store.nameMeeting(question.meeting.id, description: description, projectID: projectID)
+            }
+        }
+        return panel
+    }
+
     /// For the `away-time` snapshot: the screen locked 25 minutes ago (never before the running Time Entry's
     /// first minute) and unlocks now, as system events on the pinned clock. With `--away-cause crash`, the app's
     /// last heartbeat was then and it launches again now.
@@ -294,6 +310,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case "discard-hint": showDiscardHint()
         case "widgets": DebugSnapshot.host(WidgetGallery())
         case "input-line": inputLine.show(text: LaunchOptions.inputText).contentView?.superview
+        case "meeting":
+            askAboutMeetings(LaunchOptions.meeting ?? .ended)?.contentView?.superview
         case "away-time":
             simulateAwayTime(choice: LaunchOptions.awayChoice ?? .lastActivity, newActivityText: LaunchOptions.inputText)?
                 .contentView?.superview

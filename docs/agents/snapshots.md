@@ -65,6 +65,7 @@ Isolated runs also
 | `menu-header` | The menu's top item, rendered in a window of its own | |
 | `input-line` | The Input Line panel | `--input-text` |
 | `away-time` | The Away Time dialog after a simulated 25-minute screen lock, sent to the core as lock and unlock events on the pinned clock | `--away-choice`, `--away-cause`, `--input-text`, `--type-text` |
+| `meeting` | The Input Line asking about a Teams meeting (prototype of #46) | `--meeting`, `--input-text` |
 | `discard-hint` | The hint after a Time Entry under a minute was discarded: starts the `--input-text` Activity, default "Fix login", and stops it in the same pinned minute | `--input-text` |
 | `projects` | The Projects window | `--project` |
 | `settings` | The Settings window or one of its dialogs | `--settings-tab`, `--export-template`, `--target-hours`, `--overtime-balance`, `--input-text`, `--shortcut-conflict` |
@@ -115,6 +116,7 @@ Isolated runs also
 | `--type-text "@be"` | With `report-editor` or `away-time` (`--away-choice new`): types that at the end of the Activity field, which opens the list of Projects (`App/Shared/ProjectTextField.swift`; a child window, drawn into the picture) |
 | `--away-choice last\|new\|existing\|discard` | Pre-selects an option of the Away Time dialog |
 | `--away-cause lock\|crash` | `crash` replaces the lock (default) by a crash: the last heartbeat 25 minutes ago and a launch now |
+| `--meeting ended\|several` | Simulates one or two Teams meetings that just ended, during the running demo Time Entry, and asks about them. Also without `--snapshot`, to click through it. Shows nothing with `--tracking off` |
 | `--project new\|<name>` | Pre-selects in the Projects window (demo Projects: Acme, Internal, Website and the archived Legacy) |
 
 ### Settings and introduction

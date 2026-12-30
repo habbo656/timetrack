@@ -1,0 +1,78 @@
+import Foundation
+import TimetrackCore
+
+/// The question about a Teams meeting that ended, asked in the Input Line (#46). A prototype: the meetings are simulated on
+/// the demo history (`--meeting`).
+struct MeetingQuestion {
+    /// The description a meeting is tracked under until the user names it.
+    static var placeholder: String { String(localized: "Teams meeting", comment: "Activity of a meeting the user has not named") }
+
+    /// What the Input Line starts with, so that the user need not type it; it also finds the earlier meetings.
+    static var prefix: String { String(localized: "Meeting: ", comment: "Start of a meeting's description, filled in; ends with a space") }
+
+    let meeting: TimeEntryValue
+    /// Which of the open questions this is, from 1.
+    let position: Int
+    let count: Int
+
+    /// "14:50–15:15 (0:25)", with "1 of 2" when there are several.
+    var details: String {
+        let minutes = meeting.end.map { Int($0.timeIntervalSince(meeting.start) / 60) } ?? 0
+        let time = "\(Format.time(meeting.start))–\(Format.end(meeting.end)) (\(Format.duration(minutes: minutes)))"
+        guard count > 1 else { return time }
+        return "\(time) · \(String(localized: "\(position) of \(count)", comment: "Which of several questions about meetings"))"
+    }
+}
+
+extension AppStore {
+    /// Names a tracked meeting; without an answer it stays under the placeholder and No Project.
+    func nameMeeting(_ id: TimeEntryValue.ID, description: String, projectID: ProjectValue.ID?) {
+        attempt {
+            try editHistory(undoName: nil) { book in
+                guard let entry = book.timeEntry(id) else { return }
+                try book.update(entry, start: entry.start, end: nil, description: description, project: projectID.flatMap(book.project))
+            }
+        }
+    }
+
+    /// As in the Input Line, but neither `stop` nor the prefix alone is a description.
+    func parseMeeting(_ text: String) -> Result<InputLineCommand, InputLineRejection> {
+        parseActivity(text, keeping: nil).flatMap { activity in
+            if activity.description == MeetingQuestion.prefix.trimmingCharacters(in: .whitespaces) { return .failure(.missingDescription) }
+            return .success(.start(description: activity.description, projectID: activity.project?.id))
+        }
+    }
+
+    /// Behind the prefix, earlier meetings matching the rest; all Activities once the user has deleted it.
+    func meetingSuggestions(for text: String) -> [InputLineModel.Suggestion] {
+        let prefix = MeetingQuestion.prefix
+        if text.hasPrefix(prefix) { return suggestions(for: String(text.dropFirst(prefix.count)), startingWith: prefix) }
+        return suggestions(for: text).filter { $0.description != MeetingQuestion.placeholder }
+    }
+
+    /// Tracks demo meetings within the running demo Time Entry, whose Activity continues after them. Only in isolated runs.
+    func simulateMeetings(_ option: LaunchOptions.Meeting) -> [MeetingQuestion] {
+        guard LaunchOptions.usesIsolatedStore, let activity = projectBook.runningTimeEntry?.activity else { return [] }
+        let description = activity.descriptionText, project = activity.project, now = LaunchOptions.now
+        // Earlier ones to suggest, in yesterday's lunch break.
+        for (minute, title, name) in [(30, "Sprint planning", "Acme"), (45, "Team standup", "Internal")] {
+            guard let yesterday = data.calendar.date(byAdding: .day, value: -1, to: now),
+                  let start = data.calendar.date(bySettingHour: 12, minute: minute, second: 0, of: yesterday) else { continue }
+            _ = try? projectBook.createTimeEntry(MeetingQuestion.prefix + title, project: projectBook.projects.first { $0.name == name },
+                                                 start: start, end: start.addingTimeInterval(15 * 60))
+        }
+        // In minutes before now; the demo Time Entry runs for 40.
+        let times: [(start: Double, end: Double)] = option == .several ? [(35, 25), (20, 5)] : [(30, 5)]
+        defer { projectBook.clock = { LaunchOptions.now } }
+        var meetings: [TimeEntryValue] = []
+        for time in times {
+            projectBook.clock = { now.addingTimeInterval(-time.start * 60) }
+            start(description: MeetingQuestion.placeholder, projectID: nil)
+            let id = projectBook.runningTimeEntry?.id
+            projectBook.clock = { now.addingTimeInterval(-time.end * 60) }
+            start(description: description, projectID: project?.id)
+            if let meeting = id.flatMap(projectBook.timeEntry).flatMap(TimeEntryValue.init) { meetings.append(meeting) }
+        }
+        return meetings.enumerated().map { MeetingQuestion(meeting: $1, position: $0 + 1, count: meetings.count) }
+    }
+}

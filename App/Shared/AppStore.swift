@@ -375,8 +375,8 @@ final class AppStore {
     }
 
     /// Input Line suggestions from the real Activity history.
-    func suggestions(for text: String) -> [InputLineModel.Suggestion] {
-        projectBook.suggestions(for: text).map { activity in
+    func suggestions(for text: String, startingWith prefix: String = "") -> [InputLineModel.Suggestion] {
+        projectBook.suggestions(for: text, startingWith: prefix).map { activity in
             InputLineModel.Suggestion(id: activity.id, description: activity.descriptionText,
                                       project: activity.project.flatMap { data.project($0.id) })
         }
