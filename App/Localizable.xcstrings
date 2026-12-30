@@ -104,6 +104,16 @@
         }
       }
     },
+    "A Planned Entry cannot be longer than 24 hours.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein geplanter Eintrag kann nicht länger als 24 Stunden sein."
+          }
+        }
+      }
+    },
     "A Time Entry cannot be longer than 24 hours.": {
       "comment": "Notice for a Time Entry",
       "localizations": {
@@ -554,6 +564,16 @@
         }
       }
     },
+    "Edit Planned Entry": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geplanten Eintrag bearbeiten"
+          }
+        }
+      }
+    },
     "Edit Planned Target Hours": {
       "localizations": {
         "de": {
@@ -704,6 +724,16 @@
         }
       }
     },
+    "Delete Planned Entry": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geplanten Eintrag löschen"
+          }
+        }
+      }
+    },
     "Delete Time Entries": {
       "comment": "Undo menu item's action",
       "localizations": {
@@ -762,6 +792,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Verwerfen"
+          }
+        }
+      }
+    },
+    "Does not count as tracked time until you take it over.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zählt erst als erfasste Zeit, wenn du ihn übernimmst."
           }
         }
       }
@@ -853,6 +893,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ende auf %1$@ setzen, den Beginn von „%2$@“ (⌥⌘↓)"
+          }
+        }
+      }
+    },
+    "Ends in the future, so it becomes a Planned Entry, which does not count as tracked time.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Endet in der Zukunft und wird daher ein geplanter Eintrag, der nicht als erfasste Zeit zählt."
           }
         }
       }
@@ -1501,6 +1551,16 @@
         }
       }
     },
+    "New Planned Entry": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neuer geplanter Eintrag"
+          }
+        }
+      }
+    },
     "New Day Off…": {
       "localizations": {
         "de": {
@@ -1618,6 +1678,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Keine Zeit erfasst"
+          }
+        }
+      }
+    },
+    "No tracked time changes.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine erfasste Zeit ändert sich."
           }
         }
       }
@@ -1857,6 +1927,17 @@
         }
       }
     },
+    "Planned: %@": {
+      "comment": "Tooltip of a Planned Entry in the Timeline",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geplant: %@"
+          }
+        }
+      }
+    },
     "Prefer another shortcut?": {
       "localizations": {
         "de": {
@@ -1893,6 +1974,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zurück"
+          }
+        }
+      }
+    },
+    "Project": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projekt"
           }
         }
       }
@@ -1994,6 +2085,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Buchung entfernen"
+          }
+        }
+      }
+    },
+    "removed": {
+      "comment": "What becomes of a Time Entry when a Planned Entry is taken over",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "entfällt"
           }
         }
       }
@@ -2164,6 +2266,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Laufende Dauer"
+          }
+        }
+      }
+    },
+    "Runs from %@, booked until %@": {
+      "comment": "What an ongoing Planned Entry becomes when it is taken over",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Läuft ab %1$@, gebucht bis %2$@"
           }
         }
       }
@@ -2563,6 +2676,36 @@
         }
       }
     },
+    "Take Over": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übernehmen"
+          }
+        }
+      }
+    },
+    "Take Over…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übernehmen …"
+          }
+        }
+      }
+    },
+    "Take Over Planned Entry": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geplanten Eintrag übernehmen"
+          }
+        }
+      }
+    },
     "Target": {
       "localizations": {
         "de": {
@@ -2762,6 +2905,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dieser Mac unterstützt Apple Intelligence nicht, deshalb werden stattdessen die Aktivitäten aufgelistet."
+          }
+        }
+      }
+    },
+    "This Planned Entry no longer exists.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser geplante Eintrag existiert nicht mehr."
           }
         }
       }
@@ -3331,6 +3484,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Das ändert %lld Tage."
+          }
+        }
+      }
+    },
+    "This changes tracked time:": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das ändert erfasste Zeit:"
           }
         }
       }

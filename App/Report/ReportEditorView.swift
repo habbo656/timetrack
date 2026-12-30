@@ -1,7 +1,7 @@
 import SwiftUI
 import TimetrackCore
 
-/// The form behind every Report editor: edit, create and split a Time Entry, change an Activity.
+/// The form behind every Report editor: edit, create and split a Time Entry, plan one, change an Activity.
 struct ReportEditorView: View {
     @Bindable var model: ReportEditorModel
 
@@ -51,6 +51,9 @@ struct ReportEditorView: View {
                 NoticeLabel(text: notice)
             }
             HStack {
+                if model.canTakeOver {
+                    Button("Take Over…") { model.applyAndTakeOver() }.disabled(!model.canApply)
+                }
                 Spacer()
                 Button("Cancel", role: .cancel) { model.close() }
                     .keyboardShortcut(.cancelAction)
@@ -76,7 +79,8 @@ struct ReportEditorView: View {
     private var title: LocalizedStringKey {
         switch model.kind {
         case .edit: "Edit Time Entry"
-        case .create: "New Time Entry"
+        case .create: model.isPlanned ? "New Planned Entry" : "New Time Entry"
+        case .editPlanned: "Edit Planned Entry"
         case .split: "Split Time Entry"
         case .changeActivity: "Edit Activity"
         }
@@ -93,6 +97,8 @@ struct ReportEditorView: View {
     private var hint: LocalizedStringKey? {
         switch model.kind {
         case .edit: "Changes this Time Entry only."
+        case .create where model.isPlanned: "Ends in the future, so it becomes a Planned Entry, which does not count as tracked time."
+        case .editPlanned: "Does not count as tracked time until you take it over."
         case .changeActivity: "Applies to all Time Entries of this Activity, on all Days."
         default: nil
         }

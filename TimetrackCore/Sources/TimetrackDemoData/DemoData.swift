@@ -21,6 +21,8 @@ public struct DemoHistory: Sendable {
     public let projectSummaries: [DemoProjectSummary]
     /// Periods of Days Off, from the first Day's start to the last Day's, by date.
     public let daysOff: [ClosedRange<Date>]
+    /// Today's lie over tracked time, are ongoing in the afternoon and overlap each other.
+    public let plannedEntries: [PlannedEntryValue]
 
     public func activity(_ id: ActivityValue.ID) -> ActivityValue? {
         activities.first { $0.id == id }
@@ -183,8 +185,25 @@ private struct Builder {
             activities: activities,
             timeEntries: timeEntries,
             projectSummaries: summaries(before: today),
-            daysOff: [dayOff...dayOff, vacation, holiday...holiday]
+            daysOff: [dayOff...dayOff, vacation, holiday...holiday],
+            plannedEntries: plannedEntries(today: today)
         )
+    }
+
+    func plannedEntries(today: Date) -> [PlannedEntryValue] {
+        let tomorrow = calendar.date(byAdding: .day, value: 1, to: today)!
+        let slots = [
+            (today, Slot((10, 15), (11, 15), "Architecture meeting", internalProject)),
+            (today, Slot((15, 0), (16, 0), "Customer demo", website)),
+            (today, Slot((16, 30), (17, 30), "Sprint planning", acme)),
+            (today, Slot((17, 0), (18, 0), "Release check", internalProject)),
+            (tomorrow, Slot((10, 0), (12, 0), "Checkout workshop", acme)),
+            (tomorrow, Slot((11, 0), (11, 30), "Phone interview", nil)),
+        ]
+        return slots.map { day, slot in
+            PlannedEntryValue(id: UUID(), description: slot.description, projectID: slot.project?.id,
+                              start: at(day, slot.from.hour, slot.from.minute), end: at(day, slot.to.hour, slot.to.minute))
+        }
     }
 
     /// One Project Summary per Project and Day for Days before today (today is left unsummarized).

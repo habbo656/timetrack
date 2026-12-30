@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 import TimetrackCore
 
-/// Time grid for a Day or Week, below a strip with the Days Off. Clicking a block selects its Time Entry for the Delete key,
+/// Time grid for a Day or Week, below a strip with the Days Off. Planned Entries lie behind the Time Entries. Clicking a block selects its Time Entry for the Delete key,
 /// double-clicking edits it, double-clicking empty space creates one. Dragging a block's edge changes its start or end,
 /// dragging a block moves it, dragging over empty space creates one (`TimelineDragging`).
 struct ReportTimeline: View {
@@ -169,13 +169,20 @@ struct ReportTimeline: View {
                     })
                     // At once, not only when no second click follows.
                     .simultaneousGesture(TapGesture().onEnded { editing.deselect() })
-                let segments = groups[dayStart]?.segments ?? []
-                let creating = newTimeEntry(on: dayStart)
+                let segments = groups[dayStart]?.segments ?? [], plans = model.plans(on: dayStart)
+                let times = TimelineLayers(tracked: segments.map(\.interval), planned: plans.map(\.interval))
+                let creating = newEntry(on: dayStart)
                 let placed = creating.map {
-                    grid.frames(adding: $0.interval, to: segments.map(\.interval), on: dayStart, width: geometry.size.width)
+                    grid.frames(adding: $0.interval, to: $0.interval.end > LaunchOptions.now ? \.planned : \.tracked, of: times,
+                                on: dayStart, width: geometry.size.width)
                 }
-                let frames = placed?.others ?? grid.frames(of: segments.map(\.interval), on: dayStart, width: geometry.size.width)
-                ForEach(Array(zip(segments, frames)), id: \.0.id) { segment, frame in
+                let frames = placed?.others ?? grid.frames(of: times, on: dayStart, width: geometry.size.width)
+                ForEach(Array(zip(plans, frames.planned)), id: \.0.id) { plan, frame in
+                    PlannedBlock(segment: plan, size: frame.size, textArea: TimelineGrid.textArea(of: frame, behind: frames.tracked))
+                        .frame(width: frame.width, height: frame.height)
+                        .offset(x: frame.minX, y: frame.minY)
+                }
+                ForEach(Array(zip(segments, frames.tracked)), id: \.0.id) { segment, frame in
                     TimelineBlock(segment: segment, size: frame.size)
                         .frame(width: frame.width, height: frame.height)
                         .offset(x: frame.minX, y: frame.minY)
@@ -186,7 +193,7 @@ struct ReportTimeline: View {
                         .offset(x: frame.minX, y: frame.minY)
                 }
                 DragPreview(day: DateInterval(start: dayStart, end: model.calendar.nextDay(after: dayStart)), grid: grid,
-                            segments: segments, width: geometry.size.width)
+                            segments: segments, plans: plans, width: geometry.size.width)
                 if model.calendar.isDate(day, inSameDayAs: model.openedAt) {
                     Rectangle().fill(.red).frame(height: 1.5)
                         .allowsHitTesting(false)
@@ -202,8 +209,8 @@ struct ReportTimeline: View {
 
     private static let spokenDay = Date.FormatStyle.dateTime.weekday(.wide).day().month(.wide)
 
-    /// The Time Entry being created, if it is on this Day.
-    private func newTimeEntry(on day: Date) -> (editor: ReportEditorModel, interval: DateInterval)? {
+    /// The Time Entry or Planned Entry being created, if it is on this Day.
+    private func newEntry(on day: Date) -> (editor: ReportEditorModel, interval: DateInterval)? {
         guard let editor = editing.creating, case let .create(interval) = editor.kind,
               model.calendar.isDate(day, inSameDayAs: interval.start) else { return nil }
         return (editor, interval)
@@ -224,17 +231,22 @@ private struct DragPreview: View {
     let grid: TimelineGrid
     /// The Day's Time Entries.
     let segments: [EntrySegment]
+    let plans: [PlannedSegment]
     /// The Day's column.
     let width: CGFloat
     @Environment(TimelineDragging.self) private var dragging
 
     var body: some View {
         if let part = dragging.interval?.intersection(with: day), part.duration > 0 {
-            let others = segments.filter { $0.entry.id != dragging.segment?.entry.id }.map(\.interval)
-            let frame = grid.frames(adding: part, to: others, on: day.start, width: width).added
+            let others = TimelineLayers(tracked: segments.filter { $0.entry.id != dragging.segment?.entry.id }.map(\.interval),
+                                        planned: plans.filter { $0.id != dragging.planned?.id }.map(\.interval))
+            let isPlanned = dragging.planned != nil || (dragging.segment == nil && part.end > LaunchOptions.now)
+            let frame = grid.frames(adding: part, to: isPlanned ? \.planned : \.tracked, of: others, on: day.start, width: width).added
             Group {
                 if let segment = dragging.segment {
                     TimelineBlock(segment: segment.with(part, endOfDay: day.end), size: frame.size, isDragPreview: true)
+                } else if let plan = dragging.planned {
+                    PlannedBlock(segment: plan.with(part), size: frame.size, textArea: CGRect(origin: .zero, size: frame.size), isDragPreview: true)
                 } else {
                     NewTimeEntryShape().overlay(alignment: .topLeading) {
                         Text(verbatim: "\(Format.time(part.start))–\(Format.time(part.end))")
@@ -258,6 +270,15 @@ private extension EntrySegment {
         segment.start = interval.start
         segment.end = interval.end
         segment.isRunning = entry.isRunning && interval.end < endOfDay
+        return segment
+    }
+}
+
+private extension PlannedSegment {
+    func with(_ interval: DateInterval) -> PlannedSegment {
+        var segment = self
+        segment.start = interval.start
+        segment.end = interval.end
         return segment
     }
 }
@@ -301,7 +322,7 @@ private struct TimelineBlock: View {
                   opacity: segment.isRunning || isSelected || isDragPreview ? 1 : 0.8)
         let textColor = Color(color.textColor)
         // Two lines do not fit into a short block, which must not grow: its edges are where the times are.
-        let isShort = size.height < 29
+        let isShort = size.height < TimelineGrid.twoLines
         // Next to the Activity, a narrow block has no room for the times; the tooltip shows them.
         let showsTimes = !isShort || size.width >= 120
         let layout = isShort ? AnyLayout(HStackLayout(spacing: 4)) : AnyLayout(VStackLayout(alignment: .leading, spacing: 1))

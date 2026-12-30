@@ -10,7 +10,7 @@ public enum TimeEntryEdge: Sendable {
 /// future, start too early or get too long (`maximumDuration`). Nothing is changed here.
 extension ProjectBook {
     /// A Time Entry does not get shorter by dragging, nor is a new one created shorter where there is room.
-    private static let shortestDrag: TimeInterval = 15 * 60
+    static let shortestDrag: TimeInterval = 15 * 60
 
     /// The time an edge gets when it is dragged to `moment`, at most up to the neighbour, the current time or the longest duration.
     /// The running Time Entry has only a start to drag.

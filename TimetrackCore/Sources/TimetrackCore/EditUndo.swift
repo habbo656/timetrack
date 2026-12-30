@@ -23,6 +23,14 @@ public struct EditUndo {
         let lastDay: Int
     }
 
+    struct PlannedState: Equatable {
+        let id: UUID
+        let description: String
+        let projectID: UUID?
+        let start: Date
+        let end: Date
+    }
+
     /// `before` is `nil` for something the edit added, `after` for something it removed.
     struct Change<State: Equatable> {
         let before: State?
@@ -32,6 +40,9 @@ public struct EditUndo {
     let entries: [UUID: Change<EntryState>]
     let activities: [UUID: Change<ActivityState>]
     let daysOff: [UUID: Change<DaysOffState>]
+    let planned: [UUID: Change<PlannedState>]
+    /// The booked end; taking over a Planned Entry changes it. `nil`: it did not change.
+    let booking: Change<Date>?
     /// The Activities of the changed Time Entries as they were, changed or not: they may disappear until the undo.
     let entryActivities: [ActivityState]
 }
@@ -41,7 +52,7 @@ public enum EditUndoError: Error, Equatable, Sendable {
     case changedSince
 }
 
-/// Undoing edits of Time Entries, Activities and Days Off (ticket #53). Several edits are undone latest first.
+/// Undoing edits of Time Entries, Activities, Days Off and Planned Entries (ticket #53). Several edits are undone latest first.
 extension ProjectBook {
     /// Runs an edit and returns what undoes it; `nil` when it changed nothing. Throws what the edit throws.
     public func recordingUndo(of edit: () throws -> Void) throws -> EditUndo? {
@@ -51,9 +62,11 @@ extension ProjectBook {
         let entries = Self.changes(from: before.entries, to: after.entries)
         let activities = Self.changes(from: before.activities, to: after.activities)
         let daysOff = Self.changes(from: before.daysOff, to: after.daysOff)
-        guard !(entries.isEmpty && activities.isEmpty && daysOff.isEmpty) else { return nil }
+        let planned = Self.changes(from: before.planned, to: after.planned)
+        guard !(entries.isEmpty && activities.isEmpty && daysOff.isEmpty && planned.isEmpty) else { return nil }
         let activityIDs = Set(entries.values.compactMap { $0.before?.activityID })
-        return EditUndo(entries: entries, activities: activities, daysOff: daysOff,
+        return EditUndo(entries: entries, activities: activities, daysOff: daysOff, planned: planned,
+                        booking: before.booking == after.booking ? nil : .init(before: before.booking, after: after.booking),
                         entryActivities: activityIDs.compactMap { before.activities[$0] })
     }
 
@@ -65,12 +78,19 @@ extension ProjectBook {
         // Everything is checked before the first change.
         let entries = try restoredEntries(undo, current: current.entries)
         let activities = try restoredActivities(undo, current: current.activities)
-        guard undo.daysOff.allSatisfy({ current.daysOff[$0.key] == $0.value.after }) else { throw EditUndoError.changedSince }
+        guard undo.daysOff.allSatisfy({ current.daysOff[$0.key] == $0.value.after }),
+              undo.planned.allSatisfy({ current.planned[$0.key] == $0.value.after }) else { throw EditUndoError.changedSince }
 
         let wasRunning = runningTimeEntry != nil
         for (state, project) in activities { restore(state, project: project) }
         restore(entries, replacing: undo.entries.keys)
         restoreDaysOff(undo.daysOff)
+        restorePlanned(undo.planned)
+        // One changed or removed since stays like that.
+        if let booking = undo.booking, current.booking == booking.after {
+            deleteBooking()
+            if let before = booking.before { context.insert(StoredBooking(until: before)) }
+        }
         try saveEdit()
         if !wasRunning, runningTimeEntry != nil { reminder = ReminderState() }
     }
@@ -182,6 +202,16 @@ extension ProjectBook {
         }
     }
 
+    /// A Project deleted since is No Project, as for the Planned Entries that were there.
+    private func restorePlanned(_ changes: [UUID: EditUndo.Change<EditUndo.PlannedState>]) {
+        for (id, change) in changes {
+            if let stored = storedPlannedEntry(id) { context.delete(stored) }
+            guard let before = change.before else { continue }
+            context.insert(StoredPlannedEntry(id: id, descriptionText: before.description, projectID: before.projectID.flatMap(project)?.id,
+                                              start: before.start, end: before.end))
+        }
+    }
+
     // MARK: Recording
 
     /// Everything an edit can change, by id.
@@ -189,6 +219,8 @@ extension ProjectBook {
         let entries: [UUID: EditUndo.EntryState]
         let activities: [UUID: EditUndo.ActivityState]
         let daysOff: [UUID: EditUndo.DaysOffState]
+        let planned: [UUID: EditUndo.PlannedState]
+        let booking: Date?
 
         @MainActor init(_ book: ProjectBook) {
             entries = book.historyIndex.entries.mapValues { .init(id: $0.id, activityID: $0.activityID, start: $0.start, end: $0.end) }
@@ -198,6 +230,10 @@ extension ProjectBook {
             daysOff = Dictionary(uniqueKeysWithValues: book.storedDaysOff.map {
                 ($0.id, .init(id: $0.id, firstDay: $0.firstDay, lastDay: $0.lastDay))
             })
+            planned = Dictionary(uniqueKeysWithValues: book.storedPlannedEntries.map {
+                ($0.id, .init(id: $0.id, description: $0.descriptionText, projectID: $0.projectID, start: $0.start, end: $0.end))
+            })
+            booking = book.storedBooking?.until
         }
     }
 

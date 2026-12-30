@@ -22,13 +22,17 @@ extension ProjectBook {
         return book
     }
 
-    /// Tracks the demo history's Time Entries as if at their times and adds its Days Off and Project Summaries, for the
+    /// Tracks the demo history's Time Entries as if at their times and adds its Days Off, Planned Entries and Project Summaries, for the
     /// isolated store of snapshot runs, so the Input Line suggests its Activities and the menu bar shows its running Time Entry.
     func seedHistory(_ history: DemoHistory) {
         let clock = self.clock
         defer { self.clock = clock }
         for period in history.daysOff {
             try? addDaysOff(from: period.lowerBound, to: period.upperBound, calendar: history.calendar)
+        }
+        for plan in history.plannedEntries {
+            _ = try? createPlannedEntry(plan.description, project: plan.projectID.flatMap(project), start: plan.start, end: plan.end,
+                                        calendar: history.calendar)
         }
         for entry in history.timeEntries.sorted(by: { $0.start < $1.start }) {
             guard let activity = history.activity(entry.activityID) else { continue }

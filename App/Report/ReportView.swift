@@ -72,6 +72,7 @@ struct ReportView: View {
                     let isVisible = switch editing.selection {
                     case let .daysOff(id): model.daysOffBars(on: days).contains { $0.id == id }
                     case let .timeEntry(id, day): model.segments(on: day).contains { $0.entry.id == id }
+                    case let .planned(id): days.contains { model.plans(on: $0).contains { $0.id == id } }
                     case .days, nil: true
                     }
                     if !isVisible { editing.deselect() }
@@ -84,7 +85,8 @@ struct ReportView: View {
         }
         .frame(minWidth: 900, minHeight: 560)
         .environment(editing)
-        .sheet(item: $editing.sheet) { ReportEditorView(model: $0) }
+        .sheet(item: $editing.sheet, onDismiss: editing.sheetClosed) { ReportEditorView(model: $0) }
+        .sheet(item: $editing.takingOver) { TakeOverView(plan: $0, editing: editing) }
         .sheet(item: $editing.fillingGaps) { GapFillView(request: $0, editing: editing) }
         .sheet(item: $editing.daysOffEdit) { DaysOffEditorView(edit: $0, editing: editing) }
         .alert("Replace edited Project Summary?", isPresented: Binding(
@@ -100,7 +102,8 @@ struct ReportView: View {
             guard requests != handledTodayRequests else { return }
             handledTodayRequests = requests
             // An open editor belongs to the period shown.
-            guard editing.sheet == nil, editing.creating == nil, editing.fillingGaps == nil, editing.daysOffEdit == nil else { return }
+            guard editing.sheet == nil, editing.creating == nil, editing.takingOver == nil, editing.fillingGaps == nil,
+                  editing.daysOffEdit == nil else { return }
             anchor = LaunchOptions.now
             period = .day
             centringRequests += 1
@@ -123,6 +126,11 @@ struct ReportView: View {
         if LaunchOptions.reportEditor == "days-off" {
             if let period = book.daysOff(calendar: model.calendar).last { editing.editDaysOff(period) }
             return
+        }
+        if LaunchOptions.reportEditor == "plan" || LaunchOptions.reportEditor == "take-over" {
+            let plans = model.plans(on: openedAt), name = LaunchOptions.inputText
+            guard let plan = plans.first(where: { $0.entry.description == name }) ?? plans.first else { return }
+            return LaunchOptions.reportEditor == "plan" ? editing.open(.editPlanned(plan.entry)) : editing.beginTakingOver(plan.id)
         }
         guard let name = LaunchOptions.reportEditor,
               let stored = name == "running" ? book.runningTimeEntry : book.timeEntries.last(where: { $0.end != nil }),

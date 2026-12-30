@@ -60,6 +60,10 @@ extension ProjectBook {
 
     /// The Activity as it would be typed, e.g. "Checkout API @Acme".
     public func inputText(for activity: Activity) -> String {
-        [activity.descriptionText, activity.project.map { "@\($0.name)" }].compactMap { $0 }.joined(separator: " ")
+        inputText(activity.descriptionText, project: activity.project)
+    }
+
+    public func inputText(_ description: String, project: Project?) -> String {
+        [description, project.map { "@\($0.name)" }].compactMap { $0 }.joined(separator: " ")
     }
 }

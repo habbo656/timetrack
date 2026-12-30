@@ -233,6 +233,12 @@ final class AppStore {
         }
     }
 
+    /// What taking over this Planned Entry would change.
+    func takeOverChanges(_ plan: PlannedEntryValue) -> [TakeOverChange] {
+        _ = historyRevision
+        return projectBook.takeOverChanges(plan)
+    }
+
     /// The Time Entries directly before and after this one, which it can be merged with.
     func adjacentTimeEntries(to id: TimeEntryValue.ID) -> [TimeEntryValue] {
         _ = historyRevision

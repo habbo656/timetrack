@@ -20,6 +20,14 @@ _Avoid_: Session, log, record
 A time until which the running Time Entry is booked ("Book Until" in the menu bar menu), for a time the user knows they will be busy away from the Mac. Until this booked end nothing stops tracking by itself: neither inactivity, a screen lock nor sleep; a Meeting is still tracked separately, and the booked Activity continues after it. The Time Entry stays an ordinary running one, so tracked time never lies in the future. When the user is still away at the booked end, the Away Time starts there; when they are back, tracking simply goes on, and inactivity counts from the booked end at the earliest. Starting another Activity or stopping ends it. It outlasts a shutdown or crash: the time up to the booked end counts as tracked.
 _Avoid_: Reservation, appointment, planned time
 
+**Planned Entry**:
+Time the user intends to spend, with a start, an end, a description and optionally a Project; a second layer of the Timeline, drawn paler behind the Time Entries. It is no Time Entry and has no Activity: it counts nowhere as tracked time, may lie in the future and may overlap other Planned Entries and Time Entries. Creating an entry that ends in the future creates one. It never becomes tracked time by itself, also when its time has passed: the user takes it over or leaves it. When its Project is deleted, it stays, with No Project. Its times have a Time Entry's limits: from 1 January 2000, at most 24 hours.
+_Avoid_: Plan (in the UI), appointment, event, draft
+
+**Take Over**:
+Turning a Planned Entry that has started into tracked time, with a preview of what changes. It wins over what was tracked: overlapped Time Entries are shortened or split, fully covered ones removed, and a running one goes on after it. One that has ended becomes a Time Entry; an ongoing one becomes the running Activity from its planned start, with a Booking until its planned end, and the one that was running ends. The Planned Entry disappears; undoing brings it and the tracked time back in one step.
+_Avoid_: Convert, confirm, accept
+
 **Input Line**:
 The Spotlight-like field, opened by a global shortcut, where the user types an Activity with an optional `@Name` to start tracking it, or `stop` to stop.
 _Avoid_: Quick entry, command bar, search field
@@ -50,7 +58,7 @@ The view of tracked time over a period (Day, Week or Month), grouped by Day and,
 _Avoid_: Timesheet, overview, Auswertung
 
 **Timeline**:
-The in-app time grid of a Report's Day or Week, showing each Time Entry as a block. It always has 24 clock hours: when the clocks change, the skipped hour stays empty and the repeated hour is shown once. Blocks that would cover each other, such as a short Time Entry and the next one, are side by side.
+The in-app time grid of a Report's Day or Week, showing each Time Entry as a block. It always has 24 clock hours: when the clocks change, the skipped hour stays empty and the repeated hour is shown once. Blocks that would cover each other, such as a short Time Entry and the next one, are side by side. Planned Entries lie behind the Time Entries, which are narrower where they overlap one, so that it stays visible and clickable at the right.
 _Avoid_: Calendar (reserved for macOS Calendar events), schedule
 
 **Regular Working Hours**:
@@ -84,7 +92,7 @@ _Avoid_: Project sum
 The stored setting (default on) whether a Report's Week and Month show Saturday and Sunday.
 
 **Fill Gaps**:
-The Report's action (Day and Week) that closes short gaps between a Day's Time Entries: they meet in the middle, and neighbours of the same Activity become one Time Entry. Gaps of the Gap Limit or more, such as the lunch break, stay. It shows a preview first and can be undone like every other edit of Time Entries, Activities and Days Off: one by one, latest first, until the app quits.
+The Report's action (Day and Week) that closes short gaps between a Day's Time Entries: they meet in the middle, and neighbours of the same Activity become one Time Entry. Gaps of the Gap Limit or more, such as the lunch break, stay. It shows a preview first and can be undone like every other edit of Time Entries, Activities, Planned Entries and Days Off: one by one, latest first, until the app quits.
 _Avoid_: Auto-fill, close gaps
 
 **Gap Limit**:
@@ -132,6 +140,8 @@ The UI's German translation (String Catalog `App/Localizable.xcstrings`) uses th
 | Input Line | Eingabezeile |
 | Away Time | Abwesenheit |
 | Booking | Buchung ("Book Until": Buchen bis, "booked until": gebucht bis) |
+| Planned Entry | Geplanter Eintrag |
+| Take Over | Übernehmen |
 | Introduction | Einführung |
 | Meeting | Besprechung (the prefix of its description: "Meeting: ") |
 | No Project | Ohne Projekt |

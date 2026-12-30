@@ -145,6 +145,7 @@ public final class ProjectBook {
         if hasTimeEntries(project) { throw ProjectError.hasTimeEntries }
         for activity in project.activities { context.delete(activity) }
         deleteSummaries(of: project)
+        removeFromPlannedEntries(project)
         context.delete(project)
         try save()
     }

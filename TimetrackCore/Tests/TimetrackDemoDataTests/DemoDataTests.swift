@@ -101,6 +101,14 @@ struct DemoDataTests {
         #expect(!data.timeEntries.contains { Self.calendar.isDate($0.start, inSameDayAs: dayOff) })
     }
 
+    /// In the afternoon, one lies over tracked time, one is ongoing and two overlap each other.
+    @Test func plannedEntriesCoverTheCasesTheTimelineDraws() {
+        let now = Self.date(2026, 12, 17, 15, 20), data = DemoData.make(now: now), plans = data.plannedEntries
+        #expect(plans.contains { plan in data.timeEntries.contains { $0.start < plan.end && ($0.end ?? now) > plan.start } })
+        #expect(plans.contains { $0.start < now && $0.end > now })
+        #expect(plans.contains { plan in plans.contains { $0.id != plan.id && $0.start < plan.end && $0.end > plan.start } })
+    }
+
     /// `--tracking off`.
     @Test func stoppingTrackingEndsTheRunningTimeEntry() throws {
         let data = DemoData.make(now: Self.moments[2])
