@@ -1538,6 +1538,17 @@
         }
       }
     },
+    "Name Meeting": {
+      "comment": "Undo menu item's action",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Besprechung benennen"
+          }
+        }
+      }
+    },
     "No Project": {
       "localizations": {
         "de": {

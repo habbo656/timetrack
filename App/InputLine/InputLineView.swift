@@ -11,7 +11,7 @@ struct InputLineView: View {
             if let question = model.question {
                 HStack(spacing: 8) {
                     Text("What was the meeting about?").fontWeight(.semibold)
-                    Text(verbatim: question.details).monospacedDigit().foregroundStyle(.secondary)
+                    Text(verbatim: question.details(position: model.questionPosition.position, count: model.questionPosition.count)).monospacedDigit().foregroundStyle(.secondary)
                     Spacer()
                     Button("Later") { model.cancel() }
                         .buttonStyle(.link)

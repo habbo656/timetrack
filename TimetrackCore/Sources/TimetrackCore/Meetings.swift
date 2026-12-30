@@ -130,6 +130,18 @@ extension ProjectBook {
         context.insert(TimeEntry(activity: activity, start: moment))
     }
 
+    // MARK: Settings
+
+    /// Whether the app watches for meetings (default off).
+    public var tracksMeetings: Bool {
+        storedSettings?.tracksMeetings ?? false
+    }
+
+    public func setTracksMeetings(_ tracks: Bool) throws {
+        settingsForChange.tracksMeetings = tracks
+        try save()
+    }
+
     @discardableResult
     private func saveCall(_ purpose: String, _ change: () throws -> Void) -> Bool {
         do {

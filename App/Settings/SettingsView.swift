@@ -105,15 +105,12 @@ struct SettingsView: View {
                 }
                 .disabled(!store.settings.isReminderOn)
             }
-            // Prototype of #46: does nothing yet.
-            if LaunchOptions.usesIsolatedStore {
-                Section {
-                    Toggle("Track Microsoft Teams meetings", isOn: $store.settings.tracksTeamsMeetings)
-                } header: {
-                    Text("Meetings")
-                } footer: {
-                    footer("Timetrack notices a meeting when Teams uses the microphone. It never listens, and does not notice Teams in the browser.")
-                }
+            Section {
+                Toggle("Track Microsoft Teams meetings", isOn: $store.settings.tracksMeetings)
+            } header: {
+                Text("Meetings")
+            } footer: {
+                footer("Timetrack notices a meeting when Teams uses the microphone. It never listens, and does not notice Teams in the browser.")
             }
         }
     }

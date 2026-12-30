@@ -102,4 +102,61 @@ struct MeetingQuestionTests {
             characters: character, charactersIgnoringModifiers: character, isARepeat: false, keyCode: keyCode)))
         try await Task.sleep(for: .milliseconds(100))
     }
+
+    // MARK: Calls
+
+    @Test func aCallIsTrackedAndAskedAboutUnlessNamedByHand() throws {
+        var isInCall: Bool? = false, questions = 0
+        app.book.onMeetingEnded = { if MeetingQuestion($0) != nil { questions += 1 } }
+        let monitor = CallMonitor(isMicrophoneInUse: { isInCall }) { [store = app.store] event in store.handleSystemEvent(event) }
+        func poll(_ hour: Int, _ minute: Int) {
+            app.clock.now = TestApp.at(hour, minute)
+            monitor.poll()
+        }
+        isInCall = true
+        poll(15, 0)
+        poll(15, 1)
+        // Core Audio does not answer: the call goes on.
+        isInCall = nil
+        poll(15, 10)
+        #expect(app.history.last == "15:00– Teams meeting")
+        isInCall = false
+        poll(15, 30)
+        #expect(app.history.suffix(2) == ["15:00–15:30 Teams meeting", "15:30– Fix login @Acme"])
+        #expect(questions == 1)
+
+        isInCall = true
+        poll(15, 40)
+        poll(15, 41)
+        app.store.nameMeeting(try #require(app.book.runningTimeEntry).id, description: "Meeting: Kickoff", projectID: nil)
+        isInCall = false
+        poll(15, 50)
+        #expect(app.history.contains("15:40–15:50 Meeting: Kickoff"))
+        #expect(questions == 1)
+    }
+
+    @Test func switchingTheSettingOffEndsTheMeeting() {
+        let monitor = CallMonitor(isMicrophoneInUse: { true }) { [store = app.store] event in store.handleSystemEvent(event) }
+        monitor.setRunning(true)
+        app.clock.now = TestApp.at(15, 1)
+        monitor.poll()
+        app.clock.now = TestApp.at(15, 20)
+        monitor.setRunning(false)
+        #expect(app.history.suffix(2) == ["15:00–15:20 Teams meeting", "15:20– Fix login @Acme"])
+    }
+
+    @Test func theSettingIsStoredAndReported() {
+        var changes = 0
+        app.store.onTracksMeetingsChanged = { changes += 1 }
+        app.store.settings.tracksMeetings = true
+        #expect(app.book.tracksMeetings)
+        #expect(changes == 1)
+        app.whileSavingFails { app.store.settings.tracksMeetings = false }
+        #expect(app.store.settings.tracksMeetings)
+        #expect(changes == 1)
+    }
+
+    @Test func coreAudioAnswersWithoutPermission() {
+        #expect(TeamsMicrophone.isInUse() != nil)
+    }
 }

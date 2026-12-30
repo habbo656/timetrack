@@ -94,7 +94,7 @@ enum LaunchOptions {
 
     enum Meeting: String { case ended, several }
 
-    /// `--meeting ended|several` simulates one or two Teams meetings that just ended and asks about them (prototype of #46).
+    /// `--meeting ended|several` simulates one or two Teams meetings that just ended and asks about them.
     /// Only in isolated runs.
     static var meeting: Meeting? { usesIsolatedStore ? value(after: "--meeting").flatMap(Meeting.init(rawValue:)) : nil }
 

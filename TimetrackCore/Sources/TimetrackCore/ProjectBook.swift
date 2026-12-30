@@ -58,7 +58,7 @@ public final class ProjectBook {
         let container = if let url, !inMemory {
             try StoreFile.open(at: url, now: clock())
         } else {
-            try ModelContainer(for: Schema(versionedSchema: StoreSchemaV1.self),
+            try ModelContainer(for: Schema(versionedSchema: StoreSchemaV2.self),
                                configurations: ModelConfiguration(isStoredInMemoryOnly: true))
         }
         context = ModelContext(container)

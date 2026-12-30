@@ -41,6 +41,7 @@ Runs with `--snapshot`, `--describe-menubar`, `--introduction` or `--now` are is
 
 Isolated runs also
 
+- do not watch for Teams calls (`CallMonitor`)
 - do not watch idle time, lock or sleep (`AwayMonitor`), since the pinned clock does not match the system idle time
 - show no no-timer reminder notifications (the app asks for notification permission in the introduction or when the first reminder is due, not at launch)
 - record no heartbeat and skip crash recovery at launch
@@ -65,7 +66,7 @@ Isolated runs also
 | `menu-header` | The menu's top item, rendered in a window of its own | |
 | `input-line` | The Input Line panel | `--input-text` |
 | `away-time` | The Away Time dialog after a simulated 25-minute screen lock, sent to the core as lock and unlock events on the pinned clock | `--away-choice`, `--away-cause`, `--input-text`, `--type-text` |
-| `meeting` | The Input Line asking about a Teams meeting (prototype of #46) | `--meeting`, `--input-text` |
+| `meeting` | The Input Line asking about a Teams meeting | `--meeting`, `--input-text` |
 | `discard-hint` | The hint after a Time Entry under a minute was discarded: starts the `--input-text` Activity, default "Fix login", and stops it in the same pinned minute | `--input-text` |
 | `projects` | The Projects window | `--project` |
 | `settings` | The Settings window or one of its dialogs | `--settings-tab`, `--export-template`, `--target-hours`, `--overtime-balance`, `--input-text`, `--shortcut-conflict` |

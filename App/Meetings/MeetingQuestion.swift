@@ -1,8 +1,7 @@
 import Foundation
 import TimetrackCore
 
-/// The question about a Teams meeting that ended, asked in the Input Line (#46). A prototype: the meetings are simulated on
-/// the demo history (`--meeting`).
+/// The question about a Teams meeting that ended, asked in the Input Line (#46).
 struct MeetingQuestion {
     /// The description a meeting is tracked under until the user names it.
     static var placeholder: String { String(localized: "Teams meeting", comment: "Activity of a meeting the user has not named") }
@@ -11,12 +10,16 @@ struct MeetingQuestion {
     static var prefix: String { String(localized: "Meeting: ", comment: "Start of a meeting's description, filled in; ends with a space") }
 
     let meeting: TimeEntryValue
-    /// Which of the open questions this is, from 1.
-    let position: Int
-    let count: Int
+
+    /// `nil` for a meeting that needs no question: it is still running, or was named by hand.
+    init?(_ entry: TimeEntry) {
+        guard entry.end != nil, entry.activity?.descriptionText == Self.placeholder, entry.activity?.project == nil,
+              let meeting = TimeEntryValue(entry) else { return nil }
+        self.meeting = meeting
+    }
 
     /// "14:50–15:15 (0:25)", with "1 of 2" when there are several.
-    var details: String {
+    func details(position: Int, count: Int) -> String {
         let minutes = meeting.end.map { Int($0.timeIntervalSince(meeting.start) / 60) } ?? 0
         let time = "\(Format.time(meeting.start))–\(Format.end(meeting.end)) (\(Format.duration(minutes: minutes)))"
         guard count > 1 else { return time }
@@ -28,7 +31,7 @@ extension AppStore {
     /// Names a tracked meeting; without an answer it stays under the placeholder and No Project.
     func nameMeeting(_ id: TimeEntryValue.ID, description: String, projectID: ProjectValue.ID?) {
         attempt {
-            try editHistory(undoName: nil) { book in
+            try editHistory(undoName: String(localized: "Name Meeting", comment: "Undo menu item's action")) { book in
                 guard let entry = book.timeEntry(id) else { return }
                 try book.update(entry, start: entry.start, end: nil, description: description, project: projectID.flatMap(book.project))
             }
@@ -64,15 +67,15 @@ extension AppStore {
         // In minutes before now; the demo Time Entry runs for 40.
         let times: [(start: Double, end: Double)] = option == .several ? [(35, 25), (20, 5)] : [(30, 5)]
         defer { projectBook.clock = { LaunchOptions.now } }
-        var meetings: [TimeEntryValue] = []
+        var meetings: [MeetingQuestion] = []
         for time in times {
             projectBook.clock = { now.addingTimeInterval(-time.start * 60) }
             start(description: MeetingQuestion.placeholder, projectID: nil)
             let id = projectBook.runningTimeEntry?.id
             projectBook.clock = { now.addingTimeInterval(-time.end * 60) }
             start(description: description, projectID: project?.id)
-            if let meeting = id.flatMap(projectBook.timeEntry).flatMap(TimeEntryValue.init) { meetings.append(meeting) }
+            if let meeting = id.flatMap(projectBook.timeEntry).flatMap(MeetingQuestion.init) { meetings.append(meeting) }
         }
-        return meetings.enumerated().map { MeetingQuestion(meeting: $1, position: $0 + 1, count: meetings.count) }
+        return meetings
     }
 }

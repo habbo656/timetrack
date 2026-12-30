@@ -54,6 +54,8 @@ final class InputLineModel {
     let running: Running?
     /// Set when the line asks about a meeting instead of starting an Activity.
     let question: MeetingQuestion?
+    /// Which of the questions asked in a row this is, and how many there are by now.
+    var questionPosition = (position: 1, count: 1)
     private let parse: (String) -> Result<InputLineCommand, InputLineRejection>
     private let suggest: (String) -> [Suggestion]
     private let submit: (InputLineCommand) -> Void

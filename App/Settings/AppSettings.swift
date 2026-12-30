@@ -19,8 +19,7 @@ struct AppSettings: Equatable {
     var roundingGridMinutes: Int
     var showsWeekend: Bool
     var gapLimitMinutes: Int
-    /// Prototype of #46: shown only in isolated runs, and not stored.
-    var tracksTeamsMeetings = false
+    var tracksMeetings: Bool
 
     @MainActor
     init(_ book: ProjectBook) {
@@ -35,5 +34,6 @@ struct AppSettings: Equatable {
         roundingGridMinutes = book.roundingGridMinutes
         showsWeekend = book.showsWeekend
         gapLimitMinutes = book.gapLimitMinutes
+        tracksMeetings = book.tracksMeetings
     }
 }

@@ -27,6 +27,8 @@ final class InputLineController: NSObject, NSWindowDelegate {
     private var clickMonitor: Any?
     /// Questions about meetings, asked one after the other once no input line is open.
     private var questions: [() -> InputLineModel] = []
+    /// How many were asked in a row, the open one included.
+    private var askedQuestions = 0
     /// Ordering the panel out resigns its key status, which would close it again.
     private var isClosing = false
 
@@ -84,8 +86,12 @@ final class InputLineController: NSObject, NSWindowDelegate {
     }
 
     private func askNext() {
-        guard !panel.isVisible, !questions.isEmpty else { return }
-        present(questions.removeFirst()())
+        if !panel.isVisible, !questions.isEmpty {
+            askedQuestions += 1
+            present(questions.removeFirst()())
+        }
+        // Another meeting may end while a question is open.
+        if model?.question != nil { model?.questionPosition = (askedQuestions, askedQuestions + questions.count) }
     }
 
     private func present(_ model: InputLineModel) {
@@ -120,7 +126,7 @@ final class InputLineController: NSObject, NSWindowDelegate {
         panel.contentViewController = nil
         model = nil
         // After the command of the closed line was run.
-        if !questions.isEmpty { DispatchQueue.main.async { [weak self] in self?.askNext() } }
+        if questions.isEmpty { askedQuestions = 0 } else { DispatchQueue.main.async { [weak self] in self?.askNext() } }
     }
 
     private func closeAfterClick() {

@@ -73,6 +73,8 @@ final class AppStore {
     @ObservationIgnored var onSaveFailure: ((_ message: String) -> Void)?
     /// The user switched the no-timer reminder on: the app asks for notification permission.
     @ObservationIgnored var onReminderSwitchedOn: (() -> Void)?
+    /// The user switched the tracking of meetings on or off.
+    @ObservationIgnored var onTracksMeetingsChanged: (() -> Void)?
     /// Asked before the Report edits tracked time; `false` refuses (an Away Time dialog is waiting for its answer).
     @ObservationIgnored var requestEdit: () -> Bool = { true }
 
@@ -141,6 +143,10 @@ final class AppStore {
         try store(\.showsWeekend, projectBook.setShowsWeekend)
         try store(\.roundingGridMinutes, projectBook.setRoundingGridMinutes)
         try store(\.gapLimitMinutes, projectBook.setGapLimitMinutes)
+        try store(\.tracksMeetings) { tracks in
+            try projectBook.setTracksMeetings(tracks)
+            onTracksMeetingsChanged?()
+        }
         try store(\.menuBarDisplay) { try projectBook.setMenuBarDisplay($0.rawValue) }
         try store(\.launchesAtLogin) { launches in
             try projectBook.setLaunchesAtLogin(launches)
