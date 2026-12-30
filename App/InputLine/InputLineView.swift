@@ -102,6 +102,13 @@ struct InputLineRow: View {
                 Text(verbatim: Format.projectName(suggestion.project))
                     .foregroundStyle(isSelected ? AnyShapeStyle(.white.opacity(0.85)) : AnyShapeStyle(.secondary))
                     .lineLimit(1)
+            case let .event(event):
+                Image(systemName: "calendar").frame(width: 9)
+                Text(verbatim: event.title).lineLimit(1)
+                Spacer(minLength: 12)
+                Text(verbatim: [event.timeRange, event.project?.name].compactMap(\.self).joined(separator: " · "))
+                    .foregroundStyle(isSelected ? AnyShapeStyle(.white.opacity(0.85)) : AnyShapeStyle(.secondary))
+                    .lineLimit(1)
             case let .project(project):
                 dot(project)
                 Text(verbatim: "@\(project.name)").fontWeight(.medium)

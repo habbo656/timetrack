@@ -24,7 +24,7 @@ struct IntroductionModelTests {
         }
         #expect(closed == 1)
         introduction.back()
-        #expect(introduction.step == .start)
+        #expect(introduction.step == .meetings)
         introduction.restart()
         #expect(introduction.step == .welcome)
     }

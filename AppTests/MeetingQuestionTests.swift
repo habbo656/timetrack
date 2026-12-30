@@ -19,9 +19,9 @@ struct MeetingQuestionTests {
         var panel: NSPanel?
         for question in app.store.simulateMeetings(meetings) {
             panel = inputLine.ask(question, parse: app.store.parseMeeting, suggest: app.store.meetingSuggestions,
-                                  assign: { [store = app.store] in store.assignMeeting(question.meeting.id, to: $0) }) { [store = app.store] command in
+                                  assign: { [store = app.store] in store.assignMeeting(question.meeting.id, to: $0) }) { [store = app.store] command, event in
                 guard case let .start(description, projectID) = command else { return }
-                store.nameMeeting(question.meeting.id, description: description, projectID: projectID)
+                store.nameMeeting(question.meeting.id, description: description, projectID: projectID, event: event)
             }
         }
         return try #require(panel)
@@ -139,7 +139,7 @@ struct MeetingQuestionTests {
         isInCall = true
         poll(15, 40)
         poll(15, 41)
-        app.store.nameMeeting(try #require(app.book.runningTimeEntry).id, description: "Meeting: Kickoff", projectID: nil)
+        app.store.nameMeeting(try #require(app.book.runningTimeEntry).id, description: "Meeting: Kickoff", projectID: nil, event: nil)
         isInCall = false
         poll(15, 50)
         #expect(app.history.contains("15:40–15:50 Meeting: Kickoff"))

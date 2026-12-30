@@ -41,7 +41,7 @@ In the account **Timetrack Test**, where everything from here on happens:
   - Expected: macOS blocks it. After *System Settings › Privacy & Security › Open Anyway* it starts, as `README.md` describes.
 - [ ] **1.2** Look at the screen.
   - Expected: the introduction opens by itself, and the menu bar shows Timetrack's icon.
-- [ ] **1.3** Click through the introduction: create the Projects `Acme` and `Beta`, start `Prepare meeting @Acme` with ⌃⌥Space, and on the last page click "Allow Notifications" and allow them. Before you turn on "Launch at login?" there, look at *System Settings › General › Login Items & Extensions*.
+- [ ] **1.3** Click through the introduction: create the Projects `Acme` and `Beta`, start `Prepare meeting @Acme` with ⌃⌥Space, leave both questions about meetings as they are, and on the last page click "Allow Notifications" and allow them. Before you turn on "Launch at login?" there, look at *System Settings › General › Login Items & Extensions*.
   - Expected: "It is running!" appears after the start, "Allowed" after the permission. The menu bar icon changes. Timetrack is listed under the login items only once you turned it on.
 - [ ] **1.4** Type `stop` in the Input Line, quit Timetrack from its menu and open it again.
   - Expected: no warning by macOS and no introduction.
@@ -125,6 +125,31 @@ Needs the Microsoft Teams app and a second person or device to call. Turn on *Se
   - Expected: in the Report, `Desk work` is one Time Entry across the meeting. ⌘Z brings the meeting back.
 - [ ] **4a.5** Open the preview of a meeting and cancel it within 20 seconds.
   - Expected: nothing changes.
+
+## 4b. Calendar events
+
+Needs a Microsoft Exchange account whose events the Calendar app shows, and a private calendar with an event today. In Outlook, create for today one event that has passed, one that is ongoing, one in the future, a daily one, an all-day one and one that you decline. Wait until the Calendar app shows them.
+
+- [ ] **4b.1** Choose *Settings › Calendar › Connect…*, and choose "Don't Allow" when macOS asks.
+  - Expected: Settings says that Timetrack is not allowed to read the calendars. "Open System Settings…" opens *Privacy & Security › Calendars*.
+- [ ] **4b.2** Allow full access there, return and connect again.
+  - Expected: Settings shows "Connected" and lists all calendars with their accounts, except birthdays. Those of the Exchange account are turned on, the others and those of colleagues off.
+- [ ] **4b.3** Open the Report's Week and Day.
+  - Expected: the events have an outline and, where there is room, a calendar symbol; the all-day and the declined one and those of the private calendar are missing. They cannot be dragged. The Month shows none.
+- [ ] **4b.4** Take over the one that has passed (double-click) and the daily one of today, both with a Project. Take over the daily one of another past Day.
+  - Expected: the preview is that of a Planned Entry, with the title "Take Over Event". For the second daily one, the Project is preselected. One ⌘Z brings an event back.
+- [ ] **4b.5** Hide an event with the Delete key. In Outlook, move another one and a single occurrence of the daily one. When the Calendar app shows it, open the Report again.
+  - Expected: the hidden one stays away, the others have moved. Outlook itself is unchanged.
+- [ ] **4b.6** Turn Wi-Fi off, quit and start Timetrack, and open the Report.
+  - Expected: the events are still there.
+- [ ] **4b.7** With *Track Microsoft Teams meetings* on, take part in a Teams meeting of your calendar for a few minutes. Afterwards make an unscheduled call.
+  - Expected: the question is filled in with the event's title, or offers several when they overlap. After Return, the event has disappeared from the second layer. The unscheduled call is asked about with "Meeting: ".
+- [ ] **4b.8** Install a newer build and open the Report.
+  - Expected: the events are still there. If macOS has to ask again, the Report says so, and "Allow Access…" lets it ask; no prompt appears by itself.
+- [ ] **4b.9** Choose "Disconnect". Open *Settings › General › Introduction › Show Again*, go to "Do you have many meetings?", connect there and switch the question about Teams.
+  - Expected: the events disappear and come back, without those taken over or hidden, and from the same calendars as before. The page says "Connected", and Settings shows the same for both.
+- [ ] **4b.10** Under *Settings › Calendar*, turn the private calendar on and the Exchange one off, with the Report open. Quit and start Timetrack.
+  - Expected: the Report shows the private event at once and those of Exchange no longer, also after the start. Turning Exchange on again brings its events back, without those taken over or hidden.
 
 ## 5. Widgets
 
@@ -352,6 +377,12 @@ In the order of the plan. Timetrack:
 | Track Microsoft Teams meetings | Besprechungen in Microsoft Teams erfassen |
 | Teams meeting | Teams-Besprechung |
 | Part of “Desk work” | Gehört zu „Desk work“ |
+| Calendar (tab of Settings) | Kalender |
+| Connect… | Verbinden … |
+| Disconnect | Trennen |
+| Allow Access… | Zugriff erlauben … |
+| Open System Settings… | Systemeinstellungen öffnen … |
+| Hide | Ausblenden |
 | Now | Jetzt |
 | Today | Heute |
 | Not tracking | Keine Erfassung |

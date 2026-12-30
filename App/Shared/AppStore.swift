@@ -57,7 +57,7 @@ final class AppStore {
     }
     /// A setting gets its stored value back, which must not be stored again.
     @ObservationIgnored private var isRestoringSettings = false
-    /// Counts the changes to the real Activities, Time Entries, working hours and Project Summaries: `ProjectBook` is not observable, so
+    /// Counts the changes to the real Activities, Time Entries, Calendar Events, working hours and Project Summaries: `ProjectBook` is not observable, so
     /// views that show them read this to be updated.
     private(set) var historyRevision = 0
     /// The moment `data` or the history last changed or the Report was brought back; an open Report shows the running
@@ -85,10 +85,13 @@ final class AppStore {
     @ObservationIgnored let projectBook: ProjectBook
     /// Generates Project Summaries; observable itself.
     @ObservationIgnored let summarizer: Summarizer
+    /// Reads the user's calendar; observable itself.
+    @ObservationIgnored let calendarSync: CalendarSync
 
-    init(projectBook: ProjectBook, summaryGenerator: any SummaryGenerator) {
+    init(projectBook: ProjectBook, summaryGenerator: any SummaryGenerator, calendarProvider: any CalendarProvider) {
         self.projectBook = projectBook
         summarizer = Summarizer(book: projectBook, generator: summaryGenerator)
+        calendarSync = CalendarSync(book: projectBook, provider: calendarProvider)
         if let usesModel = LaunchOptions.summarizesWithModel { try? summarizer.setSummarizesWithModel(usesModel) }
         summarizesWithModel = projectBook.summarizesWithModel
         summaryLanguage = projectBook.summaryLanguage
@@ -102,6 +105,7 @@ final class AppStore {
         // of the settings not loaded yet over the user's values.
         self.settings = settings
         summarizer.onChange = { [weak self] in self?.historyChanged() }
+        calendarSync.onChange = { [weak self] in self?.historyChanged() }
     }
 
     // MARK: Saving
@@ -233,10 +237,18 @@ final class AppStore {
         }
     }
 
-    /// What taking over this Planned Entry would change.
-    func takeOverChanges(_ plan: PlannedEntryValue) -> [TakeOverChange] {
+    /// What taking over this would change.
+    func takeOverChanges(_ item: PlannedItem) -> [TakeOverChange] {
         _ = historyRevision
-        return projectBook.takeOverChanges(plan)
+        return projectBook.takeOverChanges(item)
+    }
+
+    /// The Project offered first when taking it over.
+    func preselectedProjectID(for item: PlannedItem) -> ProjectValue.ID? {
+        switch item {
+        case let .planned(plan): plan.projectID
+        case let .event(event): projectBook.preselectedProject(for: event)?.id
+        }
     }
 
     /// The Time Entries directly before and after this one, which it can be merged with.

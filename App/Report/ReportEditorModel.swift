@@ -13,8 +13,8 @@ final class ReportEditing {
     var creating: ReportEditorModel?
     /// The preview of filling gaps, shown as a sheet.
     var fillingGaps: GapFillRequest?
-    /// The Planned Entry being taken over, with the preview as a sheet.
-    var takingOver: PlannedEntryValue?
+    /// The Planned Entry or event being taken over, with the preview as a sheet.
+    var takingOver: PlannedItem?
     /// The one to take over once the editor's sheet has closed: only one sheet can be open.
     @ObservationIgnored private var takingOverNext: PlannedEntryValue.ID?
     /// The edited Project Summary waiting for the user to confirm that it is replaced.
@@ -39,6 +39,7 @@ final class ReportEditing {
         /// A Time Entry's part on one Day, by the Day's start.
         case timeEntry(TimeEntryValue.ID, day: Date)
         case planned(PlannedEntryValue.ID)
+        case event(CalendarEvent.ID)
     }
 
     struct Reveal: Equatable {
@@ -130,7 +131,7 @@ final class ReportEditing {
     /// Shows what taking it over changes. Nothing happens before its start.
     func beginTakingOver(_ id: PlannedEntryValue.ID) {
         guard store.requestEdit(), let plan = store.projectBook.plannedEntry(id), store.projectBook.canTakeOver(plan) else { return }
-        takingOver = plan
+        takingOver = .planned(plan)
     }
 
     /// The editor's sheet has closed.
@@ -140,14 +141,33 @@ final class ReportEditing {
         beginTakingOver(next)
     }
 
-    func takeOver(_ plan: PlannedEntryValue, projectID: ProjectValue.ID?) {
+    func takeOver(_ item: PlannedItem, projectID: ProjectValue.ID?) {
         guard store.requestEdit() else { return }
         let isSaved = store.attempt {
-            try store.editHistory(undoName: String(localized: "Take Over Planned Entry")) { book in
-                try book.takeOverPlannedEntry(plan.id, project: projectID.flatMap(book.project))
+            try store.editHistory(undoName: item.takeOverTitle) { book in
+                let project = projectID.flatMap(book.project)
+                switch item {
+                case let .planned(plan): try book.takeOverPlannedEntry(plan.id, project: project)
+                case let .event(event): try book.takeOver(event, project: project)
+                }
             }
         }
         if isSaved { takingOver = nil }
+    }
+
+    // MARK: Calendar Events
+
+    /// As for a Planned Entry; what a double-click does, since an event cannot be edited here.
+    func beginTakingOver(_ event: CalendarEvent) {
+        guard store.requestEdit() else { return }
+        guard store.projectBook.canTakeOver(event) else { return NSSound.beep() }
+        takingOver = .event(event)
+    }
+
+    /// Without confirmation: ⌘Z takes it back. The calendar itself never changes.
+    func hide(_ event: CalendarEvent) {
+        guard store.requestEdit() else { return }
+        applyEdit(undoName: String(localized: "Hide Event", comment: "Undo menu item's action")) { try $0.hide(event) }
     }
 
     // MARK: Selection
@@ -197,7 +217,7 @@ final class ReportEditing {
         daysOffEdit = DaysOffEdit(periodID: nil, first: days.lowerBound, last: days.upperBound)
     }
 
-    /// What the Return key does: edits the selected Time Entry, Planned Entry or Days Off, enters a Day Off on the selected Days.
+    /// What the Return key does: edits the selected Time Entry, Planned Entry or Days Off, takes over an event, enters a Day Off on the selected Days.
     /// `false` without a selection.
     func openSelection() -> Bool {
         switch selection {
@@ -211,6 +231,9 @@ final class ReportEditing {
         case let .planned(id):
             guard let plan = store.projectBook.plannedEntry(id) else { return false }
             open(.editPlanned(plan))
+        case let .event(id):
+            guard let event = store.projectBook.calendarEvent(id) else { return false }
+            beginTakingOver(event)
         case nil: return false
         }
         return true
@@ -251,12 +274,13 @@ final class ReportEditing {
         if selection == .daysOff(id) { deselect() }
     }
 
-    /// What the Delete key does; `nil` without a selected period, Time Entry or Planned Entry.
+    /// What the Delete key does; `nil` without a selected period, Time Entry, Planned Entry or event.
     var deleteSelection: (() -> Void)? {
         switch selection {
         case let .daysOff(id): { self.deleteDaysOff(id) }
         case let .timeEntry(id, day): { self.delete(id, on: day) }
         case let .planned(id): { self.deletePlanned(id) }
+        case let .event(id): { if let event = self.store.projectBook.calendarEvent(id) { self.hide(event) } }
         case .days, nil: nil
         }
     }

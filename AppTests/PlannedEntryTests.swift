@@ -154,10 +154,10 @@ struct PlannedEntryTests {
     @Test func takingOverShowsThePreviewAndIsOneUndoStep() throws {
         let history = app.history, plan = try plan(TestApp.at(11), TestApp.at(11, 30))
         editing.beginTakingOver(plan.id)
-        #expect(editing.takingOver == plan)
-        #expect(store.takeOverChanges(plan).map(\.activityDescription) == ["Write report"])
+        #expect(editing.takingOver == .planned(plan))
+        #expect(store.takeOverChanges(.planned(plan)).map(\.activityDescription) == ["Write report"])
         #expect(app.history == history)
-        editing.takeOver(plan, projectID: app.acme)
+        editing.takeOver(.planned(plan), projectID: app.acme)
         #expect(editing.takingOver == nil)
         #expect(app.history == history[..<2] + ["10:40–11:00 Write report", "11:00–11:30 Meeting @Acme", "11:30–12:00 Write report"] + history[3...])
         #expect(plans.isEmpty)
@@ -169,7 +169,7 @@ struct PlannedEntryTests {
 
     @Test func anOngoingOneIsBooked() throws {
         let plan = try plan(TestApp.at(14, 30), TestApp.at(16))
-        editing.takeOver(plan, projectID: nil)
+        editing.takeOver(.planned(plan), projectID: nil)
         #expect(app.history.suffix(2) == ["14:00–14:30 Fix login @Acme", "14:30– Meeting"])
         #expect(app.book.bookedUntil == TestApp.at(16))
     }
@@ -185,8 +185,8 @@ struct PlannedEntryTests {
         // Only once the editor's sheet has closed.
         #expect(editing.takingOver == nil)
         editing.sheetClosed()
-        #expect(editing.takingOver?.description == "Lunch talk")
-        #expect(editing.takingOver?.projectID == app.acme)
+        #expect(editing.takingOver?.title == "Lunch talk")
+        #expect(editing.takingOver.flatMap(store.preselectedProjectID) == app.acme)
         editing.takingOver = nil
         editing.sheetClosed()
         #expect(editing.takingOver == nil)
@@ -201,7 +201,7 @@ struct PlannedEntryTests {
     @Test func aFailedSaveKeepsThePreviewOpen() throws {
         let history = app.history, plan = try plan(TestApp.at(11), TestApp.at(11, 30))
         editing.beginTakingOver(plan.id)
-        app.whileSavingFails { editing.takeOver(plan, projectID: nil) }
+        app.whileSavingFails { editing.takeOver(.planned(plan), projectID: nil) }
         #expect(editing.takingOver != nil)
         #expect(app.history == history)
         #expect(app.failures == ["The change could not be saved."])

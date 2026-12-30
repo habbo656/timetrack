@@ -3,7 +3,7 @@ import KeyboardShortcuts
 import SwiftUI
 import TimetrackCore
 
-/// The introduction for new users (#81): sets up the first Projects and starts the first Activity in four steps.
+/// The introduction for new users (#81): sets up the first Projects and starts the first Activity in five steps.
 struct IntroductionView: View {
     let model: IntroductionModel
     /// The Project name being typed. Kept here, so that Return creates the Project before it leads to the next step.
@@ -16,6 +16,7 @@ struct IntroductionView: View {
                 case .welcome: WelcomeStep()
                 case .projects: ProjectsStep(model: model, name: $projectName)
                 case .start: StartStep(model: model)
+                case .meetings: MeetingsStep(store: model.store)
                 case .tips: TipsStep(model: model)
                 }
             }
@@ -284,6 +285,126 @@ private struct KeyCaps: View {
     }
 }
 
+/// Something the app does only if the user wants it, with the control to answer.
+private struct Question<Answer: View>: View {
+    let symbol: String
+    let title: LocalizedStringKey
+    let text: Text
+    let answer: Answer
+
+    init(_ symbol: String, _ title: LocalizedStringKey, _ text: Text, @ViewBuilder answer: () -> Answer) {
+        self.symbol = symbol
+        self.title = title
+        self.text = text
+        self.answer = answer()
+    }
+
+    init(_ symbol: String, _ title: LocalizedStringKey, _ text: LocalizedStringKey, @ViewBuilder answer: () -> Answer) {
+        self.init(symbol, title, Text(text), answer: answer)
+    }
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: symbol).font(.system(size: 20)).foregroundStyle(.tint).frame(width: 24).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).fontWeight(.semibold)
+                text
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 12)
+            answer
+        }
+    }
+}
+
+private extension View {
+    /// Around the questions of a step.
+    func questionBox() -> some View {
+        padding(12).overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.separator))
+    }
+}
+
+// MARK: Meetings
+
+private struct MeetingsStep: View {
+    let store: AppStore
+    @Environment(\.openURL) private var openURL
+    private var calendar: CalendarSync { store.calendarSync }
+
+    var body: some View {
+        VStack(spacing: 22) {
+            StepHeader(title: "Do you have many meetings?",
+                       text: "Timetrack can help you track them. You can change both at any time in Settings.")
+            MeetingPicture()
+                .frame(maxWidth: .infinity)
+                .frame(height: 92)
+                .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 10))
+                .accessibilityHidden(true)
+            VStack(spacing: 10) {
+                Question("calendar", "Show calendar events?", calendarText) { calendarAnswer }
+                Divider()
+                Question("video", "Track Teams meetings?",
+                         "Timetrack then tracks your calls and asks afterwards what they were about. It only notices that Teams uses the microphone, and never listens.") {
+                    Toggle("Track Microsoft Teams meetings", isOn: Bindable(store).settings.tracksMeetings)
+                        .toggleStyle(.switch)
+                        .labelsHidden()
+                }
+            }
+            .questionBox()
+        }
+        .onChange(of: calendar.problem) { _, problem in
+            if let problem { VoiceOver.announce(problem.notice) }
+        }
+        .onChange(of: calendar.isConnected) { _, isConnected in
+            if isConnected { VoiceOver.announce(String(localized: "Connected")) }
+        }
+    }
+
+    private var calendarText: Text {
+        if let problem = calendar.problem { return Text(verbatim: problem.notice) }
+        return Text("The Report then shows the events of your Calendar app, and you can take them over. You choose the calendars in Settings. Timetrack never changes them.")
+    }
+
+    @ViewBuilder private var calendarAnswer: some View {
+        if calendar.isConnecting {
+            ProgressView().controlSize(.small)
+        } else if calendar.isConnected, calendar.problem == nil {
+            Label("Connected", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+        } else {
+            VStack(alignment: .trailing, spacing: 6) {
+                if let url = calendar.problem?.systemSettings {
+                    Button("Open System Settings…") { openURL(url) }
+                }
+                Button("Connect…") { Task { await calendar.connect() } }
+            }
+        }
+    }
+}
+
+/// An event that becomes tracked time.
+private struct MeetingPicture: View {
+    var body: some View {
+        HStack(spacing: 14) {
+            block(.primary)
+                .background(.quaternary, in: RoundedRectangle(cornerRadius: 5))
+                .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(.secondary, lineWidth: 1))
+            Image(systemName: "arrow.right").font(.title3.bold()).foregroundStyle(.secondary)
+            block(.white).background(.blue.gradient, in: RoundedRectangle(cornerRadius: 5))
+        }
+    }
+
+    private func block(_ color: Color) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: "calendar")
+            Capsule().fill(color.opacity(0.6)).frame(width: 60, height: 7)
+        }
+        .foregroundStyle(color)
+        .frame(width: 124, height: 44)
+    }
+}
+
 // MARK: Tips
 
 private struct TipsStep: View {
@@ -323,7 +444,7 @@ private struct TipsStep: View {
 
     private var questions: some View {
         VStack(spacing: 10) {
-            question("bell.badge", "Forgot to start?", model.notifications == .denied
+            Question("bell.badge", "Forgot to start?", model.notifications == .denied
                 ? "Notifications are off. You can allow them in System Settings under Notifications."
                 : "Timetrack can remind you when you work and nothing is tracked. It sends no other notifications.") {
                 switch model.notifications {
@@ -333,7 +454,7 @@ private struct TipsStep: View {
                 }
             }
             Divider()
-            question("power", "Launch at login?", needsApproval
+            Question("power", "Launch at login?", needsApproval
                 ? "Allow Timetrack under Login Items in System Settings to launch it at login."
                 : "Timetrack is then always ready, and no working time is missed. You can change this in Settings.") {
                 Toggle("Launch at login", isOn: Bindable(model.store).settings.launchesAtLogin)
@@ -341,28 +462,11 @@ private struct TipsStep: View {
                     .labelsHidden()
             }
         }
-        .padding(12)
-        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.separator))
+        .questionBox()
     }
 
     private var needsApproval: Bool {
         model.store.settings.launchesAtLogin && !LaunchOptions.usesIsolatedStore && LoginItem.needsApproval
-    }
-
-    private func question(_ symbol: String, _ title: LocalizedStringKey, _ text: LocalizedStringKey,
-                          @ViewBuilder answer: () -> some View) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: symbol).font(.system(size: 20)).foregroundStyle(.tint).frame(width: 24).accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).fontWeight(.semibold)
-                Text(text)
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: 12)
-            answer()
-        }
     }
 }
 

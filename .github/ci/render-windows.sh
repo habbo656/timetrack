@@ -47,15 +47,18 @@ all_windows() {
   names=()
   window report-day report --report-period day
   window report-week report --report-period week
+  window report-calendar report --report-period day --calendar update
   window report-month report --report-period month
   window report-editor report-editor --report-editor edit
   window take-over report-editor --report-editor take-over
+  window settings-calendar settings --settings-tab calendar --calendar connected
   window projects projects
   local tab
   for tab in general tracking report export hours; do
     window "settings-$tab" settings --settings-tab "$tab"
   done
   window introduction introduction --introduction welcome
+  window introduction-meetings introduction --introduction meetings
   window away-time away-time
   window menu-header menu-header
   window widgets widgets

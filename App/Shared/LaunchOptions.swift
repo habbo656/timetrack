@@ -39,7 +39,7 @@ enum LaunchOptions {
         value(after: "--menu-bar-display").flatMap(AppSettings.MenuBarDisplay.init(rawValue:))
     }
 
-    /// `--introduction welcome|projects|start|tips` opens the introduction at that step, in an isolated run. Its store is empty,
+    /// `--introduction welcome|projects|start|meetings|tips` opens the introduction at that step, in an isolated run. Its store is empty,
     /// as for a new user, unless `--tracking on|off` asks for the demo Projects and history.
     static var introduction: IntroductionModel.Step? {
         value(after: "--introduction").flatMap(IntroductionModel.Step.init(rawValue:))
@@ -51,7 +51,7 @@ enum LaunchOptions {
     /// `--project new|<name>` pre-selects that Project, for the `projects` snapshot.
     static var project: String? { value(after: "--project") }
 
-    /// `--settings-tab general|tracking|report|export|hours` opens Settings on that tab.
+    /// `--settings-tab general|tracking|calendar|report|export|hours` opens Settings on that tab.
     static var settingsTab: SettingsView.Tab? {
         value(after: "--settings-tab").flatMap(SettingsView.Tab.init(rawValue:))
     }
@@ -98,9 +98,15 @@ enum LaunchOptions {
     /// Only in isolated runs.
     static var meeting: Meeting? { usesIsolatedStore ? value(after: "--meeting").flatMap(Meeting.init(rawValue:)) : nil }
 
+    /// `--calendar connected|denied|update|no-calendar` connects a simulated calendar in that state;
+    /// `update`: macOS has to ask again; `no-calendar`: connecting fails. Only in isolated runs, whose calendar is always simulated.
+    static var calendar: SimulatedCalendar.State? {
+        usesIsolatedStore ? value(after: "--calendar").flatMap(SimulatedCalendar.State.init(rawValue:)) : nil
+    }
+
     /// `--report-editor edit|running|create|split|activity|overlap|fill-gaps|day-off|days-off|plan|take-over` opens that editor in the Report
     /// (`overlap`: an edit refused for overlapping; `fill-gaps`: the preview of filling gaps; `day-off`: a new Day Off on the
-    /// Report's Day; `days-off`: the latest period; `plan`: today's Planned Entry that `--input-text`
+    /// Report's Day; `days-off`: the latest period; `plan`: today's Planned Entry or event that `--input-text`
     /// names, otherwise the first; `take-over`: taking that one over), for the `report-editor` snapshot. Only in isolated runs: `overlap` applies its edit.
     static var reportEditor: String? { usesIsolatedStore ? value(after: "--report-editor") : nil }
 

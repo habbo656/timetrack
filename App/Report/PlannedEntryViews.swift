@@ -1,7 +1,8 @@
 import SwiftUI
 import TimetrackCore
 
-/// A Planned Entry in the Timeline: paler than tracked time, with its Project's colour as a bar at the left.
+/// A Planned Entry or Calendar Event in the Timeline: paler than tracked time. A Planned Entry has its Project's colour as
+/// a bar at the left, an event an outline and a calendar symbol.
 struct PlannedBlock: View {
     let segment: PlannedSegment
     let size: CGSize
@@ -15,8 +16,8 @@ struct PlannedBlock: View {
     @State private var hoveredEdge: TimeEntryEdge?
 
     var body: some View {
-        let entry = segment.entry, color = Color.project(segment.project)
-        let isSelected = editing.selection == .planned(entry.id)
+        let item = segment.item, color = Color.project(segment.project)
+        let isSelected = editing.selection == item.selection
         // Opaque, since it may cover others while it is dragged.
         let background = SRGBColor(color, in: environment)
             .over(SRGBColor(Color(nsColor: .windowBackgroundColor), in: environment), opacity: isSelected || isDragPreview ? 0.38 : 0.2)
@@ -24,13 +25,17 @@ struct PlannedBlock: View {
         let layout = isShort ? AnyLayout(HStackLayout(spacing: 4)) : AnyLayout(VStackLayout(alignment: .leading, spacing: 1))
         layout {
             if isDragPreview { Text(verbatim: segment.timeRange).lineLimit(1).layoutPriority(1) }
-            Text(verbatim: entry.description).fontWeight(.medium).lineLimit(isShort ? 1 : 2)
+            HStack(alignment: .firstTextBaseline, spacing: 3) {
+                // In a narrow block, the title needs the room; the outline marks an event as well.
+                if isEvent, textArea.width >= 60 { Image(systemName: "calendar") }
+                Text(verbatim: item.title).fontWeight(.medium).lineLimit(isShort ? 1 : 2)
+            }
             if !isDragPreview, !isShort { Text(verbatim: segment.timeRange).lineLimit(1) }
         }
         .font(.caption)
         .foregroundStyle(Color(background.textColor))
         // Beside the coloured bar.
-        .padding(.leading, textArea.minX > 0 ? 4 : 8)
+        .padding(.leading, textArea.minX > 0 || isEvent ? 4 : 8)
         .padding(.trailing, 3)
         .padding(.vertical, textArea.height < 32 ? 1 : 3)
         .frame(width: textArea.width, height: textArea.height, alignment: .topLeading)
@@ -39,31 +44,47 @@ struct PlannedBlock: View {
         .padding(.top, textArea.minY)
         .frame(width: size.width, height: size.height, alignment: .topLeading)
         .background(Color(background))
-        .overlay(alignment: .leading) { color.frame(width: 4) }
+        .overlay(alignment: .leading) { if !isEvent { color.frame(width: 4) } }
         .overlay {
+            if isEvent, !isSelected { RoundedRectangle(cornerRadius: 5).strokeBorder(.secondary, lineWidth: 1) }
             if isSelected { RoundedRectangle(cornerRadius: 5).strokeBorder(.primary, lineWidth: 2) }
         }
         .clipShape(RoundedRectangle(cornerRadius: 5))
         .contentShape(Rectangle())
         .calendarClicks(pressOpens: true) {
-            if !dragging.suppressesClicks { editing.select(.planned(entry.id)) }
+            if !dragging.suppressesClicks { editing.select(item.selection) }
         } doubleClick: {
-            if !dragging.suppressesClicks { editing.open(.editPlanned(entry)) }
+            guard !dragging.suppressesClicks else { return }
+            switch item {
+            case let .planned(entry): editing.open(.editPlanned(entry))
+            case let .event(event): editing.beginTakingOver(event)
+            }
         } menu: {
-            PlannedEntryMenu(entry: entry)
+            switch item {
+            case let .planned(entry): PlannedEntryMenu(entry: entry)
+            case let .event(event): CalendarEventMenu(event: event)
+            }
         }
         .onContinuousHover { phase in
             hoveredEdge = if case let .active(point) = phase { segment.edge(at: point.y, height: size.height) } else { nil }
         }
         .pointerStyle(hoveredEdge.map { .frameResize(position: $0 == .start ? .top : .bottom) })
-        .opacity(!isDragPreview && dragging.planned?.id == entry.id ? 0.3 : 1)
+        .opacity(!isDragPreview && dragging.planned?.id == segment.id ? 0.3 : 1)
         .help(tooltip)
         .accessibilityLabel(Text(verbatim: tooltip.replacing("\n", with: ", ")))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
+    private var isEvent: Bool {
+        if case .event = segment.item { true } else { false }
+    }
+
     private var tooltip: String {
-        let title = String(localized: "Planned: \(segment.entry.description)", comment: "Tooltip of a Planned Entry in the Timeline")
+        if isEvent {
+            let title = String(localized: "Calendar event: \(segment.item.title)", comment: "Tooltip of a calendar event in the Timeline")
+            return "\(title)\n\(segment.timeRange)"
+        }
+        let title = String(localized: "Planned: \(segment.item.title)", comment: "Tooltip of a Planned Entry in the Timeline")
         return "\(title)\n\(segment.timeRange)\n\(Format.projectName(segment.project))"
     }
 }
@@ -82,16 +103,41 @@ private struct PlannedEntryMenu: View {
     }
 }
 
-/// Taking over a Planned Entry: its Project, and what becomes of the tracked time it overlaps.
+private struct CalendarEventMenu: View {
+    let event: CalendarEvent
+    @Environment(ReportEditing.self) private var editing
+
+    var body: some View {
+        if editing.store.projectBook.canTakeOver(event) {
+            Button("Take Over…") { editing.beginTakingOver(event) }
+            Divider()
+        }
+        Button("Hide") { editing.hide(event) }
+    }
+}
+
+extension PlannedItem {
+    /// Of the preview and of the undo step.
+    var takeOverTitle: String {
+        switch self {
+        case .planned: String(localized: "Take Over Planned Entry")
+        case .event: String(localized: "Take Over Event", comment: "Title of the preview, and undo menu item's action")
+        }
+    }
+}
+
+/// Taking over a Planned Entry or event: its Project, and what becomes of the tracked time it overlaps.
 struct TakeOverView: View {
-    let plan: PlannedEntryValue
+    let item: PlannedItem
     let editing: ReportEditing
+    private let preselectedProjectID: ProjectValue.ID?
     @State private var projectID: ProjectValue.ID?
 
-    init(plan: PlannedEntryValue, editing: ReportEditing) {
-        self.plan = plan
+    init(item: PlannedItem, editing: ReportEditing) {
+        self.item = item
         self.editing = editing
-        _projectID = State(initialValue: plan.projectID)
+        preselectedProjectID = editing.store.preselectedProjectID(for: item)
+        _projectID = State(initialValue: preselectedProjectID)
     }
 
     var body: some View {
@@ -103,23 +149,23 @@ struct TakeOverView: View {
     }
 
     private var content: some View {
-        let changes = editing.store.takeOverChanges(plan)
+        let changes = editing.store.takeOverChanges(item)
         return VStack(alignment: .leading, spacing: 14) {
-            Text("Take Over Planned Entry").font(.headline)
+            Text(verbatim: item.takeOverTitle).font(.headline)
             VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: plan.description).fontWeight(.medium)
+                Text(verbatim: item.title).fontWeight(.medium)
                 Group {
-                    if editing.store.projectBook.isOngoing(plan) {
-                        Text("Runs from \(Format.time(plan.start)), booked until \(Format.time(plan.end))")
+                    if editing.store.projectBook.isOngoing(item) {
+                        Text("Runs from \(Format.time(item.start)), booked until \(Format.time(item.end))")
                     } else {
-                        Text(verbatim: "\(Format.time(plan.start))–\(Format.time(plan.end))")
+                        Text(verbatim: "\(Format.time(item.start))–\(Format.time(item.end))")
                     }
                 }
                 .foregroundStyle(.secondary)
             }
             Picker("Project", selection: $projectID) {
                 Text("No Project").tag(ProjectValue.ID?.none)
-                ForEach(editing.store.data.projects.filter { !$0.isArchived || $0.id == plan.projectID }) {
+                ForEach(editing.store.data.projects.filter { !$0.isArchived || $0.id == preselectedProjectID }) {
                     Text(verbatim: Format.projectName($0)).tag(Optional($0.id))
                 }
             }
@@ -137,7 +183,7 @@ struct TakeOverView: View {
             HStack {
                 Spacer()
                 Button("Cancel", role: .cancel) { editing.takingOver = nil }.keyboardShortcut(.cancelAction)
-                Button("Take Over") { editing.takeOver(plan, projectID: projectID) }.keyboardShortcut(.defaultAction)
+                Button("Take Over") { editing.takeOver(item, projectID: projectID) }.keyboardShortcut(.defaultAction)
             }
         }
     }

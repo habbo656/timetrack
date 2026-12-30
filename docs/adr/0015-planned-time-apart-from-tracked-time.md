@@ -1,6 +1,6 @@
 # Planned time is stored apart from tracked time
 
-The Timeline shows planned time as a second layer (#1), later also Outlook events (#3). A Planned Entry is a model of its own, `StoredPlannedEntry`, with its own description and Project id. Tracking only ever writes time up to now, so a running Time Entry and a plan never collide.
+The Timeline shows planned time as a second layer (#1), and Calendar Events (#3, `docs/adr/0016-calendar-events-read-through-macos-calendar.md`). A Planned Entry is a model of its own, `StoredPlannedEntry`, with its own description and Project id. Tracking only ever writes time up to now, so a running Time Entry and a plan never collide.
 
 A flag on `TimeEntry` was rejected. Time Entries never overlap and never lie in the future, and every query relies on that: Report, Overtime Balance, Project Summaries, export, Fill Gaps, suggestions and widgets would each have to leave planned ones out, and forgetting one would count time nobody worked. A Planned Entry also has no Activity, since an Activity exists only as long as it has Time Entries and is suggested in the Input Line.
 

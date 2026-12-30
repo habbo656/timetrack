@@ -42,6 +42,7 @@ Runs with `--snapshot`, `--describe-menubar`, `--introduction` or `--now` are is
 Isolated runs also
 
 - do not watch for Teams calls (`CallMonitor`)
+- use simulated calendars, never the user's; "Connect…" succeeds at once
 - do not watch idle time, lock or sleep (`AwayMonitor`), since the pinned clock does not match the system idle time
 - show no no-timer reminder notifications (the app asks for notification permission in the introduction or when the first reminder is due, not at launch)
 - record no heartbeat and skip crash recovery at launch
@@ -69,8 +70,8 @@ Isolated runs also
 | `meeting` | The Input Line asking about a Teams meeting | `--meeting`, `--input-text` |
 | `discard-hint` | The hint after a Time Entry under a minute was discarded: starts the `--input-text` Activity, default "Fix login", and stops it in the same pinned minute | `--input-text` |
 | `projects` | The Projects window | `--project` |
-| `settings` | The Settings window or one of its dialogs | `--settings-tab`, `--export-template`, `--target-hours`, `--overtime-balance`, `--input-text`, `--shortcut-conflict` |
-| `introduction` | The introduction | `--introduction`, `--shortcut-conflict` |
+| `settings` | The Settings window or one of its dialogs | `--settings-tab`, `--calendar`, `--export-template`, `--target-hours`, `--overtime-balance`, `--input-text`, `--shortcut-conflict` |
+| `introduction` | The introduction | `--introduction`, `--calendar` (step `meetings`), `--shortcut-conflict` |
 | `widgets` | All widgets in all their states, in one picture | |
 
 ## Options
@@ -84,6 +85,7 @@ Isolated runs also
 | `--describe-menubar` | Prints icon, title, tooltip and menu as text and quits |
 | `--tracking on\|off` | Starts with the demo Time Entry running or stopped. The demo history is seeded into the isolated store, so the menu bar shows the running Time Entry and the Input Line suggests its Activities |
 | `--submit "<text>"` | Submits that text to the Input Line at launch (`--submit stop` stops), before the snapshot or `--describe-menubar` |
+| `--calendar connected\|denied\|update\|no-calendar` | Connects the simulated calendars, which then are in that state (`denied`: the access was withdrawn; `update`: macOS has to ask again; `no-calendar`: connecting fails). Without it, no calendar is connected. For `report`, `report-editor`, `settings`, `introduction` and `meeting` |
 | `--booked on` | Books the running Time Entry until the next half hour, for `--describe-menubar` and `menu-header` |
 | `--menu-bar-display icon\|duration\|total` | Sets the initial menu bar display |
 | `-AppleLanguages "(de)" -AppleLocale de_DE` | Renders in German. Append it, like the next one |
@@ -109,8 +111,8 @@ Isolated runs also
 | `fill-gaps` | The preview of filling gaps with the limit raised to 60 minutes, since the demo history has only long gaps |
 | `day-off` | The dialog for a new Day Off |
 | `days-off` | The dialog for an existing period |
-| `plan` | The editor of today's first Planned Entry, or of the one `--input-text` names, e.g. `Customer demo` |
-| `take-over` | The preview of taking that one over; at 15:20, `Customer demo` is ongoing |
+| `plan` | The editor of today's first Planned Entry, or of the one `--input-text` names, e.g. `Customer demo`. For an event, as `take-over` |
+| `take-over` | The preview of taking that one over; at 15:20, `Customer demo` is ongoing. With `--calendar connected`, also an event, e.g. `Design sync` |
 
 ### Input Line, Away Time and Projects
 
@@ -120,18 +122,18 @@ Isolated runs also
 | `--type-text "@be"` | With `report-editor` or `away-time` (`--away-choice new`): types that at the end of the Activity field, which opens the list of Projects (`App/Shared/ProjectTextField.swift`; a child window, drawn into the picture) |
 | `--away-choice last\|new\|existing\|discard` | Pre-selects an option of the Away Time dialog |
 | `--away-cause lock\|crash` | `crash` replaces the lock (default) by a crash: the last heartbeat 25 minutes ago and a launch now |
-| `--meeting ended\|several` | Simulates one or two Teams meetings that just ended, during the running demo Time Entry, and asks about them. Also without `--snapshot`, to click through it. Shows nothing with `--tracking off` |
+| `--meeting ended\|several` | Simulates one or two Teams meetings that just ended, during the running demo Time Entry, and asks about them. Also without `--snapshot`, to click through it. Shows nothing with `--tracking off`. With `--calendar connected`, two events fit the one meeting (`ended`) and one the first of `several` |
 | `--project new\|<name>` | Pre-selects in the Projects window (demo Projects: Acme, Internal, Website and the archived Legacy) |
 
 ### Settings and introduction
 
 | Option | Effect |
 | --- | --- |
-| `--settings-tab general\|tracking\|report\|export\|hours` | Picks the tab |
+| `--settings-tab general\|tracking\|calendar\|report\|export\|hours` | Picks the tab |
 | `--export-template "<text>"` | Replaces the Export Template, e.g. by a faulty one |
 | `--target-hours planned\|change\|edit` | With the `hours` tab: plans a change of the Target Hours. `change` and `edit` snapshot the dialog for new ones or for the planned change instead of the window |
 | `--overtime-balance set\|change` | With the `hours` tab: sets the Overtime Balance to −3:15 a month ago. `change` snapshots its dialog, whose balance `--input-text` replaces, e.g. by an invalid one |
-| `--introduction welcome\|projects\|start\|tips` | Picks the step. Also without `--snapshot`, to click through it on an isolated store. The store is empty, as for a new user; `--tracking on\|off` fills it with the demo history |
+| `--introduction welcome\|projects\|start\|meetings\|tips` | Picks the step. Also without `--snapshot`, to click through it on an isolated store. The store is empty, as for a new user; `--tracking on\|off` fills it with the demo history |
 | `--shortcut-conflict input-source\|other` | With `introduction` (step `start`) or `settings`: pretends that macOS uses the shortcut of the Input Line itself, which shows the notice about it |
 
 ## When something goes wrong
