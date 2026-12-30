@@ -19,6 +19,9 @@ struct SettingsView: View {
         }
     }
 
+    /// Names the window's saved position.
+    static let windowName = "SettingsWindow"
+
     @Bindable var store: AppStore
     let showIntroduction: () -> Void
     @State private var tab = LaunchOptions.settingsTab ?? .general
@@ -137,6 +140,8 @@ struct SettingsView: View {
             }
             Section("Project Summaries") {
                 Toggle("Summarize with AI", isOn: $store.summarizesWithModel)
+                LanguageModelRows(settings: store.languageModel)
+                    .disabled(!store.summarizesWithModel)
                 Picker("Language", selection: $store.summaryLanguage) {
                     ForEach(SummaryLanguage.allCases, id: \.self) { language in
                         switch language {

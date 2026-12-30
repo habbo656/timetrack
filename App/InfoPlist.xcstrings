@@ -18,6 +18,24 @@
           }
         }
       }
+    },
+    "NSLocalNetworkUsageDescription" : {
+      "comment" : "Shown by macOS when it asks for access to the local network",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Timetrack verbindet sich mit dem Computer, dessen Adresse du für Ollama eingegeben hast, um Projektzusammenfassungen zu schreiben."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Timetrack connects to the computer whose address you entered for Ollama, to write Project Summaries."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

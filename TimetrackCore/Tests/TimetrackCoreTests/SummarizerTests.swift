@@ -8,9 +8,16 @@ private final class FakeGenerator: SummaryGenerator {
     struct Failure: Error {}
 
     var availability = SummaryAvailability.available
+    /// How often the availability was asked for.
+    private(set) var checks = 0
     private(set) var requests: [SummaryRequest] = []
     /// What the model answers; asked for each request.
     var answer: (SummaryRequest) throws -> [String] = { _ in ["Generated"] }
+
+    func availability() async -> SummaryAvailability {
+        checks += 1
+        return availability
+    }
 
     func waitWhilePreparing() async throws {
         while availability == .preparing { try await Task.sleep(for: .milliseconds(1)) }
@@ -31,13 +38,14 @@ struct SummarizerTests {
     let book: ProjectBook
     let acme: Project
     private let generator = FakeGenerator()
+    let ollama = FakeOllama()
     let summarizer: Summarizer
 
     init() throws {
         let clock = clock
         book = try ProjectBook(inMemory: true, clock: { clock.now })
         acme = try book.createProject(name: "Acme", description: nil, colorHex: "#3B82F6")
-        summarizer = Summarizer(book: book, generator: generator)
+        summarizer = Summarizer(book: book, generator: generator, ollama: Ollama(connection: ollama))
     }
 
     func at(day: Int = 0, _ hour: Int = 0, _ minute: Int = 0) -> Date {
@@ -289,7 +297,7 @@ struct SummarizerTests {
         do {
             let book = try ProjectBook(url: url)
             #expect(book.summarizesWithModel)
-            try Summarizer(book: book, generator: generator).setSummarizesWithModel(false)
+            try Summarizer(book: book, generator: generator, ollama: Ollama(connection: ollama)).setSummarizesWithModel(false)
         }
         #expect(try !ProjectBook(url: url).summarizesWithModel)
     }
@@ -514,5 +522,201 @@ struct SummarizerTests {
         await run.value
         #expect(summary(acme) == ProjectSummary(bullets: ["Fix login"], isEdited: false, isPlainList: true, isOutdated: false))
         #expect(summarizer.notice == nil)
+    }
+
+    // MARK: Ollama (ticket #161)
+
+    func useOllama(model: String? = "gemma4:latest") throws {
+        try summarizer.setLanguageModelSource(.ollama)
+        try summarizer.setOllamaModel(model)
+    }
+
+    /// Lets Ollama work on its answer until its task is cancelled.
+    func letOllamaTakeLong() {
+        ollama.on("/api/chat") {
+            try await Task.sleep(for: .seconds(3600))
+            return (200, Data())
+        }
+    }
+
+    @Test func appleIntelligenceIsTheDefaultAndOllamaIsNotContacted() async throws {
+        #expect(book.languageModelSource == .appleIntelligence)
+        #expect(book.ollamaAddress.text == "http://localhost:11434")
+        #expect(book.ollamaModel == nil)
+        try track("Fix login @Acme", from: at(9), to: at(10))
+        await summarize()
+        #expect(summary(acme)?.bullets == ["Generated"])
+        #expect(generator.requests.count == 1)
+        #expect(ollama.requests.isEmpty)
+    }
+
+    @Test func theChoiceTheAddressAndTheModelPersist() throws {
+        let url = URL.temporaryDirectory.appending(path: "SummarizerTests-\(UUID().uuidString).store")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let address = try #require(OllamaAddress("https://ollama.example.com"))
+        do {
+            let summarizer = Summarizer(book: try ProjectBook(url: url), generator: generator, ollama: Ollama(connection: ollama))
+            try summarizer.setLanguageModelSource(.ollama)
+            try summarizer.setOllamaAddress(address)
+            try summarizer.setOllamaModel("gemma4:latest")
+        }
+        let book = try ProjectBook(url: url)
+        #expect(book.languageModelSource == .ollama)
+        #expect(book.ollamaAddress == address)
+        #expect(book.ollamaModel == "gemma4:latest")
+    }
+
+    @Test func ollamaWritesAtTheChosenAddressWithPromptAndLanguage() async throws {
+        try track("Fix login @Acme", from: at(9), to: at(10))
+        try useOllama()
+        try summarizer.setOllamaAddress(try #require(OllamaAddress("http://192.168.1.5:11434")))
+        try book.setSummaryPrompt("Be brief.")
+        try book.setSummaryLanguage(.german)
+        try ollama.write(#"{"bulletPoints": ["Login repariert", "Tests geschrieben"]}"#)
+
+        await summarize()
+
+        // Never more bullet points than Activities.
+        #expect(summary(acme) == ProjectSummary(bullets: ["Login repariert"], isEdited: false, isPlainList: false, isOutdated: false))
+        #expect(generator.checks == 0)
+        #expect(ollama.requests.allSatisfy { $0.url?.host() == "192.168.1.5" })
+        let sent = String(decoding: try #require(ollama.chats.first?.httpBody), as: UTF8.self)
+        #expect(sent.contains("Be brief."))
+        #expect(sent.contains("You MUST respond in German."))
+        #expect(sent.contains("- Fix login (60 minutes)"))
+    }
+
+    @Test(arguments: [OllamaProblem.notReachable, .needsHTTPS, .notOllama, .noModelSelected, .modelMissing("gone")])
+    func withoutOllamaTheActivitiesAreListedAndTheReasonIsNoted(problem: OllamaProblem) async throws {
+        try track("Fix login @Acme", from: at(9), to: at(10))
+        try useOllama()
+        switch problem {
+        case .notReachable: ollama.on("/api/tags") { throw URLError(.cannotConnectToHost) }
+        case .needsHTTPS: ollama.on("/api/tags") { throw URLError(.appTransportSecurityRequiresSecureConnection) }
+        case .notOllama: ollama.on("/api/tags", "Not found", status: 404)
+        case .noModelSelected: try summarizer.setOllamaModel(nil)
+        case let .modelMissing(name): try summarizer.setOllamaModel(name)
+        }
+
+        await summarize()
+
+        #expect(summary(acme) == ProjectSummary(bullets: ["Fix login"], isEdited: false, isPlainList: true, isOutdated: false))
+        #expect(summarizer.notice == .unavailable(.ollama(problem)))
+        #expect(summarizer.phase == .idle)
+        // Never the Apple model instead.
+        #expect(generator.checks == 0)
+        #expect(ollama.chats.isEmpty)
+    }
+
+    /// The Plain Lists are there already, but the user should know why they stay.
+    @Test func tryingAgainWithoutOllamaNotesTheReasonAgain() async throws {
+        try track("Fix login @Acme", from: at(9), to: at(10))
+        try useOllama(model: nil)
+        await summarize()
+        await summarize()
+        #expect(summarizer.notice == .unavailable(.ollama(.noModelSelected)))
+    }
+
+    @Test func onceOllamaIsAvailableAgainItReplacesThePlainLists() async throws {
+        try track("Fix login @Acme", from: at(9), to: at(10))
+        try useOllama(model: nil)
+        await summarize()
+        #expect(summary(acme)?.isPlainList == true)
+        try summarizer.setOllamaModel("gemma4:latest")
+        #expect(summarizer.notice == nil)
+        await summarize()
+        #expect(summary(acme)?.bullets == ["Generated"])
+        #expect(summary(acme)?.isPlainList == false)
+    }
+
+    @Test func aFailureOfOllamaLeavesTheSummaryAloneAndIsCounted() async throws {
+        try track("Fix login @Acme", from: at(9), to: at(10))
+        try useOllama()
+        await summarize()
+        try track("Review @Acme", from: at(12), to: at(13))
+        try ollama.write(#"{"bulletPoints": [" "]}"#)
+        await summarize()
+        #expect(summary(acme)?.bullets == ["Generated"])
+        #expect(summary(acme)?.isOutdated == true)
+        #expect(summarizer.notice == .failed(count: 1))
+    }
+
+    @Test func whileTurnedOffNothingIsSentToOllama() async throws {
+        try track("Fix login @Acme", from: at(9), to: at(10))
+        try useOllama()
+        try summarizer.setSummarizesWithModel(false)
+        await summarize()
+        #expect(summary(acme)?.isPlainList == true)
+        #expect(summarizer.notice == nil)
+        #expect(ollama.requests.isEmpty)
+    }
+
+    @Test func whenNothingIsMissingOllamaIsNotContacted() async throws {
+        try track("Fix login @Acme", from: at(9), to: at(10))
+        try write("Mine", acme)
+        try useOllama()
+        await summarize()
+        #expect(ollama.requests.isEmpty)
+    }
+
+    @Test func switchingTheModelChangesNoSummaryNorDoesSummarize() async throws {
+        try track("Fix login @Acme", from: at(9), to: at(10))
+        await summarize()
+        try useOllama()
+        try ollama.write(#"{"bulletPoints": ["By Ollama"]}"#)
+        #expect(summary(acme)?.bullets == ["Generated"])
+        await summarize()
+        #expect(summary(acme)?.bullets == ["Generated"])
+    }
+
+    enum Change: CaseIterable { case source, address, model, off }
+
+    /// Activities go only where the settings say, from the moment they are changed.
+    @Test(.timeLimit(.minutes(1)), arguments: Change.allCases)
+    func changingTheSettingsWhileOllamaWritesEndsTheRun(change: Change) async throws {
+        try track("Fix login @Acme", from: at(9), to: at(10))
+        try track("Read mail", from: at(10), to: at(11))
+        try useOllama()
+        letOllamaTakeLong()
+        let run = Task { await summarize() }
+        while ollama.chats.isEmpty { await Task.yield() }
+        switch change {
+        case .source: try summarizer.setLanguageModelSource(.appleIntelligence)
+        case .address: try summarizer.setOllamaAddress(try #require(OllamaAddress("example.com")))
+        case .model: try summarizer.setOllamaModel("other")
+        case .off: try summarizer.setSummarizesWithModel(false)
+        }
+        await run.value
+        #expect(ollama.chats.count == 1)
+        #expect(summary(acme) == nil)
+        #expect(summary(nil) == nil)
+        #expect(summarizer.notice == nil)
+        #expect(summarizer.phase == .idle)
+    }
+
+    @Test(.timeLimit(.minutes(1)), arguments: [true, false])
+    func changingTheSettingsWhileOllamaIsLookedForEndsTheWait(turnsOff: Bool) async throws {
+        try track("Fix login @Acme", from: at(9), to: at(10))
+        try useOllama()
+        ollama.on("/api/tags") {
+            try await Task.sleep(for: .seconds(3600))
+            return (200, Data())
+        }
+        let run = Task { await summarize() }
+        while ollama.requests.isEmpty { await Task.yield() }
+        #expect(summarizer.phase == .checking)
+        if turnsOff { try summarizer.setSummarizesWithModel(false) } else { try summarizer.setLanguageModelSource(.appleIntelligence) }
+        await run.value
+        #expect(summary(acme)?.isPlainList == (turnsOff ? true : nil))
+        #expect(summarizer.notice == nil)
+        #expect(ollama.chats.isEmpty)
+    }
+
+    @Test func settingTheSameModelAgainKeepsTheNotice() async throws {
+        try track("Fix login @Acme", from: at(9), to: at(10))
+        try useOllama(model: "gone")
+        await summarize()
+        try summarizer.setOllamaModel("gone")
+        #expect(summarizer.notice == .unavailable(.ollama(.modelMissing("gone"))))
     }
 }

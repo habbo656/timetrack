@@ -57,6 +57,9 @@ all_windows() {
   for tab in general tracking report export hours; do
     window "settings-$tab" settings --settings-tab "$tab"
   done
+  window settings-ollama settings --settings-tab report --ollama reachable
+  window settings-ollama-cloud settings --settings-tab report --ollama cloud
+  window settings-ollama-unreachable settings --settings-tab report --ollama unreachable
   window introduction introduction --introduction welcome
   window introduction-meetings introduction --introduction meetings
   window away-time away-time

@@ -42,6 +42,7 @@ final class TestApp {
         }
         clock.now = LaunchOptions.now
         store = AppStore(projectBook: book, summaryGenerator: SimulatedGenerator(state: .available),
+                         ollama: SimulatedOllama(state: .reachable),
                          calendarProvider: calendarProvider)
         store.onSaveFailure = { [unowned self] in failures.append($0) }
     }

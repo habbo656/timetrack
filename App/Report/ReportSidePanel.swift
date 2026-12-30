@@ -105,6 +105,11 @@ private struct SummarizerStatus: View {
             if let notice = summarizer.notice {
                 NoticeLabel(text: Self.text(notice)).fixedSize(horizontal: false, vertical: true)
             }
+        case .checking:
+            HStack {
+                ProgressView().controlSize(.small)
+                Text("Looking for the language model…").font(.callout)
+            }
         case .preparing:
             HStack {
                 ProgressView().controlSize(.small)
@@ -127,6 +132,21 @@ private struct SummarizerStatus: View {
                    comment: "Notice after creating Project Summaries without the language model")
         case .unavailable(.deviceNotEligible):
             String(localized: "This Mac does not support Apple Intelligence, so the Activities are listed instead.",
+                   comment: "Notice after creating Project Summaries without the language model")
+        case .unavailable(.ollama(.notReachable)):
+            String(localized: "Ollama cannot be reached, so the Activities are listed instead. Check that it is running, and its address in Settings.",
+                   comment: "Notice after creating Project Summaries without the language model")
+        case .unavailable(.ollama(.needsHTTPS)):
+            String(localized: "macOS refuses the unencrypted connection to Ollama, so the Activities are listed instead. Enter an address that starts with https:// in Settings.",
+                   comment: "Notice after creating Project Summaries without the language model")
+        case .unavailable(.ollama(.notOllama)):
+            String(localized: "Ollama does not answer at its address, so the Activities are listed instead. Check the address in Settings.",
+                   comment: "Notice after creating Project Summaries without the language model")
+        case .unavailable(.ollama(.noModelSelected)):
+            String(localized: "No Ollama model is selected, so the Activities are listed instead. Select one in Settings.",
+                   comment: "Notice after creating Project Summaries without the language model")
+        case let .unavailable(.ollama(.modelMissing(model))):
+            String(localized: "Ollama does not have the model \(model), so the Activities are listed instead. Select another one in Settings.",
                    comment: "Notice after creating Project Summaries without the language model")
         case let .failed(count):
             String(localized: "Project Summaries that could not be generated: \(count)", comment: "Notice after Summarize")

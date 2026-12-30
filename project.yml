@@ -45,19 +45,26 @@ targets:
         LSUIElement: true
         # Translated in App/InfoPlist.xcstrings.
         NSCalendarsFullAccessUsageDescription: Timetrack shows your calendar events in the Report, so that you can take them over as tracked time. It never changes your calendars.
+        # Asked by macOS when the user enters the address of another computer (docs/adr/0017); translated there, too.
+        NSLocalNetworkUsageDescription: Timetrack connects to the computer whose address you entered for Ollama, to write Project Summaries.
+        # Ollama speaks plain HTTP. Only this Mac and the local network; public hosts need HTTPS.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
         LSMinimumSystemVersion: "27.0"
         # Clicks on a widget (App/Widgets/WidgetLink.swift).
         CFBundleURLTypes:
           - CFBundleURLName: de.habbo656.timetrack
             CFBundleURLSchemes: [timetrack]
-    # Sandboxed, with access to nothing but its container, the widgets' file and, once the user allows it, the
-    # calendars (docs/adr/0013).
+    # Sandboxed, with access to nothing but its container, the widgets' file, once the user allows it, the calendars, and
+    # Ollama if the user selects it (docs/adr/0013).
     entitlements:
       path: App/Timetrack.entitlements
       properties:
         com.apple.security.app-sandbox: true
         # Calendar Events (docs/adr/0016).
         com.apple.security.personal-information.calendars: true
+        # Ollama (docs/adr/0017). It allows every outgoing connection; the app contacts only the user's address.
+        com.apple.security.network.client: true
         com.apple.security.temporary-exception.files.home-relative-path.read-write:
           - /Library/Application Support/Timetrack Widgets/
     settings:

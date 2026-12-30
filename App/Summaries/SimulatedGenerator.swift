@@ -12,7 +12,7 @@ struct SimulatedGenerator: SummaryGenerator {
 
     let state: State
 
-    var availability: SummaryAvailability {
+    func availability() async -> SummaryAvailability {
         switch state {
         case .model, .available, .failing: .available
         case .preparing: .preparing

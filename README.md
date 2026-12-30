@@ -21,7 +21,7 @@ It has no team features, no invoicing and no sync between devices. If you need t
 - **Widgets for your desktop.** *Now* shows the running activity and its duration, *Today* your tracked time against your target hours and, in the medium size, the time per project. To add them, right-click the desktop and choose **Edit Widgets**.
 - **Report by day, week and month.** A calendar shows your day at a glance, next to it the time per project, rounded to the step you choose (15 minutes by default). Plan ahead in the same calendar and take a planned entry over once it has started; until then it does not count as tracked time. The events of your Apple Calendar, including Outlook, Google and other accounts set up there, can appear as well.
 - **Easy to correct.** Change, add, split or delete entries in the report, and close short gaps between them in one go.
-- **Summaries written on your Mac.** Apple's on-device language model turns your activities into bullet points per project and day. You can edit them and adjust the prompt, or turn the language model off and have your activities listed instead.
+- **Summaries written on your Mac.** Apple's on-device language model turns your activities into bullet points per project and day. You can edit them and adjust the prompt, use a model of your own in [Ollama](https://ollama.com) instead, or turn the language model off and have your activities listed.
 - **Copy as Markdown.** Paste the report into a timesheet, wiki or email, in a format you define with a template.
 - **Target hours and overtime.** Set your hours per week and from when they apply, enter vacation and holidays, and see your overtime balance.
 
@@ -29,7 +29,7 @@ The app is available in English and German.
 
 ## Installation
 
-**You need** a Mac with Apple Silicon (M1 or later) and macOS 27 or later. The written summaries also need Apple Intelligence to be turned on; without it, Timetrack lists your activities instead.
+**You need** a Mac with Apple Silicon (M1 or later) and macOS 27 or later. The written summaries also need Apple Intelligence to be turned on, or [Ollama](https://ollama.com) with a model of your choice (*Settings › Report*); without either, Timetrack lists your activities instead.
 
 1. Download `Timetrack-X.Y.Z.dmg` from the newest entry on the [Releases page](https://github.com/habbo656/timetrack/releases).
 2. Open the file and drag **Timetrack** onto the **Applications** folder.
@@ -69,7 +69,7 @@ With Homebrew, run `brew update` and `brew upgrade --cask timetrack` instead. It
 
 ### Backing up and moving to a new Mac
 
-Your data exists only on your Mac, in the folder `~/Library/Containers/de.habbo656.timetrack/Data/Library/Application Support/Timetrack`: projects, tracked time, summaries and settings. Time Machine includes it if you use it. To open the folder, choose **Go › Go to Folder…** in the Finder and paste the path.
+Your data is stored only on your Mac, in the folder `~/Library/Containers/de.habbo656.timetrack/Data/Library/Application Support/Timetrack`: projects, tracked time, summaries and settings. Time Machine includes it if you use it. To open the folder, choose **Go › Go to Folder…** in the Finder and paste the path.
 
 - **Back up by hand:** quit Timetrack from its menu, then copy the whole `Timetrack` folder to another disk. Always copy the complete folder: the file `Timetrack.store` alone may lack most of your data.
 - **Restore:** quit Timetrack and move the present `Timetrack` folder, if there is one, somewhere else. Put a copy of your backup in its place and open Timetrack. Do not merge the two folders. Use the version of Timetrack that made the backup or a newer one; an older version may not be able to read it.
@@ -97,21 +97,24 @@ macOS itself may also keep crash reports, temporary files and your notification 
 
 ## Permissions
 
-Timetrack needs very little access. All three items are optional, and you can change them at any time.
+Timetrack needs very little access. All four items are optional, and you can change them at any time.
 
 | Permission | What it is for | Without it |
 |---|---|---|
 | **Notifications** (macOS asks when you allow them in the introduction, or when the first reminder is due) | Reminds you when you have been working for a while and nothing is being tracked. Timetrack sends no other notifications. | No reminders; everything else works. |
 | **Calendars** (only when you connect your calendar, in the introduction or under *Settings › Calendar*) | Shows the events of the calendars you choose in the Report, so that you can take them over as tracked time. macOS can only allow access to all calendars; Timetrack uses just the chosen ones and never changes them. | No calendar events; everything else works. |
+| **Local network** (macOS may ask, only if you use Ollama on another computer in your network) | Reaches the computer whose address you entered, to write summaries. | No summaries by that computer; your activities are listed instead. |
 | **Login item** (only if you turn it on, in the introduction or later; macOS may tell you about it) | Starts Timetrack when you log in, so that it is ready and no working time is missed. Turn it on or off in Timetrack under *Settings › General*, or in *System Settings › General › Login Items*. | You start Timetrack yourself. |
 
 **What it does not ask for:** Accessibility, Input Monitoring, screen recording, contacts, camera, microphone or location. To notice that you are away, Timetrack only asks macOS *how long ago* the last keyboard or mouse input was, and whether the screen is locked or the Mac asleep. It does not see what you type or which apps you use. The one exception is off until you turn it on, in the introduction or under *Settings › Time Tracking › Track Microsoft Teams meetings*: then Timetrack asks macOS every few seconds *whether* Teams is using the microphone. It cannot hear anything, and does not learn who you talk to or what the meeting is called.
 
-Timetrack also runs in the *App Sandbox* of macOS: it cannot open your documents or other apps' data, and it has no network access.
+Timetrack also runs in the *App Sandbox* of macOS: it cannot open your documents or other apps' data. It uses the network for one thing only: if you select Ollama for the summaries, it connects to the address you entered, and to nothing else. Unless you do, it makes no connections.
 
 ## Privacy
 
-Everything you enter stays on your Mac. There is no account, no cloud, no analytics, and the summaries are written by the language model on your device.
+Everything you enter stays on your Mac, with one exception that you have to choose yourself. There is no account, no cloud and no analytics, and the summaries are written by Apple's language model on your device.
+
+The exception is Ollama. If you select it under *Settings › Report*, Timetrack sends the activities to summarize, with their durations and your prompt, to the address you entered. By default that is your own Mac, so they stay there. They leave it if you enter the address of another computer or select one of Ollama's cloud models, which run on Ollama's servers; Timetrack warns you in both cases.
 
 ## Building from source
 

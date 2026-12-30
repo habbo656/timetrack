@@ -34,6 +34,11 @@ final class StoredSettings {
     var summarizesWithModel: Bool?
     var summaryLanguage: String?
     var summaryPrompt: String?
+    /// Which language model writes them (LanguageModelSource.swift): `LanguageModelSource`'s raw value, and for Ollama the
+    /// address and the model's name.
+    var languageModelSource: String?
+    var ollamaAddress: String?
+    var ollamaModel: String?
     /// The Markdown export (MarkdownExport.swift).
     var exportTemplate: String?
     /// Whether the introduction opened by itself.

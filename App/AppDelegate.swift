@@ -22,7 +22,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         let calendar: any CalendarProvider = LaunchOptions.usesIsolatedStore
             ? SimulatedCalendar(events: DemoData.calendarEvents(now: now)) : MacCalendar()
-        return AppStore(projectBook: book, summaryGenerator: generator, calendarProvider: calendar)
+        // Isolated runs send nothing over the network, unless asked to.
+        let ollama: any OllamaConnection = LaunchOptions.usesIsolatedStore && LaunchOptions.ollama != .real
+            ? SimulatedOllama(state: LaunchOptions.ollama ?? .reachable) : OllamaURLSession()
+        return AppStore(projectBook: book, summaryGenerator: generator, ollama: ollama, calendarProvider: calendar)
     }()
     private var data: ProjectDirectory { store.data }
     private var status: MenuBarStatus {
@@ -37,7 +40,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             [unowned self] in ProjectsView(model: projects)
         }
     private lazy var settingsWindow: HostedWindowController = HostedWindowController(
-        title: String(localized: "Settings"), name: "SettingsWindow") { [unowned self] in
+        title: String(localized: "Settings"), name: SettingsView.windowName) { [unowned self] in
             SettingsView(store: store) { [unowned self] in showIntroduction() }
         }
     private lazy var introduction: IntroductionModel = IntroductionModel(
@@ -169,12 +172,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Asks about unsaved text first.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard mayQuitWithOllamaAddress() else { return .terminateCancel }
         // Without a window, the Projects window has no unsaved changes, since closing it asks.
         if let window = projectsWindow.window, window.isVisible || window.isMiniaturized {
             if projects.hasUnsavedChanges { projectsWindow.show() }
             guard projects.mayQuit() else { return .terminateCancel }
         }
         return mayQuitWithSummaryDrafts() ? .terminateNow : .terminateCancel
+    }
+
+    /// Stores an address typed in Settings, and asks before one that cannot be stored is lost.
+    private func mayQuitWithOllamaAddress() -> Bool {
+        guard !store.languageModel.storeAddress() else { return true }
+        settingsWindow.show()
+        let alert = NSAlert()
+        alert.messageText = String(localized: "Discard the new address of Ollama?", comment: "Question before quitting")
+        alert.informativeText = String(localized: "“\(store.languageModel.addressText)” is not valid or could not be saved.",
+                                       comment: "Explains the question before quitting; the value is the address as typed")
+        alert.addButton(withTitle: String(localized: "Cancel")).keyEquivalent = "\u{1b}"
+        alert.addButton(withTitle: String(localized: "Discard")).hasDestructiveAction = true
+        return alert.runModal() == .alertSecondButtonReturn
     }
 
     private func mayQuitWithSummaryDrafts() -> Bool {

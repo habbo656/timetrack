@@ -1,6 +1,6 @@
 # The debug options stay in release builds
 
-The launch options (`LaunchOptions`), the snapshots (`DebugSnapshot`), the simulated language model (`SimulatedGenerator`) and the demo data (`TimetrackDemoData`) are part of every build, also of the released app (#109). They are documented for testing in `docs/agents/snapshots.md`.
+The launch options (`LaunchOptions`), the snapshots (`DebugSnapshot`), the simulated language models (`SimulatedGenerator`, `SimulatedOllama`) and the demo data (`TimetrackDemoData`) are part of every build, also of the released app (#109). They are documented for testing in `docs/agents/snapshots.md`.
 
 Compiling them only into Debug builds was rejected: then the app a user installs could not be tested with them, only another build of it, while a release is built and checked by hand on `docs/manual-test-plan.md`. With them, the installed app shows any window on demo data, also states that are hard to reach otherwise, without touching the user's data.
 

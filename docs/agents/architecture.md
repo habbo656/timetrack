@@ -48,7 +48,9 @@ Where code lives, and the rules of the store, the widgets and the app icon. Reas
 | `SRGBColor.swift` | The text colour with enough contrast on a Project's colour. Use it wherever text lies on one |
 | `SystemShortcuts.swift` | Whether macOS uses a global shortcut itself. Fed by `App/Shared/GlobalShortcuts.swift` |
 | `ProjectSummaries.swift` | Project Summaries with hand edits and outdated detection |
-| `Summarizer.swift` | Generating Project Summaries through the `SummaryGenerator` seam, which the app implements with `FoundationModels` in `App/Summaries/` and tests fake. Also the only way to turn the model on or off, since that may end a run's wait |
+| `Summarizer.swift` | Generating Project Summaries through the `SummaryGenerator` seam, which the app implements with `FoundationModels` in `App/Summaries/` and tests fake. Also the only way to turn the model on or off or to choose another one, since that may end a run or its wait |
+| `LanguageModelSource.swift` | The stored choice between Apple Intelligence and Ollama, with Ollama's address and model |
+| `Ollama.swift`, `OllamaAddress.swift` | Ollama's API and its `SummaryGenerator`, through the `OllamaConnection` seam, which the app implements with `URLSession` in `App/Summaries/` and tests fake; what counts as an address (`docs/adr/0017-ollama-as-an-alternative-language-model.md`) |
 | `MarkdownExport.swift` | The Markdown export |
 | `ExportTemplate.swift` | The export's template language (`docs/adr/0008-own-template-language-for-the-export.md`). Explain a new variable in `ExportTemplateHelp` in `App/Settings/ExportSettings.swift` |
 | `Settings.swift` | The stored settings. Each setting's default is defined once, where `ProjectBook` reads it; the app copies them into `AppSettings` (`App/Settings/`), which defines only the menu bar display's |

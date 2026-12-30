@@ -54,6 +54,7 @@ struct StoreMigrationTests {
         #expect(!book.showsWeekend)
         #expect(book.summaryLanguage == .german)
         #expect(book.menuBarDisplay == "duration")
+        #expect(book.languageModelSource == .appleIntelligence)
         #expect(book.overtimeStart(calendar: calendar).date == at(14))
         // The heartbeat of 9:30 survived, too.
         book.appLaunched()
