@@ -22,6 +22,7 @@ Where code lives, and the rules of the store, the widgets and the app icon. Reas
 | `HistoryIndex.swift` | The whole history as plain values (see **Reading**) |
 | `Tracker.swift` | Starting and stopping, parsing the Input Line |
 | `AwayTime.swift`, `AppLaunch.swift` | Away Time after inactivity, lock and sleep; heartbeat and recovery after a crash |
+| `Meetings.swift` | Tracking a meeting while a call uses the microphone, continuing the Activity before it, and what a call means for Away Time |
 | `Reminder.swift` | When the no-timer reminder is due |
 | `Suggestions.swift` | The Input Line suggestions |
 | `ProjectNameCompletion.swift` | Completing the `@` word of a Project, in the Input Line and in editors |

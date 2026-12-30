@@ -24,6 +24,10 @@ _Avoid_: Quick entry, command bar, search field
 The interval between tracking stopping automatically (inactivity, screen lock, sleep, shutdown or crash) and the user's return. After a shutdown or crash, tracking counts as stopped at the app's last heartbeat, which it records every minute while it runs, and the user returns at the next launch; when that heartbeat lies in the future, because the clock was ahead, the Away Time starts with the Time Entry. It does not matter how briefly the Activity was tracked before. On return the user assigns it to the last Activity, a new Activity or a chosen Activity, or discards it. Leaving again (inactivity, screen lock or sleep) before answering extends it to the latest return, however short the second absence is. An edit that contradicts an unanswered Away Time (the Time Entry the user left ends elsewhere, or time after it is tracked by hand) discards it.
 _Avoid_: Idle time, break, pause
 
+**Meeting**:
+A call in the Microsoft Teams app, noticed by Teams using the microphone and tracked by itself as a Time Entry of its own once it has lasted 30 seconds, from its beginning; the preview before joining counts as part of it. Afterwards the Activity that ran before continues, and the Input Line asks what the Meeting was about; until that is answered, its Activity has a placeholder as its description and No Project. Starting or stopping by hand during a Meeting wins: the rest of it is not tracked by itself. During a call the user counts as present: neither inactivity nor a screen lock stops tracking, and Away Time starts at its end at the earliest; sleep ends it. When it begins while an Away Time question is open, that Away Time stays as it is, and what the user chooses to keep tracking continues after the Meeting.
+_Avoid_: Call, appointment, event
+
 **No-timer Reminder**:
 A notification shown when the user has been active for a while (default 10 minutes) with nothing tracking, repeated at an interval (default 30 minutes) while that lasts; its "Start" action opens the Input Line. Inactivity, a screen lock or sleep end the stretch of activity, and a pending Away Time question suppresses it.
 _Avoid_: Nag, alert
@@ -124,6 +128,7 @@ The UI's German translation (String Catalog `App/Localizable.xcstrings`) uses th
 | Input Line | Eingabezeile |
 | Away Time | Abwesenheit |
 | Introduction | Einführung |
+| Meeting | Besprechung (the prefix of its description: "Meeting: ") |
 | No Project | Ohne Projekt |
 | No-timer Reminder | Erinnerung |
 | Project Summary | Projektzusammenfassung |

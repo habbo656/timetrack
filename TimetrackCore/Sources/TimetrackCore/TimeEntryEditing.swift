@@ -216,7 +216,7 @@ extension ProjectBook {
                 let stillEndsThere = timeEntries.contains { $0 == away.lastEntry && $0.end == away.start }
                 if !stillEndsThere {
                     self.away = nil
-                } else if timeEntries.contains(where: { $0.end ?? .distantFuture > away.start }) {
+                } else if timeEntries.contains(where: { !away.meetings.contains($0.id) && $0.end ?? .distantFuture > away.start }) {
                     discardAway()
                 }
             }
