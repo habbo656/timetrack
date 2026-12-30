@@ -3791,6 +3791,16 @@
         }
       }
     },
+    "Show calendar events": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kalendertermine anzeigen"
+          }
+        }
+      }
+    },
     "Show calendar events?": {
       "localizations": {
         "de": {

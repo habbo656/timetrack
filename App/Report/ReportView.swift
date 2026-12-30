@@ -27,7 +27,7 @@ struct ReportView: View {
     private var model: ReportModel {
         ReportModel(data: store.data, book: store.projectBook, historyRevision: store.historyRevision,
                     openedAt: max(openedAt, store.refreshedAt),
-                    roundingGridMinutes: store.settings.roundingGridMinutes)
+                    roundingGridMinutes: store.settings.roundingGridMinutes, showsCalendarEvents: store.settings.showsCalendarEvents)
     }
 
     private var showWeekend: Bool { store.settings.showsWeekend }
@@ -68,17 +68,9 @@ struct ReportView: View {
                 .onChange(of: editing.selectionClicks) { isCalendarFocused = true }
                 // The Delete key must not reach what is no longer visible.
                 .onChange(of: days) { editing.deselect() }
-                .onChange(of: store.historyRevision) {
-                    // An edit or its undo may have removed the selected item or moved it out of view.
-                    let isVisible = switch editing.selection {
-                    case let .daysOff(id): model.daysOffBars(on: days).contains { $0.id == id }
-                    case let .timeEntry(id, day): model.segments(on: day).contains { $0.entry.id == id }
-                    case let .planned(id): days.contains { model.plans(on: $0).contains { $0.item.selection == .planned(id) } }
-                    case let .event(id): days.contains { model.plans(on: $0).contains { $0.item.selection == .event(id) } }
-                    case .days, nil: true
-                    }
-                    if !isVisible { editing.deselect() }
-                }
+                // An edit or its undo may have removed the selected item or moved it out of view.
+                .onChange(of: store.historyRevision) { deselectIfGone() }
+                .onChange(of: store.settings.showsCalendarEvents) { deselectIfGone() }
 
                 ReportSidePanel(model: model, period: period, days: days.compactMap { report.groups[model.calendar.startOfDay(for: $0)] },
                                 periodReport: report)
@@ -115,6 +107,18 @@ struct ReportView: View {
             openLaunchEditor()
             if LaunchOptions.summarize != nil { store.summarize(days: days) }
         }
+    }
+
+    /// Drops the selection when its item is no longer shown.
+    private func deselectIfGone() {
+        let model = model, days = days
+        let isVisible = switch editing.selection {
+        case let .daysOff(id): model.daysOffBars(on: days).contains { $0.id == id }
+        case let .timeEntry(id, day): model.segments(on: day).contains { $0.entry.id == id }
+        case .planned, .event: days.contains { model.plans(on: $0).contains { $0.item.selection == editing.selection } }
+        case .days, nil: true
+        }
+        if !isVisible { editing.deselect() }
     }
 
     /// The time whose Calendar Events are shown; `nil` in the Month, which shows none.
@@ -198,6 +202,9 @@ struct ReportView: View {
 
             Text(title).font(.title3.weight(.semibold))
             Spacer()
+            if period != .month, store.calendarSync.isConnected {
+                Toggle("Show calendar events", isOn: $store.settings.showsCalendarEvents).toggleStyle(.checkbox)
+            }
             if period != .day {
                 Toggle("Show weekend", isOn: $store.settings.showsWeekend).toggleStyle(.checkbox)
             }

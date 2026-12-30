@@ -112,6 +112,23 @@ struct CalendarEventTests {
         #expect(!store.calendarSync.isConnected)
     }
 
+    /// Ticket #157.
+    @Test func turningOffShowCalendarEventsChangesOnlyTheTimeline() throws {
+        try app.book.createPlannedEntry("Plan", project: nil, start: TestApp.at(12), end: TestApp.at(13), calendar: app.calendar)
+        editing.hide(try #require(shown().first))
+        store.settings.showsCalendarEvents = false
+        #expect(app.model.plans(on: app.today).map(\.item.title) == ["Plan"])
+        #expect(!app.book.showsCalendarEvents)
+        #expect(store.calendarSync.isConnected)
+        let meeting = try app.entry(at: 10, 40)
+        app.calendarProvider.allEvents.append(event("Daily", TestApp.at(10, 40), TestApp.at(12)))
+        store.calendarSync.refresh()
+        #expect(store.meetingEvents(during: meeting).map(\.title) == ["Daily"])
+        store.settings.showsCalendarEvents = true
+        // The one hidden by itself stays hidden.
+        #expect(shown().map(\.title) == ["Daily", "later"])
+    }
+
     // MARK: Meetings
 
     /// The question about a meeting 14:30–14:55, tracked during "Fix login" @Acme.

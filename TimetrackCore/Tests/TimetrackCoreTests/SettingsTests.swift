@@ -16,6 +16,7 @@ struct SettingsTests {
         #expect(book.reminderIntervalMinutes == 30)
         #expect(book.roundingGridMinutes == 15)
         #expect(book.showsWeekend)
+        #expect(book.showsCalendarEvents)
         #expect(book.gapLimitMinutes == 15)
         #expect(!book.tracksMeetings)
     }
@@ -107,6 +108,20 @@ struct ReportSettingsTests {
         let reopened = try ProjectBook(url: url)
         #expect(!reopened.showsWeekend)
         #expect(reopened.roundingGridMinutes == 30)
+    }
+
+    /// Ticket #157.
+    @Test func showCalendarEventsPersistsAcrossReopening() throws {
+        let url = URL.temporaryDirectory.appending(path: "SettingsTests-\(UUID().uuidString).store")
+        defer { try? FileManager.default.removeItem(at: url) }
+        do {
+            let book = try ProjectBook(url: url)
+            try book.setShowsCalendarEvents(false)
+        }
+        let reopened = try ProjectBook(url: url)
+        #expect(!reopened.showsCalendarEvents)
+        try reopened.setShowsCalendarEvents(true)
+        #expect(try ProjectBook(url: url).showsCalendarEvents)
     }
 
     @Test func onlyTheOfferedGridsAreStored() throws {

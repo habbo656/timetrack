@@ -96,6 +96,10 @@ _Avoid_: Project sum
 **Show Weekend**:
 The stored setting (default on) whether a Report's Week and Month show Saturday and Sunday.
 
+**Show Calendar Events**:
+The stored setting (default on) whether the Timeline shows Calendar Events, offered in the Report's Day and Week and in Settings while the Calendars are connected. Turning it off changes only the Timeline: Planned Entries stay visible, the Calendars stay connected, events hidden one by one stay hidden, and the Input Line still offers events after a Meeting.
+_Avoid_: Hide (for a single Calendar Event)
+
 **Fill Gaps**:
 The Report's action (Day and Week) that closes short gaps between a Day's Time Entries: they meet in the middle, and neighbours of the same Activity become one Time Entry. Gaps of the Gap Limit or more, such as the lunch break, stay. It shows a preview first and can be undone like every other edit of Time Entries, Activities, Planned Entries and Days Off: one by one, latest first, until the app quits.
 _Avoid_: Auto-fill, close gaps
