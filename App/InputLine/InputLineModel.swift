@@ -99,7 +99,7 @@ final class InputLineModel {
     /// Set when Enter was refused; cleared on the next edit.
     private var submitError: InputLineRejection?
 
-    /// A single one of the `events` is filled in instead of the bare prefix `text`.
+    /// A single, likely one of the `events` is filled in instead of the bare prefix `text`.
     init(data: ProjectDirectory, running: Running?, question: MeetingQuestion? = nil, events: [MeetingEvent] = [], text: String = "",
          parse: @escaping (String) -> Result<InputLineCommand, InputLineRejection>,
          suggest: @escaping (String) -> [Suggestion], submit: @escaping (InputLineCommand) -> Void,
@@ -110,7 +110,7 @@ final class InputLineModel {
         self.parse = parse
         self.suggest = suggest
         self.events = events
-        let only = events.count == 1 && text == MeetingQuestion.prefix ? events[0] : nil
+        let only = events.count == 1 && events[0].isLikely && text == MeetingQuestion.prefix ? events[0] : nil
         filledInEvent = only
         initialText = only?.text ?? text
         self.text = initialText
@@ -135,11 +135,12 @@ final class InputLineModel {
         return isUntouched ? answers + activities : activities + answers
     }
 
-    /// The event that a meeting named like this was: the one filled in, whose title may have been continued, or one with
-    /// just this title.
+    /// The event that a meeting named like this was: one with just this title, or the one filled in, whose title may have
+    /// been continued.
     func event(named description: String) -> CalendarEvent? {
-        if let filledInEvent, description.hasPrefix(filledInEvent.title) { return filledInEvent.event }
-        return events.first { $0.title == description }?.event
+        if let filledInEvent, description == filledInEvent.title { return filledInEvent.event }
+        if let event = events.first(where: { $0.title == description }) { return event.event }
+        return filledInEvent.flatMap { description.hasPrefix($0.title + " ") ? $0.event : nil }
     }
 
     var isTracking: Bool { running != nil }

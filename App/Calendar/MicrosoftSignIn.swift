@@ -52,23 +52,27 @@ private final class SignInPage: NSObject, ASWebAuthenticationPresentationContext
 
 /// One secret in the login keychain. The data protection keychain needs a Team ID, which an ad-hoc signed app does not
 /// have; so after an update macOS may ask the user to allow the access again (docs/adr/0016).
-private struct KeychainSecret: SecretStore {
+private struct KeychainSecret: SecretStore, Sendable {
     struct Failure: Error { let status: OSStatus }
 
     let account: String
 
-    private var item: [CFString: Any] {
+    // Not on the main thread, which would stand still while macOS asks the user.
+    func load() async -> String? { await Task.detached { read() }.value }
+    func save(_ secret: String) async throws { try await Task.detached { try write(secret) }.value }
+
+    private nonisolated var item: [CFString: Any] {
         [kSecClass: kSecClassGenericPassword, kSecAttrService: "de.habbo656.timetrack.calendar", kSecAttrAccount: account]
     }
 
-    func load() -> String? {
+    private nonisolated func read() -> String? {
         var result: CFTypeRef?
         let status = SecItemCopyMatching(item.merging([kSecReturnData: true]) { $1 } as CFDictionary, &result)
         if status != errSecSuccess, status != errSecItemNotFound { NSLog("Timetrack: cannot read the calendar's sign-in: \(status)") }
         return (result as? Data).map { String(decoding: $0, as: UTF8.self) }
     }
 
-    func save(_ secret: String) throws {
+    private nonisolated func write(_ secret: String) throws {
         let data = [kSecValueData: Data(secret.utf8)] as [CFString: Any]
         var status = SecItemUpdate(item as CFDictionary, data as CFDictionary)
         if status == errSecItemNotFound {

@@ -11,7 +11,7 @@ Rejected: macOS Calendar through EventKit, which for Microsoft 365 depends on EW
 ## What is stored
 
 - The refresh token lies in the login keychain, the access token only in memory.
-- The store holds the last known events (id, title, times, series), so that they stay visible offline. Disconnecting deletes them and the token.
+- The store holds the last known events (id, title, times, series), so that they stay visible offline. Disconnecting deletes them and the token; signing in again keeps them until new ones are read.
 - What was taken over or hidden is stored apart from the events (`StoredCalendarDecision`), since each refresh replaces those. It holds the ids of the event and its series and the chosen Project, no title. It outlasts disconnecting, or connecting again would offer everything once more.
 
 ## Consequences

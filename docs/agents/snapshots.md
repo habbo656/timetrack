@@ -122,7 +122,7 @@ Isolated runs also
 | `--type-text "@be"` | With `report-editor` or `away-time` (`--away-choice new`): types that at the end of the Activity field, which opens the list of Projects (`App/Shared/ProjectTextField.swift`; a child window, drawn into the picture) |
 | `--away-choice last\|new\|existing\|discard` | Pre-selects an option of the Away Time dialog |
 | `--away-cause lock\|crash` | `crash` replaces the lock (default) by a crash: the last heartbeat 25 minutes ago and a launch now |
-| `--meeting ended\|several` | Simulates one or two Teams meetings that just ended, during the running demo Time Entry, and asks about them. Also without `--snapshot`, to click through it. Shows nothing with `--tracking off`. With `--calendar connected`, two events fit the one meeting (`ended`), and a single one, filled in, the first of `several` |
+| `--meeting ended\|several` | Simulates one or two Teams meetings that just ended, during the running demo Time Entry, and asks about them. Also without `--snapshot`, to click through it. Shows nothing with `--tracking off`. With `--calendar connected`, two events fit the one meeting (`ended`) and one the first of `several` |
 | `--project new\|<name>` | Pre-selects in the Projects window (demo Projects: Acme, Internal, Website and the archived Legacy) |
 
 ### Settings and introduction

@@ -290,12 +290,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Reads the calendar first, since the Report, which keeps it up to date, may be closed. Does not wait for long.
     private func askWithCurrentEvents(_ question: MeetingQuestion) {
-        guard store.calendar.isConnected else {
+        guard store.calendarSync.isConnected else {
             ask(question)
             return
         }
         Task {
-            await store.calendar.refresh(waitingAtMost: .seconds(3))
+            await store.calendarSync.refresh(waitingAtMost: .seconds(3))
             // Unless the meeting was named or deleted in the Report meanwhile.
             guard let entry = store.projectBook.timeEntry(question.meeting.id), MeetingQuestion(entry) != nil else { return }
             ask(question)

@@ -36,8 +36,10 @@ public final class CalendarSync {
     public private(set) var isConnected: Bool
     /// While the user signs in.
     public private(set) var isConnecting = false
-    /// Why the last attempt to connect or to read failed.
+    /// Why the last attempt to read the events failed.
     public private(set) var problem: CalendarError?
+    /// Why the last attempt to connect or to sign in again failed.
+    public private(set) var signInProblem: CalendarError?
     /// When the events were last read.
     public private(set) var refreshedAt: Date?
     /// Told when the stored events changed.
@@ -49,6 +51,8 @@ public final class CalendarSync {
     @ObservationIgnored private var refreshing: Task<Void, Never>?
     /// Something was requested that the running refresh may have missed.
     @ObservationIgnored private var needsRefresh = false
+    /// The user signed in again, perhaps with another account: the next events replace all known ones.
+    @ObservationIgnored private var replacesAll = false
     /// Counts connecting and disconnecting: what was read for an earlier connection is dropped.
     @ObservationIgnored private var connection = 0
 
@@ -62,10 +66,11 @@ public final class CalendarSync {
 
     public var isAvailable: Bool { provider != nil }
 
-    /// Lets the user sign in, for the first time or again, and reads the events. `problem` tells when that failed.
+    /// Lets the user sign in, for the first time or again, and reads the events. `signInProblem` tells when that failed.
     public func connect() async {
         guard let provider, !isConnecting else { return }
         isConnecting = true
+        signInProblem = nil
         do throws(CalendarError) {
             try await provider.signIn()
             do {
@@ -76,8 +81,7 @@ public final class CalendarSync {
             }
         } catch {
             isConnecting = false
-            // Signing in again was given up: what was wrong still is.
-            if !isConnected || error != .cancelled { problem = error }
+            signInProblem = error
             return
         }
         isConnecting = false
@@ -145,10 +149,19 @@ public final class CalendarSync {
         let connection = connection
         var hasChanged = false
         do {
+            let periods = periods
+            var events: [[CalendarEvent]] = []
             for period in periods {
-                let events = try await provider.events(in: period)
+                events.append(try await provider.events(in: period))
                 guard connection == self.connection else { return }
-                if try book.storeCalendarEvents(events, from: period.start, to: period.end) { hasChanged = true }
+            }
+            if replacesAll {
+                hasChanged = try book.storeCalendarEvents(events.flatMap(\.self), from: .distantPast, to: .distantFuture)
+                replacesAll = false
+            } else {
+                for (period, events) in zip(periods, events) where try book.storeCalendarEvents(events, from: period.start, to: period.end) {
+                    hasChanged = true
+                }
             }
             let now = book.clock()
             book.settingsForChange.calendarRefreshedAt = now
@@ -164,17 +177,22 @@ public final class CalendarSync {
         if hasChanged { onChange?() }
     }
 
-    /// Without any events: those of an earlier connection may be another account's.
+    /// Signing in again keeps the events until new ones are read; otherwise there are none.
     private func setConnected(_ connected: Bool) throws {
-        book.deleteCalendarEvents()
-        let settings = book.settingsForChange
-        settings.isCalendarConnected = connected
-        settings.calendarRefreshedAt = nil
-        try book.save()
+        let isAgain = connected && isConnected
+        if !isAgain {
+            book.deleteCalendarEvents()
+            let settings = book.settingsForChange
+            settings.isCalendarConnected = connected
+            settings.calendarRefreshedAt = nil
+            try book.save()
+            refreshedAt = nil
+        }
+        replacesAll = isAgain
         connection += 1
         isConnected = connected
-        refreshedAt = nil
         problem = nil
+        signInProblem = nil
         onChange?()
     }
 }

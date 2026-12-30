@@ -76,11 +76,11 @@ struct CalendarSyncTests {
         provider.signInError = .needsAdministrator
         await sync.connect()
         #expect(!sync.isConnected)
-        #expect(sync.problem == .needsAdministrator)
+        #expect(sync.signInProblem == .needsAdministrator)
         #expect(!sync.isConnecting)
         provider.signInError = nil
         await sync.connect()
-        #expect(sync.problem == nil)
+        #expect(sync.signInProblem == nil)
     }
 
     @Test func disconnectingRemovesTheSignInAndTheEvents() async throws {
@@ -116,7 +116,7 @@ struct CalendarSyncTests {
         await sync.connect()
         #expect(!sync.isConnected)
         #expect(!provider.isSignedIn)
-        #expect(sync.problem == .notStored)
+        #expect(sync.signInProblem == .notStored)
     }
 
     @Test func eventsReadWhileDisconnectingAreDropped() async throws {
@@ -155,10 +155,30 @@ struct CalendarSyncTests {
         provider.signInError = .cancelled
         await sync.connect()
         #expect(sync.problem == .signInExpired)
+        // It may have asked for an administrator's approval.
+        #expect(sync.signInProblem == .cancelled)
         #expect(stored == ["today"])
         provider.signInError = nil
         await sync.connect()
         #expect(sync.problem == nil)
+        #expect(sync.signInProblem == nil)
+    }
+
+    @Test func signingInAgainKeepsTheEventsUntilNewOnesAreRead() async {
+        provider.events.append(event("far", 200))
+        await sync.show(DateInterval(start: event("", 198).start, duration: 7 * 86400))
+        await sync.connect()
+        await sync.show(nil)
+        #expect(stored == ["today", "far"])
+        provider.whileReading = { [provider] in provider.error = .unreachable }
+        await sync.connect()
+        #expect(stored == ["today", "far"])
+        // Perhaps another account: none of the earlier ones stays, wherever it lies.
+        provider.whileReading = nil
+        provider.error = nil
+        provider.events = [event("other", 0)]
+        await sync.refresh()
+        #expect(stored == ["other"])
     }
 
     @Test func aPeriodShownFarAwayIsReadAsWell() async {

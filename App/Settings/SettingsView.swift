@@ -27,7 +27,7 @@ struct SettingsView: View {
         // A segmented picker as in the Report; a TabView's tab bar cannot be checked in snapshots.
         VStack(spacing: 0) {
             Picker("Settings", selection: $tab) {
-                ForEach(Tab.allCases.filter { $0 != .calendar || store.calendar.isAvailable }, id: \.self) { Text($0.title).tag($0) }
+                ForEach(Tab.allCases.filter { $0 != .calendar || store.calendarSync.isAvailable }, id: \.self) { Text($0.title).tag($0) }
             }
             .pickerStyle(.segmented)
             .labelsHidden()

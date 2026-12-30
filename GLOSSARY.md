@@ -70,7 +70,7 @@ The user's Outlook calendar (Microsoft 365), outside the app. Once the user conn
 _Avoid_: Calendar for the Report's own views (Timeline, Month)
 
 **Calendar Event**:
-One event of the Calendar, or one occurrence of a recurring one, shown read-only in the Timeline's second layer with its title and times. All-day, cancelled and declined ones are left out. Like a Planned Entry, it counts nowhere as tracked time until the user takes it over; the title becomes the Activity's description. One taken over or hidden is not offered again. For a recurring one, the Project chosen last time is preselected. After a Meeting, the Input Line offers those that share at least half of the shorter one's time with it; naming the Meeting after one takes it over.
+One event of the Calendar, or one occurrence of a recurring one, shown read-only in the Timeline's second layer with its title and times. All-day, cancelled and declined ones are left out. Like a Planned Entry, it counts nowhere as tracked time until the user takes it over; the title becomes the Activity's description. One taken over or hidden is not offered again. For a recurring one, the Project chosen last time is preselected. After a Meeting, the Input Line offers those that share at least half of the shorter one's time with it, and fills in a single one that covers about the same time; naming the Meeting after one takes it over.
 _Avoid_: Appointment, meeting (a tracked call), Planned Entry
 
 **No Project**:

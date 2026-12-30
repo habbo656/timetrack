@@ -86,12 +86,12 @@ final class AppStore {
     /// Generates Project Summaries; observable itself.
     @ObservationIgnored let summarizer: Summarizer
     /// Reads the user's calendar; observable itself.
-    @ObservationIgnored let calendar: CalendarSync
+    @ObservationIgnored let calendarSync: CalendarSync
 
     init(projectBook: ProjectBook, summaryGenerator: any SummaryGenerator, calendarProvider: (any CalendarProvider)? = nil) {
         self.projectBook = projectBook
         summarizer = Summarizer(book: projectBook, generator: summaryGenerator)
-        calendar = CalendarSync(book: projectBook, provider: calendarProvider)
+        calendarSync = CalendarSync(book: projectBook, provider: calendarProvider)
         if let usesModel = LaunchOptions.summarizesWithModel { try? summarizer.setSummarizesWithModel(usesModel) }
         summarizesWithModel = projectBook.summarizesWithModel
         summaryLanguage = projectBook.summaryLanguage
@@ -105,7 +105,7 @@ final class AppStore {
         // of the settings not loaded yet over the user's values.
         self.settings = settings
         summarizer.onChange = { [weak self] in self?.historyChanged() }
-        calendar.onChange = { [weak self] in self?.historyChanged() }
+        calendarSync.onChange = { [weak self] in self?.historyChanged() }
     }
 
     // MARK: Saving

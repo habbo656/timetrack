@@ -77,7 +77,7 @@ final class ReportWindowController {
     }
 
     private func refreshCalendarWhileOpen() {
-        Task { await store.calendar.refresh() }
+        Task { await store.calendarSync.refresh() }
         calendarTimer = calendarTimer ?? Timer.scheduledTimer(withTimeInterval: 5 * 60, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.refreshCalendarIfOpen() }
         }
@@ -89,6 +89,6 @@ final class ReportWindowController {
             calendarTimer = nil
             return
         }
-        Task { await store.calendar.refresh() }
+        Task { await store.calendarSync.refresh() }
     }
 }

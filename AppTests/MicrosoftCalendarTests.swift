@@ -17,12 +17,15 @@ final class MicrosoftCalendarTests {
     private let secret = Secret()
     private var requests: [URLRequest] = []
     private var answers: [(status: Int, body: String)] = []
+    /// Happens while a request is on its way.
+    private var whileAnswering: (() -> Void)?
     /// The page Microsoft opens for the user.
     private var page: URL?
     /// What it hands back; `nil`: the user closes it. "STATE" becomes the one of the request.
     private var callback: String? = "code=the-code&state=STATE"
     private lazy var calendar = MicrosoftCalendar(clientID: "client", secret: secret) { [unowned self] request in
         requests.append(request)
+        whileAnswering?()
         guard !answers.isEmpty else { throw URLError(.notConnectedToInternet) }
         let answer = answers.removeFirst()
         return (Data(answer.body.utf8), HTTPURLResponse(url: request.url!, statusCode: answer.status, httpVersion: nil, headerFields: nil)!)
@@ -166,6 +169,15 @@ final class MicrosoftCalendarTests {
         #expect(await failure { _ = try await calendar.events(in: period) } == expected)
         // Only the user removes it.
         #expect(secret.value != nil)
+    }
+
+    @Test func anAnswerAfterDisconnectingStoresNothing() async {
+        secret.value = "refresh-0"
+        answers = [Self.token, (200, #"{"value":[]}"#)]
+        whileAnswering = { [unowned self] in try? calendar.signOut() }
+        #expect(await failure { _ = try await calendar.events(in: period) } == .unreachable)
+        #expect(secret.value == nil)
+        #expect(requests.count == 1)
     }
 
     @Test func withoutASignInTheUserHasToSignIn() async {

@@ -35,24 +35,24 @@ extension CalendarError {
 extension AppStore {
     func disconnectCalendar() {
         attempt(String(localized: "The calendar could not be disconnected. Please try again.", comment: "Hint after disconnecting the Outlook calendar failed")) {
-            try calendar.disconnect()
+            try calendarSync.disconnect()
         }
     }
 
     /// Connects the simulated calendar, which then gets into this state. Only in isolated runs.
     func simulateCalendar(_ state: SimulatedCalendar.State) async {
-        guard LaunchOptions.usesIsolatedStore, let provider = calendar.provider as? SimulatedCalendar else { return }
+        guard LaunchOptions.usesIsolatedStore, let provider = calendarSync.provider as? SimulatedCalendar else { return }
         if state == .administrator { provider.state = state }
-        await calendar.connect()
+        await calendarSync.connect()
         provider.state = state
-        await calendar.refresh()
+        await calendarSync.refresh()
     }
 }
 
 /// Connecting the Outlook calendar.
 struct CalendarSettings: View {
     let store: AppStore
-    private var calendar: CalendarSync { store.calendar }
+    private var calendar: CalendarSync { store.calendarSync }
 
     var body: some View {
         Form {
@@ -76,6 +76,9 @@ struct CalendarSettings: View {
                         }
                     }
                 }
+                if let problem = calendar.signInProblem {
+                    NoticeLabel(text: problem.notice(isConnected: false))
+                }
                 if let problem = calendar.problem, !calendar.isConnecting {
                     HStack {
                         NoticeLabel(text: problem.notice(isConnected: calendar.isConnected))
@@ -91,8 +94,14 @@ struct CalendarSettings: View {
             }
         }
         .task { await calendar.refresh() }
+        .onChange(of: calendar.signInProblem) { _, problem in
+            if let problem { VoiceOver.announce(problem.notice(isConnected: false)) }
+        }
         .onChange(of: calendar.problem) { _, problem in
-            if let problem { VoiceOver.announce(problem.notice(isConnected: calendar.isConnected)) }
+            if let problem { VoiceOver.announce(problem.notice(isConnected: true)) }
+        }
+        .onChange(of: calendar.isConnected) { _, isConnected in
+            if isConnected { VoiceOver.announce(String(localized: "Connected")) }
         }
     }
 
@@ -115,6 +124,7 @@ struct CalendarNotice: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
+            .onChange(of: problem, initial: true) { VoiceOver.announce(problem.notice(isConnected: true)) }
         }
     }
 }

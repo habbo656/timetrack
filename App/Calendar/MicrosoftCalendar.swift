@@ -5,8 +5,9 @@ import TimetrackCore
 /// Where the sign-in is kept.
 @MainActor
 protocol SecretStore {
-    func load() -> String?
-    func save(_ secret: String) throws
+    /// These two may wait for the user to allow the access.
+    func load() async -> String?
+    func save(_ secret: String) async throws
     /// Does nothing when there is none.
     func delete() throws
 }
@@ -32,6 +33,8 @@ final class MicrosoftCalendar: CalendarProvider {
     private let authorize: @MainActor (URL) async throws(CalendarError) -> URL
     /// Kept in memory only.
     private var accessToken: (value: String, expiresAt: Date)?
+    /// Counts signing in and out: a token requested for an earlier sign-in must not be kept.
+    private var signInCount = 0
 
     /// `authorize` shows Microsoft's page and returns the address it leads back to.
     init(clientID: String, secret: any SecretStore, send: @escaping @MainActor (URLRequest) async throws -> (Data, URLResponse),
@@ -60,6 +63,7 @@ final class MicrosoftCalendar: CalendarProvider {
         guard value("state") == state else { throw .refused }
         if let error = value("error") { throw Self.signInError(error, description: value("error_description")) }
         guard let code = value("code") else { throw .refused }
+        signInCount += 1
         // Not `signInExpired`, which would ask to do what the user is doing.
         let isExpired: Bool
         do {
@@ -73,6 +77,7 @@ final class MicrosoftCalendar: CalendarProvider {
     }
 
     func signOut() throws(CalendarError) {
+        signInCount += 1
         accessToken = nil
         do { try secret.delete() } catch { throw .notStored }
     }
@@ -127,31 +132,40 @@ final class MicrosoftCalendar: CalendarProvider {
 
     private func validAccessToken() async throws(CalendarError) -> String {
         if let accessToken, accessToken.expiresAt > .now { return accessToken.value }
-        guard let refreshToken = secret.load() else { throw .signInExpired }
+        let signIn = signInCount
+        guard let refreshToken = await secret.load() else { throw .signInExpired }
+        guard signIn == signInCount else { throw .unreachable }
         return try await requestToken(["grant_type": "refresh_token", "refresh_token": refreshToken], isSigningIn: false)
     }
 
     /// Returns the access token and keeps the refresh token.
     @discardableResult
     private func requestToken(_ parameters: [String: String], isSigningIn: Bool) async throws(CalendarError) -> String {
+        let signIn = signInCount
         var request = URLRequest(url: URL(string: Self.signInServer + "token")!)
         request.httpMethod = "POST"
         request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
         let form = parameters.merging(["client_id": clientID, "scope": Self.scope]) { $1 }
         request.httpBody = Data(form.map { "\($0)=\(Self.formEncoded($1))" }.joined(separator: "&").utf8)
         let (data, status) = try await answer(to: request)
+        guard signIn == signInCount else { throw .unreachable }
         guard status == 200, let token = try? JSONDecoder().decode(Token.self, from: data) else {
             guard (400..<500).contains(status), status != 429, let failure = try? JSONDecoder().decode(TokenFailure.self, from: data) else { throw .unreachable }
             throw Self.tokenError(failure.error, description: failure.error_description)
         }
         if let refreshToken = token.refresh_token {
             do {
-                try secret.save(refreshToken)
+                try await secret.save(refreshToken)
             } catch {
                 NSLog("Timetrack: cannot store the calendar's sign-in: \(error)")
                 // Later on, the one stored before usually stays valid.
                 if isSigningIn { throw .notStored }
             }
+        }
+        guard signIn == signInCount else {
+            // The user disconnected while it was stored.
+            try? secret.delete()
+            throw .unreachable
         }
         // A minute less, so that it does not expire on the way.
         accessToken = (token.access_token, Date.now.addingTimeInterval(Double(token.expires_in) - 60))

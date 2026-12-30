@@ -16,7 +16,7 @@ struct CalendarEventTests {
             event("report", TestApp.at(11), TestApp.at(11, 30), series: "s"),
             event("later", TestApp.at(16), TestApp.at(17)),
         ]
-        await store.calendar.connect()
+        await store.calendarSync.connect()
     }
 
     private func event(_ title: String, _ start: Date, _ end: Date, series: String? = nil) -> CalendarEvent {
@@ -94,13 +94,13 @@ struct CalendarEventTests {
     @Test func aRefreshUpdatesTheReportAndAFailureKeepsTheEvents() async {
         let revision = store.historyRevision
         app.calendarProvider.allEvents.removeLast()
-        await store.calendar.refresh()
+        await store.calendarSync.refresh()
         #expect(store.historyRevision > revision)
         #expect(shown().map(\.title) == ["report"])
         app.calendarProvider.state = .expired
-        await store.calendar.refresh()
+        await store.calendarSync.refresh()
         #expect(shown().map(\.title) == ["report"])
-        #expect(store.calendar.problem?.needsSignIn == true)
+        #expect(store.calendarSync.problem?.needsSignIn == true)
     }
 
     @Test func disconnectingRemovesTheEvents() {
@@ -109,7 +109,7 @@ struct CalendarEventTests {
         #expect(shown().count == 2)
         store.disconnectCalendar()
         #expect(shown().isEmpty)
-        #expect(!store.calendar.isConnected)
+        #expect(!store.calendarSync.isConnected)
     }
 
     // MARK: Meetings
@@ -117,7 +117,7 @@ struct CalendarEventTests {
     /// The question about a meeting 14:30–14:55, tracked during "Fix login" @Acme.
     private func ask(_ events: CalendarEvent...) async throws -> (model: InputLineModel, meeting: TimeEntryValue) {
         app.calendarProvider.allEvents = events
-        await store.calendar.refresh()
+        await store.calendarSync.refresh()
         let question = try #require(store.simulateMeetings(.ended).first)
         let store = store, meeting = question.meeting
         let model = InputLineModel(data: store.data, running: nil, question: question, events: store.meetingEvents(during: meeting),
@@ -162,6 +162,22 @@ struct CalendarEventTests {
         try answer(model, meeting)
         #expect(app.history.contains("14:30–14:55 Sync home @Acme"))
         #expect(shown().map(\.title) == ["Daily"])
+    }
+
+    @Test func aShortCallDuringALongEventIsNotNamedAfterItByItself() async throws {
+        let (model, _) = try await ask(event("Focus time", TestApp.at(12), TestApp.at(15)))
+        #expect(model.text == MeetingQuestion.prefix)
+        guard case .event = try #require(model.rows.first) else { Issue.record("The event is offered"); return }
+    }
+
+    @Test func theAnswerDecidesWhichEventItWas() async throws {
+        let (model, _) = try await ask(event("Review", TestApp.at(14, 30), TestApp.at(15)), event("Review Q1", TestApp.at(14, 15), TestApp.at(15)))
+        model.choose(model.rows[0])
+        #expect(model.text == "Review")
+        #expect(model.event(named: "Review")?.title == "Review")
+        #expect(model.event(named: "Review with Kim")?.title == "Review")
+        #expect(model.event(named: "Review Q1")?.title == "Review Q1")
+        #expect(model.event(named: "Reviewing invoices") == nil)
     }
 
     @Test func anotherAnswerLeavesTheEvent() async throws {

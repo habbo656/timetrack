@@ -35,6 +35,9 @@ struct MeetingEvent {
     let event: CalendarEvent
     /// Chosen last time for an event of the same series.
     let project: ProjectValue?
+    /// Whether most of the longer one's time is shared. A short call during a long event is probably something else, so
+    /// that event is offered, but not filled in.
+    let isLikely: Bool
 
     /// As it can be typed: a word with an "@" in front would name a Project.
     var title: String {
@@ -54,8 +57,11 @@ extension AppStore {
     /// The events at the time of a meeting, the best match first.
     func meetingEvents(during meeting: TimeEntryValue) -> [MeetingEvent] {
         let end = max(meeting.end ?? LaunchOptions.now, meeting.start)
-        return projectBook.calendarEvents(during: DateInterval(start: meeting.start, end: end)).map {
-            MeetingEvent(event: $0, project: data.project(projectBook.preselectedProject(for: $0)?.id))
+        let interval = DateInterval(start: meeting.start, end: end)
+        return projectBook.calendarEvents(during: interval).map {
+            let shared = $0.interval.intersection(with: interval)?.duration ?? 0
+            return MeetingEvent(event: $0, project: data.project(projectBook.preselectedProject(for: $0)?.id),
+                                isLikely: shared * 2 >= max($0.interval.duration, interval.duration))
         }
     }
 

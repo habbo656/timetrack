@@ -40,7 +40,7 @@ struct ReportView: View {
         let model = model, days = days, report = model.periodReport(days: periodDays)
         VStack(spacing: 0) {
             toolbar
-            CalendarNotice(calendar: store.calendar)
+            CalendarNotice(calendar: store.calendarSync)
             Divider()
             HSplitView {
                 Group {
@@ -110,7 +110,7 @@ struct ReportView: View {
             period = .day
             centringRequests += 1
         }
-        .task(id: calendarPeriod) { await store.calendar.show(calendarPeriod) }
+        .task(id: calendarPeriod) { await store.calendarSync.show(calendarPeriod) }
         .task {
             openLaunchEditor()
             if LaunchOptions.summarize != nil { store.summarize(days: days) }
