@@ -58,6 +58,7 @@ all_windows() {
     window "settings-$tab" settings --settings-tab "$tab"
   done
   window introduction introduction --introduction welcome
+  window introduction-meetings introduction --introduction meetings
   window away-time away-time
   window menu-header menu-header
   window widgets widgets

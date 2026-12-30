@@ -3750,6 +3750,66 @@
           }
         }
       }
+    },
+    "Do you use Outlook or Teams?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nutzt du Outlook oder Teams?"
+          }
+        }
+      }
+    },
+    "Then Timetrack can help you track your meetings. You can change both at any time in Settings.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dann hilft dir Timetrack, deine Besprechungen zu erfassen. Beides kannst du jederzeit in den Einstellungen ändern."
+          }
+        }
+      }
+    },
+    "Show Outlook events?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Outlook-Termine anzeigen?"
+          }
+        }
+      }
+    },
+    "The Report then shows the events of the Microsoft accounts in your Calendar app, and you can take them over. Timetrack never changes them.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Bericht zeigt dann die Termine der Microsoft-Accounts aus deiner Kalender-App, und du kannst sie übernehmen. Timetrack ändert sie nie."
+          }
+        }
+      }
+    },
+    "Track Teams meetings?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teams-Besprechungen erfassen?"
+          }
+        }
+      }
+    },
+    "Timetrack then tracks your calls and asks afterwards what they were about. It only notices that Teams uses the microphone, and never listens.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Timetrack erfasst dann deine Anrufe und fragt danach, worum es ging. Es merkt nur, dass Teams das Mikrofon verwendet, und hört nie mit."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

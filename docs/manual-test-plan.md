@@ -41,7 +41,7 @@ In the account **Timetrack Test**, where everything from here on happens:
   - Expected: macOS blocks it. After *System Settings › Privacy & Security › Open Anyway* it starts, as `README.md` describes.
 - [ ] **1.2** Look at the screen.
   - Expected: the introduction opens by itself, and the menu bar shows Timetrack's icon.
-- [ ] **1.3** Click through the introduction: create the Projects `Acme` and `Beta`, start `Prepare meeting @Acme` with ⌃⌥Space, and on the last page click "Allow Notifications" and allow them. Before you turn on "Launch at login?" there, look at *System Settings › General › Login Items & Extensions*.
+- [ ] **1.3** Click through the introduction: create the Projects `Acme` and `Beta`, start `Prepare meeting @Acme` with ⌃⌥Space, leave both questions about Outlook and Teams as they are, and on the last page click "Allow Notifications" and allow them. Before you turn on "Launch at login?" there, look at *System Settings › General › Login Items & Extensions*.
   - Expected: "It is running!" appears after the start, "Allowed" after the permission. The menu bar icon changes. Timetrack is listed under the login items only once you turned it on.
 - [ ] **1.4** Type `stop` in the Input Line, quit Timetrack from its menu and open it again.
   - Expected: no warning by macOS and no introduction.
@@ -146,8 +146,8 @@ Needs a Microsoft Exchange account whose events the Calendar app shows, and a pr
   - Expected: the question is filled in with the event's title, or offers several when they overlap. After Return, the event has disappeared from the second layer. The unscheduled call is asked about with "Meeting: ".
 - [ ] **4b.8** Install a newer build and open the Report.
   - Expected: the events are still there. If macOS has to ask again, the Report says so, and "Allow Access…" lets it ask; no prompt appears by itself.
-- [ ] **4b.9** Choose "Disconnect", and connect again.
-  - Expected: the events disappear and come back, without those taken over or hidden.
+- [ ] **4b.9** Choose "Disconnect". Open *Settings › General › Introduction › Show Again*, go to "Do you use Outlook or Teams?", connect there and switch the question about Teams.
+  - Expected: the events disappear and come back, without those taken over or hidden. The page says "Connected", and Settings shows the same for both.
 
 ## 5. Widgets
 

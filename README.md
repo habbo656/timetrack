@@ -34,7 +34,7 @@ The app is available in English and German.
 1. Download `Timetrack-X.Y.Z.dmg` from the newest entry on the [Releases page](https://github.com/habbo656/timetrack/releases).
 2. Open the file and drag **Timetrack** onto the **Applications** folder.
 3. Open Timetrack from Applications. macOS blocks it the first time; allow it as described below.
-4. A short introduction opens and helps you create your first projects and start your first activity. On its last page, you choose whether Timetrack starts when you log in. You can skip the introduction and show it again under *Settings › General*. After that, you find Timetrack in the menu bar at the top right; it has no Dock icon while its windows are closed.
+4. A short introduction opens and helps you create your first projects and start your first activity. If you like, connect your Outlook calendar there and let Timetrack track your Teams meetings. On its last page, you choose whether Timetrack starts when you log in. You can skip the introduction and show it again under *Settings › General*. After that, you find Timetrack in the menu bar at the top right; it has no Dock icon while its windows are closed.
 
 ### Installing with Homebrew
 
@@ -102,10 +102,10 @@ Timetrack needs very little access. All three items are optional, and you can ch
 | Permission | What it is for | Without it |
 |---|---|---|
 | **Notifications** (macOS asks when you allow them in the introduction, or when the first reminder is due) | Reminds you when you have been working for a while and nothing is being tracked. Timetrack sends no other notifications. | No reminders; everything else works. |
-| **Calendars** (only when you connect your Outlook calendar under *Settings › Calendar*) | Shows the events of the Microsoft Exchange accounts on this Mac in the Report, so that you can take them over as tracked time. macOS can only allow access to all calendars; Timetrack uses just these and never changes them. | No Outlook events; everything else works. |
+| **Calendars** (only when you connect your Outlook calendar, in the introduction or under *Settings › Calendar*) | Shows the events of the Microsoft Exchange accounts on this Mac in the Report, so that you can take them over as tracked time. macOS can only allow access to all calendars; Timetrack uses just these and never changes them. | No Outlook events; everything else works. |
 | **Login item** (only if you turn it on, in the introduction or later; macOS may tell you about it) | Starts Timetrack when you log in, so that it is ready and no working time is missed. Turn it on or off in Timetrack under *Settings › General*, or in *System Settings › General › Login Items*. | You start Timetrack yourself. |
 
-**What it does not ask for:** Accessibility, Input Monitoring, screen recording, contacts, camera, microphone or location. To notice that you are away, Timetrack only asks macOS *how long ago* the last keyboard or mouse input was, and whether the screen is locked or the Mac asleep. It does not see what you type or which apps you use. The one exception is off until you turn on *Settings › Time Tracking › Track Microsoft Teams meetings*: then Timetrack asks macOS every few seconds *whether* Teams is using the microphone. It cannot hear anything, and does not learn who you talk to or what the meeting is called.
+**What it does not ask for:** Accessibility, Input Monitoring, screen recording, contacts, camera, microphone or location. To notice that you are away, Timetrack only asks macOS *how long ago* the last keyboard or mouse input was, and whether the screen is locked or the Mac asleep. It does not see what you type or which apps you use. The one exception is off until you turn it on, in the introduction or under *Settings › Time Tracking › Track Microsoft Teams meetings*: then Timetrack asks macOS every few seconds *whether* Teams is using the microphone. It cannot hear anything, and does not learn who you talk to or what the meeting is called.
 
 Timetrack also runs in the *App Sandbox* of macOS: it cannot open your documents or other apps' data, and it has no network access.
 

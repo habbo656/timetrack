@@ -6,7 +6,7 @@ import TimetrackCore
 @Observable
 final class IntroductionModel {
     enum Step: String, CaseIterable {
-        case welcome, projects, start, tips
+        case welcome, projects, start, meetings, tips
     }
 
     enum Notifications { case notAsked, allowed, denied }

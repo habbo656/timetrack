@@ -39,7 +39,7 @@ enum LaunchOptions {
         value(after: "--menu-bar-display").flatMap(AppSettings.MenuBarDisplay.init(rawValue:))
     }
 
-    /// `--introduction welcome|projects|start|tips` opens the introduction at that step, in an isolated run. Its store is empty,
+    /// `--introduction welcome|projects|start|meetings|tips` opens the introduction at that step, in an isolated run. Its store is empty,
     /// as for a new user, unless `--tracking on|off` asks for the demo Projects and history.
     static var introduction: IntroductionModel.Step? {
         value(after: "--introduction").flatMap(IntroductionModel.Step.init(rawValue:))
