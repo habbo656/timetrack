@@ -1601,16 +1601,6 @@
         }
       }
     },
-    "No account, no cloud. Everything you enter stays on this Mac.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kein Konto, keine Cloud. Alles, was du eingibst, bleibt auf diesem Mac."
-          }
-        }
-      }
-    },
     "No next Time Entry on this Day": {
       "localizations": {
         "de": {
@@ -3934,17 +3924,6 @@
         }
       }
     },
-    "This address is not this Mac: to summarize them, Timetrack sends your Activities to %@.": {
-      "comment": "Notice under the address of Ollama; the value is the name of a computer",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diese Adresse ist nicht dieser Mac: Zum Zusammenfassen sendet Timetrack deine Aktivitäten an %@."
-          }
-        }
-      }
-    },
     "This model runs in the cloud: your Activities are sent to Ollama's servers.": {
       "comment": "Notice under the selected model",
       "localizations": {
@@ -4062,6 +4041,49 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ollama hat das Modell %@ nicht, deshalb werden stattdessen die Aktivitäten aufgelistet. Wähle in den Einstellungen ein anderes aus."
+          }
+        }
+      }
+    },
+    "To summarize them, Timetrack sends your Activities to another computer: %@.": {
+      "comment": "Notice under the address of Ollama; the value is the name of a computer",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zum Zusammenfassen sendet Timetrack deine Aktivitäten an einen anderen Computer: %@."
+          }
+        }
+      }
+    },
+    "No account, no cloud. Everything you enter stays on this Mac, unless you choose an Ollama model elsewhere for the summaries.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Konto, keine Cloud. Alles, was du eingibst, bleibt auf diesem Mac, außer du wählst für die Zusammenfassungen ein Ollama-Modell, das woanders läuft."
+          }
+        }
+      }
+    },
+    "Discard the new address of Ollama?": {
+      "comment": "Question before quitting",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Adresse von Ollama verwerfen?"
+          }
+        }
+      }
+    },
+    "“%@” is not valid or could not be saved.": {
+      "comment": "Explains the question before quitting; the value is the address as typed",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%@“ ist ungültig oder konnte nicht gesichert werden."
           }
         }
       }

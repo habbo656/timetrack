@@ -83,7 +83,7 @@ private struct WelcomeStep: View {
             VStack(alignment: .leading, spacing: 16) {
                 fact("menubar.arrow.up.rectangle", "Lives in the menu bar",
                      "Look for this icon at the top right: \(Image(systemName: "pause.circle")). While tracking, it turns into \(Image(systemName: "record.circle.fill")).")
-                fact("lock", "Stays on your Mac", "No account, no cloud. Everything you enter stays on this Mac.")
+                fact("lock", "Stays on your Mac", "No account, no cloud. Everything you enter stays on this Mac, unless you choose an Ollama model elsewhere for the summaries.")
             }
             .padding(.top, 8)
         }

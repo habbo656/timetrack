@@ -106,6 +106,26 @@ struct LanguageModelSettingsTests {
         #expect(!settings.isAddressInvalid)
     }
 
+    @Test func theWarningStaysWhileAnInvalidAddressLeavesTheRemoteOneInUse() async {
+        await selectOllama()
+        await enter("192.168.1.5")
+        await enter("http://local host")
+        #expect(settings.isAddressInvalid)
+        #expect(settings.remoteHost == "192.168.1.5")
+    }
+
+    @Test func quittingStoresTheAddressWithoutContactingIt() async {
+        await selectOllama()
+        let requests = ollama.requests.count
+        settings.addressText = "http://local host"
+        #expect(!settings.storeAddress())
+        settings.addressText = "192.168.1.5"
+        #expect(settings.storeAddress())
+        await settings.refreshed()
+        #expect(book.ollamaAddress.host == "192.168.1.5")
+        #expect(ollama.requests.count == requests)
+    }
+
     @Test func selectingACloudModelWarns() async {
         await selectOllama()
         settings.model = SimulatedOllama.localModel

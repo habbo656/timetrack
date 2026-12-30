@@ -21,7 +21,7 @@ enum StoreMigrationPlan: SchemaMigrationPlan {
     static var stages: [MigrationStage] {
         // Adds the Target Hours' "valid from" dates and settings, all empty.
         [.lightweight(fromVersion: StoreSchemaV0.self, toVersion: StoreSchemaV1.self),
-         // Adds the setting for tracking meetings, the booking of the running Time Entry, Planned Entries and the calendar's events and settings, all empty.
+         // Adds the setting for tracking meetings, the booking of the running Time Entry, Planned Entries the calendar's events and settings, and the choice of the language model, all empty.
          .lightweight(fromVersion: StoreSchemaV1.self, toVersion: StoreSchemaV2.self)]
     }
 }

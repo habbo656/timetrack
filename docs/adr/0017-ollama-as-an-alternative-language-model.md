@@ -12,7 +12,7 @@ This limits `docs/adr/0001-local-only-storage-with-swiftdata.md`: the data is st
 
 - The app contacts only the configured address, and only while Ollama is selected and "Summarize with AI" is on: for the list of models (`/api/tags`) when Settings show it and before a run, and for each Project Summary (`/api/chat`).
 - It does not follow redirects, which could lead elsewhere, and keeps neither cookies nor a cache.
-- A typed address is used only once it is complete (Return, or leaving the field), since half an address may be another computer's.
+- A typed address is used only once it is complete (Return, or leaving the field or Settings, but not switching to another app), since half an address may be another computer's.
 - Choosing another model, address or source, or turning the model off, ends a run with Ollama: nothing more is sent, and the Project Summaries not written yet stay as they were. With the Apple model, a run that generates still finishes when the model is turned off.
 
 ## Consequences

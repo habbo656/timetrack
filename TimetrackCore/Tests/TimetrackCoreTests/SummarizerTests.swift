@@ -608,6 +608,15 @@ struct SummarizerTests {
         #expect(ollama.chats.isEmpty)
     }
 
+    /// The Plain Lists are there already, but the user should know why they stay.
+    @Test func tryingAgainWithoutOllamaNotesTheReasonAgain() async throws {
+        try track("Fix login @Acme", from: at(9), to: at(10))
+        try useOllama(model: nil)
+        await summarize()
+        await summarize()
+        #expect(summarizer.notice == .unavailable(.ollama(.noModelSelected)))
+    }
+
     @Test func onceOllamaIsAvailableAgainItReplacesThePlainLists() async throws {
         try track("Fix login @Acme", from: at(9), to: at(10))
         try useOllama(model: nil)

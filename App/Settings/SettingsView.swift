@@ -19,6 +19,9 @@ struct SettingsView: View {
         }
     }
 
+    /// Names the window's saved position.
+    static let windowName = "SettingsWindow"
+
     @Bindable var store: AppStore
     let showIntroduction: () -> Void
     @State private var tab = LaunchOptions.settingsTab ?? .general

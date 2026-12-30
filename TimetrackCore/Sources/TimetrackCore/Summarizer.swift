@@ -226,9 +226,9 @@ public final class Summarizer {
         // Cancelled, the model stays out even when it has become available unnoticed.
         let usesModel = book.summarizesWithModel && !isWaitCancelled && availability == .available
         if isWaitCancelled, case .single = purpose { return }
+        // Also when only Plain Lists are due, which stay as they are. Turned off, the user knows why.
+        if book.summarizesWithModel, case let .unavailable(reason) = availability, !targets(true).isEmpty { notice = .unavailable(reason) }
         let targets = targets(usesModel)
-        // Turned off, the user knows why.
-        if book.summarizesWithModel, case let .unavailable(reason) = availability, !targets.isEmpty { notice = .unavailable(reason) }
         var failures = 0
         for (index, target) in targets.enumerated() {
             if isRunEnded { return }

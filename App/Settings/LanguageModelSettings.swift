@@ -59,19 +59,26 @@ final class LanguageModelSettings {
 
     /// Stores the typed address if it is valid, and asks there for the models.
     func commitAddress() {
+        let previous = address
+        guard storeAddress(), address != previous else { return }
+        models = nil
+        problem = nil
+        refresh()
+    }
+
+    /// Returns whether the typed address is the stored one now. Contacts nobody, for quitting.
+    func storeAddress() -> Bool {
         guard let typed = OllamaAddress(addressText) else {
             isAddressInvalid = true
-            return
+            return false
         }
         if typed != address {
             let isStored = store.attempt { try store.summarizer.setOllamaAddress(typed) }
-            guard isStored else { return }
+            guard isStored else { return false }
             address = typed
-            models = nil
-            problem = nil
-            refresh()
         }
         addressText = typed.text
+        return true
     }
 
     /// Asks Ollama for its models, if it is in use.
@@ -106,19 +113,33 @@ struct LanguageModelRows: View {
             Text(verbatim: "Ollama").tag(LanguageModelSource.ollama)
         }
         .onAppear { settings.refresh() }
-        // Ollama may have been started, or a model installed, meanwhile.
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in settings.refresh() }
+        // Ollama may have been started, or a model installed, meanwhile. Only for Settings: they keep their content while closed.
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { notification in
+            if Self.isSettings(notification) {
+                settings.refresh()
+            } else if isAddressFocused {
+                // Going on in another window of the app, e.g. to "Summarize". Another app may be where the address is copied from.
+                settings.commitAddress()
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.willCloseNotification)) { notification in
+            if Self.isSettings(notification), isAddressFocused { settings.commitAddress() }
+        }
         if settings.source == .ollama {
             TextField("Ollama Address", text: $settings.addressText, prompt: Text(verbatim: OllamaAddress.default.text))
                 .foregroundStyle(isEnabled ? .primary : .tertiary)
                 .focused($isAddressFocused)
                 .onSubmit { settings.commitAddress() }
                 .onChange(of: isAddressFocused) { if !isAddressFocused { settings.commitAddress() } }
-                // Also when Settings are closed.
-                .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification)) { _ in
-                    if isAddressFocused { settings.commitAddress() }
-                }
-            if isEnabled, let addressNotice { Notice(text: addressNotice) }
+            if isEnabled, settings.isAddressInvalid {
+                Notice(text: String(localized: "This is not a valid address, so it is not used. Enter it like http://localhost:11434.",
+                                    comment: "Notice under the address of Ollama"))
+            }
+            // Also under an invalid one, since the last valid one stays in use.
+            if isEnabled, let host = settings.remoteHost {
+                Notice(text: String(localized: "To summarize them, Timetrack sends your Activities to another computer: \(host).",
+                                    comment: "Notice under the address of Ollama; the value is the name of a computer"))
+            }
             Picker(selection: $settings.model) {
                 if settings.model == nil { Text("Select a model").tag(String?.none) }
                 if let model = settings.model, settings.models?.contains(where: { $0.name == model }) != true {
@@ -146,15 +167,8 @@ struct LanguageModelRows: View {
         }
     }
 
-    private var addressNotice: String? {
-        if settings.isAddressInvalid {
-            return String(localized: "This is not a valid address, so it is not used. Enter it like http://localhost:11434.",
-                          comment: "Notice under the address of Ollama")
-        }
-        return settings.remoteHost.map {
-            String(localized: "This address is not this Mac: to summarize them, Timetrack sends your Activities to \($0).",
-                   comment: "Notice under the address of Ollama; the value is the name of a computer")
-        }
+    private static func isSettings(_ notification: Notification) -> Bool {
+        (notification.object as? NSWindow)?.frameAutosaveName == SettingsView.windowName
     }
 
     private var modelNotice: String? {
