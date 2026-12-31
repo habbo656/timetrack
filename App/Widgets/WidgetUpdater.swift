@@ -7,10 +7,17 @@ import WidgetKit
 @MainActor
 final class WidgetUpdater {
     private let snapshot: () -> WidgetSnapshot
+    private let writeFile: (WidgetSnapshot) throws -> Void
+    private let reload: () -> Void
     /// What the widgets were last reloaded for.
     private var shown: WidgetSnapshot?
 
-    init(snapshot: @escaping () -> WidgetSnapshot) {
+    /// Tests replace `writeFile` and `reload`, which reach the user's widgets.
+    init(writeFile: @escaping (WidgetSnapshot) throws -> Void = { try WidgetFile.write($0) },
+         reload: @escaping () -> Void = { WidgetCenter.shared.reloadAllTimelines() },
+         snapshot: @escaping () -> WidgetSnapshot) {
+        self.writeFile = writeFile
+        self.reload = reload
         self.snapshot = snapshot
     }
 
@@ -26,13 +33,13 @@ final class WidgetUpdater {
 
     private func write(_ snapshot: WidgetSnapshot) {
         do {
-            try WidgetFile.write(snapshot)
+            try writeFile(snapshot)
         } catch {
             NSLog("Timetrack: cannot write the widgets' file: \(error)")
             return
         }
         guard shown?.hasSameContent(as: snapshot) != true else { return }
         shown = snapshot
-        WidgetCenter.shared.reloadAllTimelines()
+        reload()
     }
 }
