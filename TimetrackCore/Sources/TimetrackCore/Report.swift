@@ -27,13 +27,19 @@ public struct ReportActivity: Identifiable {
     public let segments: [ReportSegment]
     public var id: UUID { activity.id }
     public var minutes: Int { segments.reduce(0) { $0 + $1.minutes } }
+
+    /// Longest first, equally long ones by description.
+    static func isListed(_ lhs: ReportActivity, before rhs: ReportActivity) -> Bool {
+        let left = lhs.minutes, right = rhs.minutes
+        return left == right ? lhs.activity.descriptionText < rhs.activity.descriptionText : left > right
+    }
 }
 
 /// One Project (or No Project) on one Day.
 public struct ReportProject {
     /// `nil`: No Project.
     public let project: Project?
-    /// Longest first.
+    /// Longest first; equally long ones by description.
     public let activities: [ReportActivity]
     /// The unrounded sum of the Activities.
     public var minutes: Int { activities.reduce(0) { $0 + $1.minutes } }
@@ -119,7 +125,7 @@ extension ProjectBook {
             let projects = Dictionary(grouping: segments) { $0.timeEntry.activity?.project?.id }.values.map { projectSegments in
                 let activities = Dictionary(grouping: projectSegments) { $0.timeEntry.activity!.id }.values
                     .map { ReportActivity(activity: $0[0].timeEntry.activity!, segments: $0.sorted { $0.start < $1.start }) }
-                    .sorted { ($0.minutes, $1.activity.descriptionText) > ($1.minutes, $0.activity.descriptionText) }
+                    .sorted(by: ReportActivity.isListed)
                 let minutes = activities.reduce(0) { $0 + $1.minutes }
                 let project = projectSegments[0].timeEntry.activity?.project
                 let stored = summaries.first { $0.day == dayNumber && $0.projectID == project?.id }

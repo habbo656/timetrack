@@ -118,7 +118,8 @@ extension ProjectBook {
         let ranBefore = undo.entries.values.compactMap(\.before).first { $0.end == nil }
         // Unless something else was started by hand since.
         if call.since == undo.overriddenCall, let ranBefore, runningTimeEntry?.id == ranBefore.id { self.call?.isOverridden = false }
-        // It interrupted a Time Entry that the edit had added: what ran before the edit continues after it.
+        // It interrupted a Time Entry that the edit had added: what ran before the edit continues after it, or nothing if
+        // nothing ran. Keeping the interrupted Activity would bring back what the user has just undone.
         if let interrupted = call.previous?.entryID, let change = undo.entries[interrupted], change.before == nil {
             let activity = ranBefore.flatMap { ran in undo.entryActivities.first { $0.id == ran.activityID } }
             self.call?.previous = activity.map {
@@ -244,12 +245,13 @@ extension ProjectBook {
         }
     }
 
+    /// A Project deleted since is No Project here, too.
     private func restoreDecisions(_ changes: [String: EditUndo.Change<EditUndo.DecisionState>]) {
         for stored in storedCalendarDecisions where changes[stored.eventID] != nil { context.delete(stored) }
         for (id, change) in changes {
             guard let before = change.before else { continue }
-            context.insert(StoredCalendarDecision(eventID: id, seriesID: before.seriesID, projectID: before.projectID, isHidden: before.isHidden,
-                                                  decidedAt: before.decidedAt))
+            context.insert(StoredCalendarDecision(eventID: id, seriesID: before.seriesID, projectID: before.projectID.flatMap(project)?.id,
+                                                  isHidden: before.isHidden, decidedAt: before.decidedAt))
         }
     }
 

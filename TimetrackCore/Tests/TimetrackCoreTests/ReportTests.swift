@@ -62,6 +62,13 @@ struct ReportTests {
         #expect(report([at(0)])[0].projects[0].activities.map { $0.activity.descriptionText } == ["Long", "Short"])
     }
 
+    @Test func equallyLongActivitiesAreOrderedByDescription() throws {
+        for (index, name) in ["Review", "Email", "Plan"].enumerated() {
+            try track("\(name) @Acme", from: at(9 + index), to: at(10 + index))
+        }
+        #expect(report([at(0)])[0].projects[0].activities.map { $0.activity.descriptionText } == ["Email", "Plan", "Review"])
+    }
+
     @Test func timeEntryCrossingMidnightCountsTowardsBothDays() throws {
         try track("Deploy @Acme", from: at(23, 20), to: at(day: 1, 0, 50))
 

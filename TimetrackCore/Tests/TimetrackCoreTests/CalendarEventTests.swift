@@ -148,6 +148,19 @@ struct CalendarEventTests {
         #expect(book.preselectedProject(for: days[0]) == nil)
     }
 
+    @Test func deletingAProjectLeavesItsEventsTakenOverWithoutAProject() throws {
+        let website = try book.createProject(name: "Website", description: nil, colorHex: "#F59E0B")
+        let taken = event("taken", at(8), at(9), series: "s"), other = event("other", at(12), at(13), series: "t")
+        try store(taken, other)
+        try book.takeOver(taken, project: website)
+        try book.takeOver(other, project: acme)
+        try book.delete(try #require(book.timeEntries.first))
+        try book.delete(website)
+        let decisions = Dictionary(uniqueKeysWithValues: book.storedCalendarDecisions.map { ($0.eventID, $0.projectID) })
+        #expect(decisions == ["taken": nil, "other": acme.id])
+        #expect(shown.isEmpty)
+    }
+
     // MARK: Meetings
 
     @Test func theEventsAtTheTimeOfAMeetingAreOffered() throws {

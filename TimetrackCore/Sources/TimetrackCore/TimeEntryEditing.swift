@@ -213,10 +213,12 @@ extension ProjectBook {
     func saveEdit() throws {
         try restoringStateOnFailure {
             if let away {
-                let stillEndsThere = timeEntries.contains { $0 == away.lastEntry && $0.end == away.start }
-                if !stillEndsThere {
+                let start = away.start, endless = Date.distantFuture
+                let endingThere = fetchTimeEntries(#Predicate { $0.end == start }, by: SortDescriptor(\.start))
+                let trackedLater = fetchTimeEntries(#Predicate { ($0.end ?? endless) > start }, by: SortDescriptor(\.start))
+                if !endingThere.contains(away.lastEntry) {
                     self.away = nil
-                } else if timeEntries.contains(where: { !away.meetings.contains($0.id) && $0.end ?? .distantFuture > away.start }) {
+                } else if trackedLater.contains(where: { !away.meetings.contains($0.id) }) {
                     discardAway()
                 }
             }
