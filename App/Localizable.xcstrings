@@ -2951,6 +2951,17 @@
         }
       }
     },
+    "This Project no longer exists.": {
+      "comment": "Project notice",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Projekt gibt es nicht mehr."
+          }
+        }
+      }
+    },
     "This Time Entry no longer exists.": {
       "localizations": {
         "de": {

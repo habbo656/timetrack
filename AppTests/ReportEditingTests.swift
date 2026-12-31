@@ -144,6 +144,10 @@ struct ReportEditingTests {
         let id = try #require(app.book.daysOff(calendar: app.calendar).first).id
         editing.select(.daysOff(id))
         let delete = try #require(editing.deleteSelection)
+        app.whileSavingFails { delete() }
+        #expect(daysOff.count == 1)
+        #expect(editing.selection == .daysOff(id))
+        #expect(app.failures.count == 1)
         delete()
         #expect(daysOff.isEmpty)
         #expect(editing.selection == nil)

@@ -135,4 +135,24 @@ struct SaveFailureTests {
         failingToSave { try book.setGapLimitMinutes(30) }
         #expect(book.gapLimitMinutes == 20)
     }
+
+    @Test func changesSavedAtOnceAreStoredTogetherOrNotAtAll() throws {
+        let book = try ProjectBook(inMemory: true)
+        #expect(throws: DiskFull.self) {
+            try book.savingOnce {
+                try book.setGapLimitMinutes(60)
+                throw DiskFull()
+            }
+        }
+        #expect(book.gapLimitMinutes == 15)
+        try book.savingOnce {
+            try book.setGapLimitMinutes(60)
+            try book.setInactivityMinutes(20)
+        }
+        #expect(!book.context.hasChanges)
+        #expect(book.gapLimitMinutes == 60 && book.inactivityMinutes == 20)
+        // Later changes save by themselves again.
+        try book.setGapLimitMinutes(30)
+        #expect(!book.context.hasChanges)
+    }
 }

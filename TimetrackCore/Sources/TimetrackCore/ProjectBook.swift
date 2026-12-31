@@ -10,6 +10,8 @@ public enum ProjectError: Error, Equatable, Sendable {
     case nameTaken
     /// Deleting would destroy tracked history; archive the Project instead.
     case hasTimeEntries
+    /// It was deleted meanwhile.
+    case missing
 }
 
 /// The app's data on a SwiftData store: Projects and their lifecycle rules, Activities and Time Entries
@@ -34,6 +36,8 @@ public final class ProjectBook {
 
     /// Reported to `onDiscard` once they are saved.
     var unsavedDiscards: [DiscardedTimeEntry] = []
+    /// Whether `savingOnce` saves at its end.
+    private var isSavingLater = false
     /// Makes every save fail, for tests.
     var simulatedSaveFailure: (any Error)?
 
@@ -155,6 +159,7 @@ public final class ProjectBook {
 
     /// Saves the pending changes; when that fails, discards them so the store and the context agree.
     func save() throws {
+        guard !isSavingLater else { return }
         let changes = HistoryChanges(context)
         defer { unsavedDiscards = [] }
         do {
@@ -168,6 +173,20 @@ public final class ProjectBook {
         historyRevision += 1
         loadedHistoryIndex?.apply(changes)
         for discarded in unsavedDiscards { onDiscard?(discarded) }
+    }
+
+    /// Runs several changes that each save, such as of settings, as one: either all of them are stored or none.
+    public func savingOnce(_ changes: () throws -> Void) throws {
+        isSavingLater = true
+        do {
+            defer { isSavingLater = false }
+            try changes()
+        } catch {
+            context.rollback()
+            unsavedDiscards = []
+            throw error
+        }
+        try save()
     }
 
     /// Saves what the app does by itself, with nobody waiting for the outcome: a failure is only logged, and the caller

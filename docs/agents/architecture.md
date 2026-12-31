@@ -67,7 +67,7 @@ Never read `ProjectBook.timeEntries` in a query the app repeats: it loads the wh
 Every change that saves can fail.
 
 - **In the app**, run it through `AppStore.attempt`, which tells the user (`HintController`) and returns whether it succeeded, so that a dialog can stay open.
-- **In the core**, `save()` throws and rolls the store back; wrap a command that also changes state outside the store (`away`, `reminder`) in `restoringStateOnFailure`. Read with `fetch(_:)`, which logs a failure.
+- **In the core**, `save()` throws and rolls the store back; wrap a command that also changes state outside the store (`away`, `reminder`) in `restoringStateOnFailure`. Several changes that must be stored together or not at all go into `savingOnce`. Read with `fetch(_:)`, which logs a failure.
 - **Tests** set `simulatedSaveFailure`.
 
 ### Showing and undoing changes

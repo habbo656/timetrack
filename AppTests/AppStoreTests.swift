@@ -45,6 +45,37 @@ struct AppStoreTests {
         #expect(app.failures.count == 2)
     }
 
+    @Test func severalSettingsAreStoredTogetherOrNotAtAll() {
+        store.settings.isReminderOn = false
+        var applied: [String] = []
+        store.onReminderSwitchedOn = { applied.append("reminder") }
+        store.onTracksMeetingsChanged = { applied.append("meetings \(app.book.tracksMeetings)") }
+        var settings = store.settings
+        settings.gapLimitMinutes = 60
+        settings.isReminderOn = true
+        settings.tracksMeetings = true
+        app.whileSavingFails { store.settings = settings }
+        #expect(app.failures.count == 1)
+        #expect(app.book.gapLimitMinutes == 15)
+        #expect(!app.book.isReminderOn && !app.book.tracksMeetings)
+        #expect(store.settings == AppSettings(app.book))
+        #expect(applied.isEmpty)
+        store.settings = settings
+        #expect(AppSettings(app.book) == settings)
+        #expect(applied == ["reminder", "meetings true"])
+    }
+
+    @Test func aProjectThatIsGoneIsNotSavedAsANewOne() throws {
+        let id = try store.saveProject(nil, name: "Gone", description: "", colorHex: "#3B82F6")
+        try store.deleteProject(id)
+        let projects = store.data.projects
+        #expect(throws: ProjectError.missing) { try store.saveProject(id, name: "Gone", description: "", colorHex: "#3B82F6") }
+        app.whileSavingFails {
+            #expect(throws: DiskFull.self) { try store.saveProject(app.acme, name: "Acme2", description: "", colorHex: "#3B82F6") }
+        }
+        #expect(store.data.projects == projects)
+    }
+
     @Test func switchingTheReminderOnAsksForPermission() {
         var requests = 0
         store.onReminderSwitchedOn = { requests += 1 }
