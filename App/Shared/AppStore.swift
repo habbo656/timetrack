@@ -180,6 +180,9 @@ final class AppStore {
 
     // MARK: Editing in the Report
 
+    /// The Report's popup for a new entry while it is open, for the question before quitting.
+    @ObservationIgnored weak var newEntry: ReportEditorModel?
+
     /// Runs an edit of Activities, Time Entries or Project Summaries on the core; a refused one throws and changes nothing.
     /// ⌘Z in the Report takes it back, named `undoName` in the Edit menu; `nil` for edits of Project Summaries, which
     /// cannot be undone.

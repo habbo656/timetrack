@@ -167,4 +167,12 @@ struct ReportEditingTests {
         editing.regenerate(place)
         #expect(await waitUntil { summary()?.bullets == ["Simulated summary"] })
     }
+
+    @Test func theStoreKnowsThePopupForANewEntryWhileItIsOpen() throws {
+        editing.open(.create(DateInterval(start: TestApp.at(12), end: TestApp.at(13))))
+        let popup = try #require(app.store.newEntry)
+        #expect(popup === editing.creating)
+        popup.close()
+        #expect(app.store.newEntry == nil)
+    }
 }
