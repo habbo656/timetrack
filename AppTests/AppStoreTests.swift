@@ -165,6 +165,19 @@ struct AppStoreTests {
         #expect(!store.undoManager.canUndo)
     }
 
+    @Test func aDraftThatCannotBeSavedDoesNotKeepTheOthersFromBeingSaved() throws {
+        let places = [place, .init(day: app.today, projectID: nil), .init(day: app.day(-1), projectID: app.acme)]
+        for place in places {
+            store.editSummary(place, text: "")
+            try #require(store.summaryDrafts[place]).text = "Changed"
+        }
+        app.whileSavingFails { #expect(!store.saveSummaryDrafts()) }
+        #expect(app.failures.count == 3)
+        #expect(Set(store.summaryDrafts.keys) == Set(places))
+        #expect(store.saveSummaryDrafts())
+        #expect(!store.hasUnsavedSummaries)
+    }
+
     @Test func anUnchangedDraftReplacesNothing() throws {
         store.editSummary(place, text: "Old")
         try app.book.setProjectSummary("Written since", day: app.today, project: app.book.project(app.acme), calendar: app.calendar)

@@ -333,9 +333,10 @@ final class AppStore {
         return isSaved
     }
 
-    /// Returns whether all were saved.
+    /// Saves each one, also after another could not be saved. Returns whether all were.
     func saveSummaryDrafts() -> Bool {
-        summaryDrafts.keys.allSatisfy { saveSummaryDraft($0) }
+        for id in Array(summaryDrafts.keys) { saveSummaryDraft(id) }
+        return summaryDrafts.isEmpty
     }
 
     /// Fills the missing and outdated Project Summaries of these Days.

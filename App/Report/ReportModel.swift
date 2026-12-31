@@ -244,7 +244,7 @@ struct ReportModel {
             return ProjectGroup(
                 id: .init(day: dayStart, projectID: projectID),
                 project: data.project(projectID),
-                activities: group.activities.map { ActivityGroup(activity: ActivityValue($0.activity), segments: $0.segments.map(segment)) },
+                activities: group.activities.map { ActivityGroup(activity: ActivityValue($0.activity), segments: $0.segments.compactMap(segment)) },
                 summary: group.summary,
                 roundedMinutes: group.roundedMinutes,
                 share: group.share)
@@ -281,10 +281,9 @@ struct ReportModel {
         book.report(days: [day], calendar: calendar, roundingGridMinutes: roundingGridMinutes, runningUntil: openedAt)[0]
     }
 
-    private func segment(_ segment: ReportSegment) -> EntrySegment {
-        // The Report holds only Time Entries with an Activity.
-        let activity = ActivityValue(segment.timeEntry.activity!)
-        let entry = TimeEntryValue(segment.timeEntry)!
+    /// `nil` without an Activity, which the Report leaves out already.
+    private func segment(_ segment: ReportSegment) -> EntrySegment? {
+        guard let activity = segment.timeEntry.activity.map({ ActivityValue($0) }), let entry = TimeEntryValue(segment.timeEntry) else { return nil }
         return EntrySegment(id: segment.id, entry: entry, activity: activity, project: data.project(activity.projectID),
                             day: calendar.startOfDay(for: segment.start), start: segment.start, end: segment.end, isRunning: segment.isRunning)
     }

@@ -5,11 +5,12 @@ import TimetrackCore
 enum LaunchOptions {
     /// `--now 2026-12-16T15:00:00` pins the app clock for demo data and views; otherwise the real time.
     /// Cut to the minute, like every stored Time Entry (spec #5).
-    static var now: Date {
-        guard let value = value(after: "--now") else {
-            return Date(timeIntervalSinceReferenceDate: (Date.now.timeIntervalSinceReferenceDate / 60).rounded(.down) * 60)
-        }
-        return date(value, options: [.withFullDate, .withTime, .withColonSeparatorInTime, .withDashSeparatorInDate]) ?? .now
+    static var now: Date { now(pinnedTo: value(after: "--now"), present: .now) }
+
+    /// A value that cannot be read counts as `present`.
+    static func now(pinnedTo value: String?, present: Date) -> Date {
+        let pinned = value.flatMap { date($0, options: [.withFullDate, .withTime, .withColonSeparatorInTime, .withDashSeparatorInDate]) }
+        return Date(timeIntervalSinceReferenceDate: ((pinned ?? present).timeIntervalSinceReferenceDate / 60).rounded(.down) * 60)
     }
 
     /// `--report-date 2026-12-30` opens the Report at that Day instead of today.
