@@ -15,7 +15,7 @@ extension ProjectBook {
     /// The time an edge gets when it is dragged to `moment`, at most up to the neighbour, the current time or the longest duration.
     /// The running Time Entry has only a start to drag.
     public func draggedTime(of edge: TimeEntryEdge, of entry: TimeEntry, to moment: Date,
-                            calendar: Calendar = Calendar(identifier: .gregorian)) -> Date {
+                            calendar: Calendar = .timetrack) -> Date {
         let now = currentMinute, end = entry.end ?? max(now, entry.start)
         let longest = longestDuration(for: entry)
         let shortest = min(Self.shortestDrag, end.timeIntervalSince(entry.start))

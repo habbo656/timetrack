@@ -45,7 +45,7 @@ extension ProjectBook {
     /// Changes start, end and Activity in one save, for this Time Entry only. `end: nil` keeps the end, so a running
     /// Time Entry keeps running. The Activity is reused when the combination exists.
     public func update(_ entry: TimeEntry, start: Date, end: Date?, description: String, project: Project?,
-                       calendar: Calendar = Calendar(identifier: .gregorian)) throws {
+                       calendar: Calendar = .timetrack) throws {
         try setTimes(of: entry, start: start, end: end, calendar: calendar)
         let previous = entry.activity
         entry.activity = findOrInsertActivity(description: description, project: project)
@@ -55,7 +55,7 @@ extension ProjectBook {
 
     /// Changes start and end only; `end` as in `update`.
     public func changeTimes(of entry: TimeEntry, start: Date, end: Date?,
-                            calendar: Calendar = Calendar(identifier: .gregorian)) throws {
+                            calendar: Calendar = .timetrack) throws {
         try setTimes(of: entry, start: start, end: end, calendar: calendar)
         try saveEdit()
     }
@@ -63,7 +63,7 @@ extension ProjectBook {
     /// Adds a finished Time Entry; the Activity is reused when the combination exists.
     @discardableResult
     public func createTimeEntry(_ description: String, project: Project?, start: Date, end: Date,
-                                calendar: Calendar = Calendar(identifier: .gregorian)) throws -> TimeEntry {
+                                calendar: Calendar = .timetrack) throws -> TimeEntry {
         let start = Self.minute(of: start), end = Self.minute(of: end)
         try checkInterval(from: start, to: end, of: nil, calendar: calendar)
         let entry = TimeEntry(activity: findOrInsertActivity(description: description, project: project), start: start)
