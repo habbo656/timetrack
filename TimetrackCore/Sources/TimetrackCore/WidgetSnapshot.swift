@@ -112,6 +112,7 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
         var times = dayStart == day ? finished : []
         guard let running else { return times }
         let end = min(moment, calendar.nextDay(after: dayStart))
+        // Only full minutes, like the Report: it rounds, but counts up to `ProjectBook.currentMinute`, while `moment` has seconds.
         let minutes = Int(end.timeIntervalSince(max(running.start, dayStart)) / 60)
         guard minutes > 0 else { return times }
         if let index = times.firstIndex(where: { $0.project?.id == running.project?.id }) {
