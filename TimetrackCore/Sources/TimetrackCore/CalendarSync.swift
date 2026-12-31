@@ -61,6 +61,9 @@ public final class CalendarSync {
     @ObservationIgnored public let provider: any CalendarProvider
     @ObservationIgnored private let book: ProjectBook
     @ObservationIgnored private var shownPeriod: DateInterval?
+    /// Set until the events were read after another choice of calendars: then they replace all stored ones, also those of
+    /// periods that are not read again.
+    @ObservationIgnored private var replacesAll = false
 
     public init(book: ProjectBook, provider: any CalendarProvider) {
         self.book = book
@@ -103,16 +106,15 @@ public final class CalendarSync {
         return preselected.isEmpty ? all : preselected
     }
 
+    /// The stored events stay until those of the new choice are read (docs/adr/0016).
     public func setShown(_ id: EventCalendar.ID, _ isShown: Bool) throws {
         var ids = shownCalendarIDs
         if isShown { ids.insert(id) } else { ids.remove(id) }
-        // Also those of periods that are not read again now.
-        book.deleteCalendarEvents()
         book.settingsForChange.calendarIDs = ids.sorted()
         try book.save()
         chosenIDs = ids
+        replacesAll = true
         refresh()
-        onChange?()
     }
 
     /// The Report shows this period; `nil`: none with events.
@@ -128,10 +130,14 @@ public final class CalendarSync {
         var hasChanged = false
         do {
             calendars = try provider.calendars()
-            for period in periods {
-                let events = try provider.events(in: period, of: shownCalendarIDs)
+            // All are read before any is stored, so that a failure leaves the stored ones as they are.
+            var read: [(period: DateInterval, events: [CalendarEvent])] = []
+            for period in periods { read.append((period, try provider.events(in: period, of: shownCalendarIDs))) }
+            if replacesAll { read = [(DateInterval(start: .distantPast, end: .distantFuture), read.flatMap(\.events))] }
+            for (period, events) in read {
                 if try book.storeCalendarEvents(events, from: period.start, to: period.end) { hasChanged = true }
             }
+            replacesAll = false
             problem = nil
         } catch let error as CalendarError {
             problem = error
