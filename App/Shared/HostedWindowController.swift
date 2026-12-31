@@ -38,7 +38,8 @@ final class HostedWindowController {
         window?.close()
     }
 
-    private func makeWindow() -> NSWindow {
+    /// Not private for the tests, which do not show it.
+    func makeWindow() -> NSWindow {
         let window = HostedWindow(contentViewController: NSHostingController(rootView: content()))
         window.mayClose = mayClose
         window.title = title
