@@ -55,6 +55,15 @@ jobs:
       - run: .github/factory/setup-macos.sh
       - name: Core tests
         run: swift test --package-path TimetrackCore
+      # The same as in ci.yml. They build into a folder of their own, so the DMG is built from scratch.
+      - name: App tests
+        run: |
+          xcodegen generate
+          xcodebuild -project Timetrack.xcodeproj -scheme Timetrack \
+            -configuration Debug -derivedDataPath build -destination 'platform=macOS,arch=arm64' test
+      # After the tests, whose build it reads.
+      - name: German translations
+        run: .github/ci/check-translations.py
       - name: Build DMG
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
