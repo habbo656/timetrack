@@ -22,8 +22,8 @@ The tests (`AppTests/`) run without the app: their target compiles the sources i
 
 Both need a Debug build first. CI builds the Release configuration only on `main`.
 
-- `.github/ci/render-windows.sh [<folder>]` renders the main windows in English and German into `build/windows` and fails if one is missing or blank; add new main windows to its `all_windows`. It takes about 20 seconds and opens windows, so keep your hands off the keyboard. In CI it needs a login session, a failure blocks the pull request, and the pictures are the run's artifact `windows`.
-- `.github/ci/check-translations.py` fails for catalog keys without a German translation and for texts in the code that the catalog lacks.
+- `.github/ci/render-windows.sh [<folder>]` renders the main windows in English and German into `build/windows` and fails if one is missing or blank; add new main windows to its `all_windows`. It needs `timeout` (part of macOS 27, else `brew install coreutils`). It takes about 20 seconds and opens windows, so keep your hands off the keyboard. In CI it needs a login session, a failure blocks the pull request, and the pictures are the run's artifact `windows`.
+- `.github/ci/check-translations.py` fails for keys without a German translation in `App/Localizable.xcstrings` and `App/InfoPlist.xcstrings`, for texts in the code that the first lacks, and for usage descriptions in `project.yml` that the second lacks.
 
 ## Mouse handling
 

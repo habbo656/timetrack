@@ -18,7 +18,7 @@ Where code lives, and the rules of the store, the widgets and the app icon. Reas
 | `ProjectBook.swift` | Opening the store, Projects, saving and fetching, the injected clock |
 | `Models.swift`, `Tracking.swift` | The models `Project`, `Activity` and `TimeEntry` |
 | `Values.swift` | Copies of the models for views and editors: `ProjectValue`, `ActivityValue`, `TimeEntryValue`, and `ProjectDirectory` with all Projects |
-| `StoreSchema.swift`, `StoreSchemaV0.swift` | Versions of the store and their migration (see **Changing the schema**) |
+| `StoreSchema.swift`, `StoreSchemaV0.swift`, `StoreSchemaV1.swift` | Versions of the store and their migration (see **Changing the schema**) |
 | `HistoryIndex.swift` | The whole history as plain values (see **Reading**) |
 | `Tracker.swift` | Starting and stopping, parsing the Input Line |
 | `AwayTime.swift`, `AppLaunch.swift` | Away Time after inactivity, lock and sleep; heartbeat and recovery after a crash |

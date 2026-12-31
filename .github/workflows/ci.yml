@@ -46,6 +46,8 @@ jobs:
         id: tests
         run: swift test --package-path TimetrackCore
       # Also after failed tests, so that one run reports both.
+      # Nothing is cached here: SwiftPM keeps the only dependency on the Mac by itself, so resolving it takes 2 seconds, and
+      # the checkout gives all files new dates, so an old build folder would save nothing.
       - name: App build
         id: build
         if: success() || steps.tests.outcome == 'failure'
