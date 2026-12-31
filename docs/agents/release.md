@@ -1,6 +1,6 @@
 # Releases
 
-The maintainer publishes a GitHub release; `.github/workflows/release.yml` tests the core, builds the app and attaches `Timetrack-X.Y.Z.dmg` and updates the Homebrew tap. Reasons for signing it only ad hoc: `docs/adr/0002-personal-distribution-without-app-store.md`.
+The maintainer publishes a GitHub release; `.github/workflows/release.yml` runs the tests of the core and the app and checks the German translations, builds the app, attaches `Timetrack-X.Y.Z.dmg` and updates the Homebrew tap. A failed test or a missing translation stops it before the DMG is attached. Reasons for signing it only ad hoc: `docs/adr/0002-personal-distribution-without-app-store.md`.
 
 ## Publish
 
