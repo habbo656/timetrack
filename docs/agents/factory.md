@@ -73,7 +73,7 @@ GitHub often has no free `xcode-27` machine and cancels the job after 15 minutes
 
 ## Where things live
 
-- `.github/workflows/`: `ci.yml`, `factory.yml`, `factory-triage.yml`, `restart.yml`
+- `.github/workflows/`: `ci.yml`, `factory.yml`, `factory-triage.yml`, `restart.yml`; `release.yml` and `release-label.yml` belong to the releases (`docs/agents/release.md`)
 - `.github/ci/`: CI's checks of the windows and translations, also to run locally
 - `.github/actions/`: the verify and fix steps, used once per round
 - `.github/factory/`: scripts, and one instruction file per stage that adapts the mattpocock skill to an unattended run

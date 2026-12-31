@@ -89,6 +89,7 @@ Isolated runs also
 | `--calendar connected\|denied\|update\|no-calendar` | Connects the simulated calendars, which then are in that state (`denied`: the access was withdrawn; `update`: macOS has to ask again; `no-calendar`: connecting fails). Without it, no calendar is connected. For `report`, `report-editor`, `settings`, `introduction` and `meeting` |
 | `--booked on` | Books the running Time Entry until the next half hour, for `--describe-menubar` and `menu-header` |
 | `--menu-bar-display icon\|duration\|total` | Sets the initial menu bar display |
+| `--render <name>` | Nothing: the app ignores it. `.github/ci/render-windows.sh` marks each instance with it, to end exactly that one |
 | `-AppleLanguages "(de)" -AppleLocale de_DE` | Renders in German. Append it, like the next one |
 | `-AppleICUForce12HourTime '<true/>'`, `-AppleICUForce24HourTime '<true/>'` | Simulates the system's 12/24-hour setting (`YES` and `1` are silently ignored) |
 
