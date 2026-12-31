@@ -10,6 +10,8 @@ final class FakeCalendar: CalendarProvider {
     var allCalendars = [EventCalendar(id: "work", title: "Calendar", account: "Exchange", isPreselected: true)]
     var accessError: CalendarError?
     var error: CalendarError?
+    /// Only reading the events fails.
+    var eventsError: CalendarError?
     private(set) var periods: [DateInterval] = []
 
     func requestAccess() async throws(CalendarError) {
@@ -23,6 +25,7 @@ final class FakeCalendar: CalendarProvider {
     }
 
     func events(in period: DateInterval, of calendarIDs: Set<EventCalendar.ID>) throws(CalendarError) -> [CalendarEvent] {
+        if let eventsError { throw eventsError }
         periods.append(period)
         let chosen = (calendarIDs.contains("work") ? events : []) + otherEvents.filter { calendarIDs.contains($0.key) }.flatMap(\.value)
         return chosen.filter { $0.start < period.end && $0.end > period.start }
@@ -177,6 +180,28 @@ struct CalendarSyncTests {
         #expect(stored == ["today", "far"])
         try sync.setShown("work", false)
         #expect(stored.isEmpty)
+    }
+
+    /// Reading the calendars or, as the second case, only their events fails.
+    @Test(arguments: [true, false]) func aChoiceKeepsTheLastKnownEventsWhenReadingFails(failsAtOnce: Bool) async throws {
+        addPrivateCalendar()
+        provider.events.append(event("far", 200))
+        await sync.connect()
+        sync.show(DateInterval(start: event("", 198).start, duration: 7 * 86400))
+        sync.show(nil)
+        #expect(stored == ["today", "far"])
+        if failsAtOnce { provider.error = .denied } else { provider.eventsError = .denied }
+        try sync.setShown("home", true)
+        try sync.setShown("work", false)
+        #expect(stored == ["today", "far"])
+        #expect(sync.problem == .denied)
+        #expect(sync.shownCalendarIDs == ["home"])
+        #expect(book.storedSettings?.calendarIDs == ["home"])
+        // Once they can be read, nothing is left of the calendar hidden meanwhile, also far away.
+        (provider.error, provider.eventsError) = (nil, nil)
+        sync.refresh()
+        #expect(sync.problem == nil)
+        #expect(stored == ["dentist"])
     }
 
     @Test func aChoiceThatCannotBeSavedChangesNothing() async {
