@@ -53,13 +53,14 @@ struct WidgetSnapshotTests {
     }
 
     /// The widget counts on from an old snapshot exactly as the Report would at that moment.
-    @Test(arguments: [0, 1, 7, 8, 23, 59, 180]) func countsTheRunningTimeEntryOnLikeTheReport(minutes: Int) throws {
+    @Test(arguments: [0, 1, 7, 8, 23, 59, 180], [0.0, 29, 30, 59.9])
+    func countsTheRunningTimeEntryOnLikeTheReport(minutes: Int, seconds: Double) throws {
         try track("Login @Acme", from: at(9), to: at(9, 20))
         try track("Plan @Beta", from: at(9, 20), to: at(9, 50))
         try track("Fix @Acme", from: at(10), to: nil)
         let snapshot = try snapshot(at: at(10))
 
-        let later = at(10, minutes)
+        let later = at(10, minutes).addingTimeInterval(seconds)
         clock.now = later
         let state = snapshot.state(at: later, calendar: calendar)
 
@@ -67,6 +68,11 @@ struct WidgetSnapshotTests {
         #expect(state.running?.project?.name == "Acme")
         #expect(state.running?.start == at(10))
         #expect(state.trackedMinutes == book.trackedMinutes(onDayOf: later, calendar: calendar, roundingGridMinutes: 15))
+        // Every single minute.
+        let exact = try self.snapshot(at: at(10), grid: 1)
+        clock.now = later
+        #expect(exact.state(at: later, calendar: calendar).trackedMinutes
+            == book.trackedMinutes(onDayOf: later, calendar: calendar, roundingGridMinutes: 1))
     }
 
     @Test func aTimeEntryRunningSinceYesterdayCountsOnceFromMidnight() throws {
