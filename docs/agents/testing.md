@@ -6,6 +6,10 @@ The commands for the core's and the app layer's tests are in `AGENTS.md`. Pictur
 
 Inside `#expect`, write predicates as closures (`contains { $0.isEdited }`), not key paths (`contains(where: \.isEdited)`): the macro expansion fails to compile with a spurious "call can throw" error. Nor call an unwrapped closure directly (`try #require(action)()`): that crashes the compiler; assign it first.
 
+## Store files
+
+A core test that needs a store file removes it with `defer { removeStore(at: url) }`, which also removes SQLite's files beside it, or removes the folder it lies in.
+
 ## App layer
 
 The tests (`AppTests/`) run without the app: their target compiles the sources in `App/` itself, except `TimetrackApp.swift` and `AppDelegate.swift`, with the condition `APP_TESTS`, which makes every run an isolated one at a pinned time (`LaunchOptions.arguments`).

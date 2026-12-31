@@ -293,7 +293,7 @@ struct SummarizerTests {
 
     @Test func theModelIsTurnedOnByDefaultAndTurningItOffPersists() throws {
         let url = URL.temporaryDirectory.appending(path: "SummarizerTests-\(UUID().uuidString).store")
-        defer { try? FileManager.default.removeItem(at: url) }
+        defer { removeStore(at: url) }
         do {
             let book = try ProjectBook(url: url)
             #expect(book.summarizesWithModel)
@@ -552,7 +552,7 @@ struct SummarizerTests {
 
     @Test func theChoiceTheAddressAndTheModelPersist() throws {
         let url = URL.temporaryDirectory.appending(path: "SummarizerTests-\(UUID().uuidString).store")
-        defer { try? FileManager.default.removeItem(at: url) }
+        defer { removeStore(at: url) }
         let address = try #require(OllamaAddress("https://ollama.example.com"))
         do {
             let summarizer = Summarizer(book: try ProjectBook(url: url), generator: generator, ollama: Ollama(connection: ollama))

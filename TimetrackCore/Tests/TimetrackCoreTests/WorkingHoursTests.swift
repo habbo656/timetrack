@@ -36,7 +36,7 @@ struct WorkingHoursTests {
     /// Runs `change` on a store on disk, then `check` on the same store opened again.
     static func reopening(_ change: (ProjectBook) throws -> Void, _ check: (ProjectBook) throws -> Void) throws {
         let url = URL.temporaryDirectory.appending(path: "WorkingHoursTests-\(UUID().uuidString).store")
-        defer { try? FileManager.default.removeItem(at: url) }
+        defer { removeStore(at: url) }
         do { try change(ProjectBook(url: url)) }
         try check(ProjectBook(url: url))
     }

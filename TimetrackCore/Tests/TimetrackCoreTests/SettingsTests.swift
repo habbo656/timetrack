@@ -28,7 +28,7 @@ struct SettingsTests {
 
     @Test func menuBarDisplayPersistsAcrossReopening() throws {
         let url = URL.temporaryDirectory.appending(path: "SettingsTests-\(UUID().uuidString).store")
-        defer { try? FileManager.default.removeItem(at: url) }
+        defer { removeStore(at: url) }
         do {
             let book = try ProjectBook(url: url)
             try book.setMenuBarDisplay("duration")
@@ -40,7 +40,7 @@ struct SettingsTests {
 
     @Test func launchAtLoginStaysOffForANewUserWhoDoesNotAgree() throws {
         let url = URL.temporaryDirectory.appending(path: "SettingsTests-\(UUID().uuidString).store")
-        defer { try? FileManager.default.removeItem(at: url) }
+        defer { removeStore(at: url) }
         do {
             let book = try ProjectBook(url: url)
             try book.introductionShown()
@@ -62,7 +62,7 @@ struct SettingsTests {
 
     @Test func launchAtLoginPersists() throws {
         let url = URL.temporaryDirectory.appending(path: "SettingsTests-\(UUID().uuidString).store")
-        defer { try? FileManager.default.removeItem(at: url) }
+        defer { removeStore(at: url) }
         do {
             let book = try ProjectBook(url: url)
             try book.introductionShown()
@@ -87,7 +87,7 @@ struct ReportSettingsTests {
 
     @Test func theGapLimitIsFifteenMinutesByDefaultAndPersists() throws {
         let url = URL.temporaryDirectory.appending(path: "SettingsTests-\(UUID().uuidString).store")
-        defer { try? FileManager.default.removeItem(at: url) }
+        defer { removeStore(at: url) }
         do {
             let book = try ProjectBook(url: url)
             #expect(book.gapLimitMinutes == 15)
@@ -99,7 +99,7 @@ struct ReportSettingsTests {
 
     @Test func showWeekendAndRoundingGridPersistAcrossReopening() throws {
         let url = URL.temporaryDirectory.appending(path: "SettingsTests-\(UUID().uuidString).store")
-        defer { try? FileManager.default.removeItem(at: url) }
+        defer { removeStore(at: url) }
         do {
             let book = try ProjectBook(url: url)
             try book.setShowsWeekend(false)
@@ -113,7 +113,7 @@ struct ReportSettingsTests {
     /// Ticket #157.
     @Test func showCalendarEventsPersistsAcrossReopening() throws {
         let url = URL.temporaryDirectory.appending(path: "SettingsTests-\(UUID().uuidString).store")
-        defer { try? FileManager.default.removeItem(at: url) }
+        defer { removeStore(at: url) }
         do {
             let book = try ProjectBook(url: url)
             try book.setShowsCalendarEvents(false)

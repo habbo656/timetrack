@@ -4,11 +4,12 @@ import Testing
 
 /// Booking the running Time Entry until a time (ticket #58): until then, nothing stops it by itself.
 @MainActor
-struct BookingTests {
+final class BookingTests {
     static let nine = Date(timeIntervalSinceReferenceDate: 818_899_200 + 9 * 3600) // 2026-12-14 09:00 UTC
     struct DiskFull: Error {}
     let clock = TestClock(now: nine)
-    let url = FileManager.default.temporaryDirectory.appending(path: "BookingTests-\(UUID().uuidString).store")
+    /// For the store of `relaunch`.
+    let folder = URL.temporaryDirectory.appending(path: "BookingTests-\(UUID().uuidString)", directoryHint: .isDirectory)
     let book: ProjectBook
 
     /// "Workshop" runs from 0, booked until 60.
@@ -18,6 +19,8 @@ struct BookingTests {
         try book.submitInputLine("Workshop")
         try book.book(until: at(60))
     }
+
+    deinit { try? FileManager.default.removeItem(at: folder) }
 
     func at(_ minutes: Double) -> Date { Self.nine.addingTimeInterval(minutes * 60) }
     func setClock(_ minutes: Double) { clock.now = at(minutes) }
@@ -281,7 +284,8 @@ struct BookingTests {
 
     /// Runs "Workshop" booked until 60 on a stored book, last alive at `lastAlive`, and launches again.
     func relaunch(lastAlive: Double, at launch: Double) throws -> ProjectBook {
-        let clock = clock
+        let clock = clock, url = folder.appending(path: "Timetrack.store")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         setClock(0)
         let first = try ProjectBook(url: url, clock: { clock.now })
         try first.submitInputLine("Workshop")

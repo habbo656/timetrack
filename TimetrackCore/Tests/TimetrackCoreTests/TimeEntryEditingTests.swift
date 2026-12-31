@@ -458,7 +458,7 @@ struct TimeEntryEditingTests {
 
     @Test func everyEditPersistsAcrossReopening() throws {
         let url = URL.temporaryDirectory.appending(path: "TimeEntryEditingTests-\(UUID().uuidString).store")
-        defer { try? FileManager.default.removeItem(at: url) }
+        defer { removeStore(at: url) }
         let clock = clock
         do {
             let book = try ProjectBook(url: url, clock: { clock.now })

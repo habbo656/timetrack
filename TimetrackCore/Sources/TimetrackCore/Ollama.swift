@@ -110,7 +110,7 @@ public struct Ollama: Sendable {
 
     private struct Reply: Decodable { let message: Chat.Message }
     private struct Bullets: Decodable { let bulletPoints: [String] }
-    private struct UnusableAnswer: Error { let status: Int }
+    struct UnusableAnswer: Error, Equatable { let status: Int }
 
     /// The counterpart of the guide in the app's `FoundationModelGenerator`. The form is also described in words, since not
     /// every model keeps to the schema.

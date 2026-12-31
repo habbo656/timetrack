@@ -14,7 +14,7 @@ struct SummarySettingsTests {
 
     @Test func languageAndPromptPersistAcrossReopening() throws {
         let url = URL.temporaryDirectory.appending(path: "ProjectSummaryTests-\(UUID().uuidString).store")
-        defer { try? FileManager.default.removeItem(at: url) }
+        defer { removeStore(at: url) }
         do {
             let book = try ProjectBook(url: url)
             try book.setSummaryLanguage(.german)
@@ -90,7 +90,7 @@ struct ProjectSummaryTests {
 
     @Test func summariesPersist() throws {
         let url = URL.temporaryDirectory.appending(path: "ProjectSummaryTests-\(UUID().uuidString).store")
-        defer { try? FileManager.default.removeItem(at: url) }
+        defer { removeStore(at: url) }
         do {
             let book = try ProjectBook(url: url, clock: { at(18) })
             try book.createTimeEntry("Read mail", project: nil, start: at(9), end: at(10))

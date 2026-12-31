@@ -428,7 +428,7 @@ struct AwayTimeTests {
 
     @Test func thresholdsPersistAcrossReopening() throws {
         let url = URL.temporaryDirectory.appending(path: "AwayTimeTests-\(UUID().uuidString).store")
-        defer { try? FileManager.default.removeItem(at: url) }
+        defer { removeStore(at: url) }
         do {
             let book = try ProjectBook(url: url)
             try book.setInactivityMinutes(15)

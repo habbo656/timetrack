@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-import TimetrackCore
+@testable import TimetrackCore // only to name the error of an unusable answer
 
 /// The address of Ollama as the user types it (ticket #161).
 struct OllamaAddressTests {
@@ -159,16 +159,16 @@ struct OllamaTests {
     @Test(arguments: ["", "I cannot help with that.", #"{"bulletPoints": ["One"#, #"{"points": ["One"]}"#, #"{"bulletPoints": "One"}"#])
     func anUnusableAnswerIsAFailure(content: String) async throws {
         try connection.write(content)
-        await #expect(throws: (any Error).self) { try await ollama.bullets(for: request, model: "m", at: .default) }
+        await #expect(throws: Ollama.UnusableAnswer(status: 200)) { try await ollama.bullets(for: request, model: "m", at: .default) }
     }
 
     @Test(.timeLimit(.minutes(1))) func anErrorOrNoAnswerIsAFailure() async {
         connection.on("/api/chat", #"{"error": "model 'm' not found"}"#, status: 404)
-        await #expect(throws: (any Error).self) { try await ollama.bullets(for: request, model: "m", at: .default) }
+        await #expect(throws: Ollama.UnusableAnswer(status: 404)) { try await ollama.bullets(for: request, model: "m", at: .default) }
         connection.on("/api/chat") {
             try await Task.sleep(for: .seconds(3600))
             return (200, Data())
         }
-        await #expect(throws: (any Error).self) { try await ollama.bullets(for: request, model: "m", at: .default) }
+        await #expect(throws: URLError(.timedOut)) { try await ollama.bullets(for: request, model: "m", at: .default) }
     }
 }

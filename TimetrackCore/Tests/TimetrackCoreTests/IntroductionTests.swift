@@ -23,7 +23,7 @@ struct IntroductionTests {
 
     @Test func opensOnlyOnceEvenWhenSkipped() throws {
         let url = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).store")
-        defer { try? FileManager.default.removeItem(at: url) }
+        defer { removeStore(at: url) }
         do {
             let book = try ProjectBook(url: url)
             #expect(book.isIntroductionDue)
