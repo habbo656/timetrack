@@ -108,9 +108,12 @@ extension ProjectBook {
     private func startNow(_ description: String, project: Project?) throws -> TimeEntry {
         let now = currentMinute
         reminder = ReminderState()
+        let wasAway = away != nil
         discardAway()
         if let running = runningTimeEntry, let activity = running.activity,
            Self.isSame(activity, description: description, project: project) {
+            // What discarding the Away Time changed.
+            if wasAway { try save() }
             return running
         }
         call?.isOverridden = true
