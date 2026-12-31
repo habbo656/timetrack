@@ -351,6 +351,37 @@ struct MeetingTests {
         #expect(book.pendingAwayTime?.end == at(50))
     }
 
+    /// Submitting what already runs discards the Away Time as well, and stores that (#185).
+    @Test func restartingTheMeetingDiscardsTheAwayTime() throws {
+        var discarded: [String] = []
+        book.onDiscard = { discarded.append($0.activityDescription) }
+        try submit(0, "Fix login @Acme")
+        lock(0.5)
+        unlock(30)
+        #expect(book.pendingAwayTime != nil)
+        observe(40, isActive: true)
+        observe(41, isActive: true)
+        try submit(45, "Teams meeting")
+        #expect(book.pendingAwayTime == nil)
+        #expect(!book.context.hasChanges)
+        #expect(discarded == ["Fix login"])
+        #expect(history == ["Teams meeting 40-"])
+        try submit(50, "Teams meeting")
+        #expect(discarded == ["Fix login"])
+    }
+
+    @Test func restartingTheMeetingKeepsTheQuestionWhenSavingFails() throws {
+        try submit(0, "Fix login @Acme")
+        lock(0.5)
+        unlock(30)
+        observe(40, isActive: true)
+        observe(41, isActive: true)
+        book.simulatedSaveFailure = DiskFull()
+        #expect(throws: DiskFull.self) { try submit(45, "Teams meeting") }
+        #expect(book.pendingAwayTime != nil)
+        #expect(history == ["Fix login @Acme 0-0", "Teams meeting 40-"])
+    }
+
     @Test func aCallIsAReturnFromInactivity() throws {
         try submit(0, "Fix login")
         input(40, last: 29)
