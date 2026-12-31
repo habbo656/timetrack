@@ -158,7 +158,7 @@ struct StoreMigrationTests {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let damaged = Data(repeating: 7, count: 5000)
         try damaged.write(to: url)
-        #expect(throws: (any Error).self) { try ProjectBook(url: url) }
+        #expect { try ProjectBook(url: url) } throws: { ($0 as? CocoaError)?.code == .fileReadCorruptFile }
         #expect(try Data(contentsOf: url) == damaged)
     }
 

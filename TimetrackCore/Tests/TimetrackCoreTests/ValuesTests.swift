@@ -5,7 +5,7 @@ import TimetrackCore
 /// The copies of the stored models that views and editors use.
 @MainActor
 struct ValuesTests {
-    let book = try! ProjectBook(inMemory: true, clock: { ProjectTests.monday })
+    let book = try! ProjectBook(inMemory: true, clock: { ProjectTests.now })
 
     @Test func copiesHaveTheIdsAndValuesOfTheModels() throws {
         let acme = try book.createProject(name: "Acme", description: "Acme Portal", colorHex: "#3B82F6")
@@ -16,7 +16,7 @@ struct ValuesTests {
         #expect(ProjectValue(acme) == ProjectValue(id: acme.id, name: "Acme", description: "Acme Portal", colorHex: "#3B82F6", isArchived: true))
         #expect(ActivityValue(activity) == ActivityValue(id: activity.id, description: "Fix login", projectID: acme.id))
         let copy = try #require(TimeEntryValue(entry))
-        #expect(copy == TimeEntryValue(id: entry.id, activityID: activity.id, start: ProjectTests.monday, end: nil))
+        #expect(copy == TimeEntryValue(id: entry.id, activityID: activity.id, start: ProjectTests.now, end: nil))
         #expect(copy.isRunning)
     }
 

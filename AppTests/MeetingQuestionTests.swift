@@ -27,20 +27,20 @@ struct MeetingQuestionTests {
         return try #require(panel)
     }
 
-    @Test func theTypedTextNamesTheMeeting() async throws {
+    @Test func theTypedTextNamesTheMeeting() throws {
         let panel = try ask(.ended)
-        try await type("Kickoff @website ", in: panel)
-        try await press("\r", 36, in: panel)
+        try type("Kickoff @website ", in: panel)
+        try press("\r", 36, in: panel)
         #expect(app.history.contains("14:30–14:55 Meeting: Kickoff @Website"))
         #expect(app.history.last == "14:55– Fix login @Acme")
         #expect(!panel.isVisible)
     }
 
-    @Test func theFirstRowMakesTheMeetingPartOfTheInterruptedActivity() async throws {
+    @Test func theFirstRowMakesTheMeetingPartOfTheInterruptedActivity() throws {
         let before = app.history
         let panel = try ask(.ended)
-        try await press("\u{F701}", 125, in: panel)
-        try await press("\r", 36, in: panel)
+        try press("\u{F701}", 125, in: panel)
+        try press("\r", 36, in: panel)
         #expect(!panel.isVisible)
         #expect(app.history.last == before.last)
         #expect(app.store.undoManager.undoActionName == "Assign Meeting")
@@ -48,18 +48,18 @@ struct MeetingQuestionTests {
 
     @Test func severalMeetingsAreAskedOneAfterTheOther() async throws {
         let panel = try ask(.several)
-        try await type("stand", in: panel)
-        try await press("\u{F701}", 125, in: panel)
-        try await press("\r", 36, in: panel)
+        try type("stand", in: panel)
+        try press("\u{F701}", 125, in: panel)
+        try press("\r", 36, in: panel)
         #expect(app.history.contains("14:25–14:35 Meeting: Team standup"))
-        #expect(panel.isVisible)
+        #expect(await waitUntil { panel.isVisible })
         // Esc: later.
-        try await press("\u{1B}", 53, in: panel)
+        try press("\u{1B}", 53, in: panel)
         #expect(app.history.contains("14:40–14:55 Teams meeting"))
         #expect(!panel.isVisible)
     }
 
-    @Test func aClickElsewhereKeepsTheQuestion() async throws {
+    @Test func aClickElsewhereKeepsTheQuestion() throws {
         let panel = try ask(.ended)
         inputLine.windowDidResignKey(Notification(name: NSWindow.didResignKeyNotification))
         #expect(panel.isVisible)
@@ -73,8 +73,7 @@ struct MeetingQuestionTests {
         _ = try ask(.ended)
         #expect(try field(in: panel).stringValue == "Half typed")
         inputLine.close()
-        try await Task.sleep(for: .milliseconds(100))
-        #expect(panel.isVisible)
+        #expect(await waitUntil { panel.isVisible })
         #expect(try field(in: panel).stringValue == "Meeting: ")
         inputLine.close()
     }
@@ -97,21 +96,19 @@ struct MeetingQuestionTests {
         return try #require(panel.contentView.flatMap(find))
     }
 
-    private func type(_ text: String, in panel: NSPanel) async throws {
+    private func type(_ text: String, in panel: NSPanel) throws {
         let field = try field(in: panel)
         if field.currentEditor() == nil { panel.makeFirstResponder(field) }
         let editor = try #require(field.currentEditor() as? NSTextView)
         editor.insertText(text, replacementRange: NSRange(location: (editor.string as NSString).length, length: 0))
-        try await Task.sleep(for: .milliseconds(100))
     }
 
-    private func press(_ character: String, _ keyCode: UInt16, in panel: NSPanel) async throws {
+    private func press(_ character: String, _ keyCode: UInt16, in panel: NSPanel) throws {
         let field = try field(in: panel)
         if field.currentEditor() == nil { panel.makeFirstResponder(field) }
         panel.sendEvent(try #require(NSEvent.keyEvent(
             with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: panel.windowNumber, context: nil,
             characters: character, charactersIgnoringModifiers: character, isARepeat: false, keyCode: keyCode)))
-        try await Task.sleep(for: .milliseconds(100))
     }
 
     // MARK: Calls

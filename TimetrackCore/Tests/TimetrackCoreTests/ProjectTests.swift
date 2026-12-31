@@ -5,7 +5,7 @@ import TimetrackCore
 /// Project lifecycle rules (spec #5, stories 34–38; docs/adr/0004) through the public API, on an in-memory store.
 @MainActor
 struct ProjectTests {
-    let book = try! ProjectBook(inMemory: true, clock: { ProjectTests.monday })
+    let book = try! ProjectBook(inMemory: true, clock: { ProjectTests.now })
 
     @Test func createdProjectIsListed() throws {
         let project = try book.createProject(name: "Acme", description: "Acme Portal", colorHex: "#3B82F6")
@@ -110,7 +110,7 @@ struct ProjectTests {
         }
     }
 
-    static let monday = Date(timeIntervalSinceReferenceDate: 819_999_960) // on a full minute
+    static let now = Date(timeIntervalSinceReferenceDate: 819_999_960) // on a full minute
 
     @Test func projectWithoutTimeEntriesIsDeleted() throws {
         let acme = try book.createProject(name: "Acme", description: nil, colorHex: "#3B82F6")
@@ -136,7 +136,7 @@ struct ProjectTests {
 
         #expect(entry.activity?.project?.name == "Acme")
         #expect(entry.activity?.descriptionText == "Checkout API")
-        #expect(entry.start == Self.monday)
+        #expect(entry.start == Self.now)
         #expect(entry.end == nil)
     }
 
@@ -150,7 +150,7 @@ struct ProjectTests {
 
     @Test func projectsPersistAcrossReopening() throws {
         let url = URL.temporaryDirectory.appending(path: "ProjectTests-\(UUID().uuidString).store")
-        defer { try? FileManager.default.removeItem(at: url) }
+        defer { removeStore(at: url) }
         do {
             let book = try ProjectBook(url: url)
             let acme = try book.createProject(name: "Acme", description: nil, colorHex: "#3B82F6")

@@ -160,7 +160,7 @@ struct ReminderTests {
 
     @Test func reminderSettingsPersistAcrossReopening() throws {
         let url = URL.temporaryDirectory.appending(path: "ReminderTests-\(UUID().uuidString).store")
-        defer { try? FileManager.default.removeItem(at: url) }
+        defer { removeStore(at: url) }
         do {
             let book = try ProjectBook(url: url)
             try book.setReminderOn(false)

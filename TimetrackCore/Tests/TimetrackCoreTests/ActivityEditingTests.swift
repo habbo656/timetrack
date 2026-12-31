@@ -80,7 +80,7 @@ struct ActivityEditingTests {
 
     @Test func changesAndMergesPersistAcrossReopening() throws {
         let url = URL.temporaryDirectory.appending(path: "ActivityEditingTests-\(UUID().uuidString).store")
-        defer { try? FileManager.default.removeItem(at: url) }
+        defer { removeStore(at: url) }
         let clock = clock, nine = ReportTests.monday.addingTimeInterval(9 * 3600)
         do {
             let book = try ProjectBook(url: url, clock: { clock.now })

@@ -254,7 +254,7 @@ struct MarkdownExportTests {
 
     @Test func theTemplatePersistsAcrossReopening() throws {
         let url = URL.temporaryDirectory.appending(path: "MarkdownExportTests-\(UUID().uuidString).store")
-        defer { try? FileManager.default.removeItem(at: url) }
+        defer { removeStore(at: url) }
         do { try ProjectBook(url: url).setExportTemplate("{{#days}}{{date}}{{/days}}") }
         #expect(try ProjectBook(url: url).exportTemplate == "{{#days}}{{date}}{{/days}}")
     }

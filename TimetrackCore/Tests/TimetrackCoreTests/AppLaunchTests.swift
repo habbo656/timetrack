@@ -6,7 +6,7 @@ import TimetrackCore
 /// runs; launching again with a running Time Entry ends it at the last heartbeat and asks about the gap.
 /// Each "run" opens its own `ProjectBook` on the same store file, as a relaunched app does.
 @MainActor
-struct AppLaunchTests {
+final class AppLaunchTests {
     static let nine = Date(timeIntervalSinceReferenceDate: 818_899_200 + 9 * 3600) // 2026-12-14 09:00 UTC
     let clock = TestClock(now: nine)
     let url: URL
@@ -17,6 +17,8 @@ struct AppLaunchTests {
             .appending(path: "Timetrack.store")
         try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
     }
+
+    deinit { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
 
     func at(_ minutes: Double) -> Date { Self.nine.addingTimeInterval(minutes * 60) }
     func setClock(_ minutes: Double) { clock.now = at(minutes) }
