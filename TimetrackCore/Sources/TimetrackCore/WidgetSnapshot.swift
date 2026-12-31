@@ -62,6 +62,16 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
     /// From `day` on.
     let targets: [Target]
 
+    /// Whether the app can have written it: with a rounding grid it offers, times that fit into a Day (25 hours when the
+    /// clocks change) and dates the calendar can calculate with.
+    public var isPlausible: Bool {
+        let dates = [writtenAt, day] + targets.map(\.day) + (running.map { [$0.start] } ?? [])
+        return ProjectBook.roundingGrids.contains(roundingGridMinutes)
+            && finished.allSatisfy { (0...25 * 60).contains($0.minutes) }
+            && targets.allSatisfy { (0...24 * 60).contains($0.minutes) }
+            && dates.allSatisfy { (Date.distantPast...Date.distantFuture).contains($0) }
+    }
+
     /// Whether both show the same, whenever they were written.
     public func hasSameContent(as other: WidgetSnapshot) -> Bool {
         var other = other
