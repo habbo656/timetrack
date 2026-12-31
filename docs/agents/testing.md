@@ -15,7 +15,7 @@ A core test that needs a store file removes it with `defer { removeStore(at: url
 The tests (`AppTests/`) run without the app: their target compiles the sources in `App/` itself, except `TimetrackApp.swift` and `AppDelegate.swift`, with the condition `APP_TESTS`, which makes every run an isolated one at a pinned time (`LaunchOptions.arguments`).
 
 - `TestApp` is the fixture: an `AppStore` on an in-memory store with a small history. `whileSavingFails` simulates failed saves.
-- Test the models, not views or windows; CI checks windows by rendering them. Exceptions, both without showing a window: `AwayTimeKeyboardTests` hosts the Away Time dialog to send it keys, `HostedWindowTests` closes the Projects window.
+- Test the models, not views or windows; CI checks windows by rendering them. Exceptions, all without showing a window: `AwayTimeKeyboardTests` hosts the Away Time dialog to send it keys, `HostedWindowTests` closes the Projects window, `SettingTextTests` types into the Summary Prompt's editor and leaves it.
 - Texts are the English source, since the String Catalog is not part of the target; dates follow the Mac's locale and time zone.
 
 ## Windows and translations, as CI checks them

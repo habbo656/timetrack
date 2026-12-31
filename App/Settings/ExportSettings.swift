@@ -3,14 +3,14 @@ import TimetrackCore
 
 /// The Export Template with its error, if it has one, and the help on its variables.
 struct ExportSettings: View {
-    @Bindable var store: AppStore
+    let store: AppStore
 
     var body: some View {
         Form {
             Section {
-                LongTextRow("Export Template", text: $store.exportTemplate,
+                LongTextRow("Export Template", text: store.exportTemplate,
                             default: ProjectBook.defaultExportTemplate(store.summaryLanguage), font: .callout.monospaced())
-                if let error = ProjectBook.exportTemplateError(store.exportTemplate) {
+                if let error = ProjectBook.exportTemplateError(store.exportTemplate.text) {
                     NoticeLabel(text: String(localized: "Export Template, \(error.message)",
                                              comment: "Notice in Settings; the error starts with its line, as in “line 3: …”"))
                 }

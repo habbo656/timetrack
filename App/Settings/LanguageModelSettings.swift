@@ -115,22 +115,14 @@ struct LanguageModelRows: View {
         .onAppear { settings.refresh() }
         // Ollama may have been started, or a model installed, meanwhile. Only for Settings: they keep their content while closed.
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { notification in
-            if Self.isSettings(notification) {
-                settings.refresh()
-            } else if isAddressFocused {
-                // Going on in another window of the app, e.g. to "Summarize". Another app may be where the address is copied from.
-                settings.commitAddress()
-            }
-        }
-        .onReceive(NotificationCenter.default.publisher(for: NSWindow.willCloseNotification)) { notification in
-            if Self.isSettings(notification), isAddressFocused { settings.commitAddress() }
+            if SettingsView.isWindow(of: notification) { settings.refresh() }
         }
         if settings.source == .ollama {
             TextField("Ollama Address", text: $settings.addressText, prompt: Text(verbatim: OllamaAddress.default.text))
                 .foregroundStyle(isEnabled ? .primary : .tertiary)
                 .focused($isAddressFocused)
                 .onSubmit { settings.commitAddress() }
-                .onChange(of: isAddressFocused) { if !isAddressFocused { settings.commitAddress() } }
+                .commitsWhenLeft(isAddressFocused) { settings.commitAddress() }
             if isEnabled, settings.isAddressInvalid {
                 Notice(text: String(localized: "This is not a valid address, so it is not used. Enter it like http://localhost:11434.",
                                     comment: "Notice under the address of Ollama"))
@@ -165,10 +157,6 @@ struct LanguageModelRows: View {
                 }
             }
         }
-    }
-
-    private static func isSettings(_ notification: Notification) -> Bool {
-        (notification.object as? NSWindow)?.frameAutosaveName == SettingsView.windowName
     }
 
     private var modelNotice: String? {

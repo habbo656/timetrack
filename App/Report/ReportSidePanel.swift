@@ -73,7 +73,7 @@ struct ReportSidePanel: View {
             }
         }
         .padding(12)
-        .onChange(of: editing.store.exportTemplate) { exportNotice = nil }
+        .onChange(of: editing.store.exportTemplate.stored) { exportNotice = nil }
         .onChange(of: days.map(\.day)) { exportNotice = nil }
     }
 
