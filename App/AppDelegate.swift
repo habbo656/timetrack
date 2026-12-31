@@ -172,7 +172,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Asks about unsaved text first.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        guard mayQuitWithOllamaAddress() else { return .terminateCancel }
+        guard mayQuitWithOllamaAddress(), mayQuitWithSettingTexts() else { return .terminateCancel }
         // Without a window, the Projects window has no unsaved changes, since closing it asks.
         if let window = projectsWindow.window, window.isVisible || window.isMiniaturized {
             if projects.hasUnsavedChanges { projectsWindow.show() }
@@ -192,6 +192,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         alert.addButton(withTitle: String(localized: "Cancel")).keyEquivalent = "\u{1b}"
         alert.addButton(withTitle: String(localized: "Discard")).hasDestructiveAction = true
         return alert.runModal() == .alertSecondButtonReturn
+    }
+
+    /// Stores the texts typed in Settings, and asks before one that cannot be stored is lost.
+    private func mayQuitWithSettingTexts() -> Bool {
+        let texts = [
+            (store.summaryPrompt, String(localized: "Save your changes to the Summary Prompt?", comment: "Question before quitting")),
+            (store.exportTemplate, String(localized: "Save your changes to the Export Template?", comment: "Question before quitting")),
+        ]
+        for (text, question) in texts where !text.commit() {
+            settingsWindow.show()
+            let alert = UnsavedChanges.alert(question, info: String(localized: "Otherwise your changes will be lost."))
+            switch UnsavedChanges.answer(alert.runModal()) {
+            case .save: guard text.commit() else { return false }
+            case .discard: text.discard()
+            case .cancel: return false
+            }
+        }
+        return true
     }
 
     private func mayQuitWithSummaryDrafts() -> Bool {

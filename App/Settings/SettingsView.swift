@@ -22,6 +22,10 @@ struct SettingsView: View {
     /// Names the window's saved position.
     static let windowName = "SettingsWindow"
 
+    static func isWindow(of notification: Notification) -> Bool {
+        (notification.object as? NSWindow)?.frameAutosaveName == windowName
+    }
+
     @Bindable var store: AppStore
     let showIntroduction: () -> Void
     @State private var tab = LaunchOptions.settingsTab ?? .general
@@ -150,7 +154,7 @@ struct SettingsView: View {
                         }
                     }
                 }
-                LongTextRow("Summary Prompt", text: $store.summaryPrompt, default: ProjectBook.defaultSummaryPrompt)
+                LongTextRow("Summary Prompt", text: store.summaryPrompt, default: ProjectBook.defaultSummaryPrompt)
                     .disabled(!store.summarizesWithModel)
             }
         }
@@ -173,17 +177,18 @@ private struct WorkingHoursSettings: View {
     }
 }
 
-/// A text of several lines that can be reset to its default.
+/// A text of several lines that can be reset to its default. It is stored when the user leaves the editor.
 struct LongTextRow: View {
     let title: LocalizedStringKey
-    @Binding var text: String
+    @Bindable var text: SettingText
     let defaultText: String
     let font: Font
     @Environment(\.isEnabled) private var isEnabled
+    @FocusState private var isFocused: Bool
 
-    init(_ title: LocalizedStringKey, text: Binding<String>, default defaultText: String, font: Font = .body) {
+    init(_ title: LocalizedStringKey, text: SettingText, default defaultText: String, font: Font = .body) {
         self.title = title
-        _text = text
+        self.text = text
         self.defaultText = defaultText
         self.font = font
     }
@@ -193,11 +198,18 @@ struct LongTextRow: View {
             HStack {
                 Text(title).foregroundStyle(isEnabled ? .primary : .tertiary)
                 Spacer()
-                Button("Reset to Default") { text = defaultText }
-                    .disabled(text == defaultText)
+                Button("Reset to Default") {
+                    text.text = defaultText
+                    text.commit()
+                }
+                .disabled(text.text == defaultText)
             }
             // A disabled TextEditor does not dim its text by itself.
-            TextEditor(text: $text)
+            TextEditor(text: $text.text)
+                .focused($isFocused)
+                .commitsWhenLeft(isFocused) { text.commit() }
+                // Another tab of the Settings.
+                .onDisappear { text.commit() }
                 .font(font)
                 .foregroundStyle(isEnabled ? .primary : .tertiary)
                 .scrollContentBackground(.hidden)
@@ -205,7 +217,29 @@ struct LongTextRow: View {
                 .frame(height: 230)
                 .background(.background, in: RoundedRectangle(cornerRadius: 5))
                 .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(.separator))
+            if text.hasFailed {
+                HStack {
+                    NoticeLabel(text: String(localized: "Your changes are not saved yet.", comment: "Notice under a text in Settings after saving failed"))
+                    Spacer()
+                    Button("Try Again") { text.commit() }
+                    Button("Discard") { text.discard() }
+                }
+            }
         }
+    }
+}
+
+extension View {
+    /// Runs `commit` when the user leaves this text field of the Settings: for another control, for another window of the app
+    /// or by closing the Settings. Not for another app, which may be where the text is copied from.
+    func commitsWhenLeft(_ isFocused: Bool, _ commit: @escaping () -> Void) -> some View {
+        onChange(of: isFocused) { if !isFocused { commit() } }
+            .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { notification in
+                if isFocused, !SettingsView.isWindow(of: notification) { commit() }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: NSWindow.willCloseNotification)) { notification in
+                if isFocused, SettingsView.isWindow(of: notification) { commit() }
+            }
     }
 }
 

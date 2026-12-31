@@ -31,30 +31,22 @@ final class AppStore {
             languageModel.refresh()
         }
     }
-    /// The Project Summaries' language and Summary Prompt. Changing them leaves existing summaries as they are.
+    /// The Project Summaries' language. Changing it, or the Summary Prompt, leaves existing summaries as they are.
     var summaryLanguage: SummaryLanguage {
         didSet {
             guard !isRestoringSettings else { return }
             attempt(saveSettingMessage) { try projectBook.setSummaryLanguage(summaryLanguage) }
                 onFailure: { summaryLanguage = projectBook.summaryLanguage }
             // The default Export Template follows the language.
-            exportTemplate = projectBook.exportTemplate
+            exportTemplate.reload()
         }
     }
-    var summaryPrompt: String {
-        didSet {
-            guard !isRestoringSettings else { return }
-            attempt(saveSettingMessage) { try projectBook.setSummaryPrompt(summaryPrompt) }
-                onFailure: { summaryPrompt = projectBook.summaryPrompt }
-        }
+    @ObservationIgnored private(set) lazy var summaryPrompt = SettingText(read: { [unowned self] in projectBook.summaryPrompt }) {
+        [unowned self] text in attempt(saveSettingMessage) { try projectBook.setSummaryPrompt(text) }
     }
     /// How "Copy" writes the Report.
-    var exportTemplate: String {
-        didSet {
-            guard !isRestoringSettings else { return }
-            attempt(saveSettingMessage) { try projectBook.setExportTemplate(exportTemplate) }
-                onFailure: { exportTemplate = projectBook.exportTemplate }
-        }
+    @ObservationIgnored private(set) lazy var exportTemplate = SettingText(read: { [unowned self] in projectBook.exportTemplate }) {
+        [unowned self] text in attempt(saveSettingMessage) { try projectBook.setExportTemplate(text) }
     }
     /// A setting gets its stored value back, which must not be stored again.
     @ObservationIgnored private var isRestoringSettings = false
@@ -100,9 +92,7 @@ final class AppStore {
         LaunchOptions.selectOllama(in: summarizer)
         summarizesWithModel = projectBook.summarizesWithModel
         summaryLanguage = projectBook.summaryLanguage
-        summaryPrompt = projectBook.summaryPrompt
         if let template = LaunchOptions.exportTemplate { try? projectBook.setExportTemplate(template) }
-        exportTemplate = projectBook.exportTemplate
         data = ProjectDirectory(projects: projectBook.projects.map(ProjectValue.init))
         var settings = AppSettings(projectBook)
         if let display = LaunchOptions.menuBarDisplay { settings.menuBarDisplay = display }

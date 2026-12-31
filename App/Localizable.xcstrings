@@ -2314,6 +2314,28 @@
         }
       }
     },
+    "Save your changes to the Export Template?": {
+      "comment": "Question before quitting",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Änderungen an der Exportvorlage sichern?"
+          }
+        }
+      }
+    },
+    "Save your changes to the Summary Prompt?": {
+      "comment": "Question before quitting",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Änderungen am Prompt für Zusammenfassungen sichern?"
+          }
+        }
+      }
+    },
     "See your Day, Week or Month and correct entries as in a calendar.": {
       "localizations": {
         "de": {
@@ -3356,6 +3378,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aus deinen Aktivitäten werden Stichpunkte je Projekt, fertig zum Kopieren in deinen Stundenzettel."
+          }
+        }
+      }
+    },
+    "Your changes are not saved yet.": {
+      "comment": "Notice under a text in Settings after saving failed",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Änderungen sind noch nicht gesichert."
           }
         }
       }

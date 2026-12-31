@@ -36,16 +36,13 @@ struct AppStoreTests {
     }
 
     @Test func settingsShowTheStoredValuesAfterAFailure() {
-        let prompt = store.summaryPrompt
         app.whileSavingFails {
             store.settings.gapLimitMinutes = 60
-            store.summaryPrompt = "Be brief"
             store.summarizesWithModel.toggle()
         }
         #expect(store.settings.gapLimitMinutes == 15)
-        #expect(store.summaryPrompt == prompt)
         #expect(store.summarizesWithModel == app.book.summarizesWithModel)
-        #expect(app.failures.count == 3)
+        #expect(app.failures.count == 2)
     }
 
     @Test func switchingTheReminderOnAsksForPermission() {
