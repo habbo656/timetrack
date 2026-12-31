@@ -37,7 +37,7 @@ The clock stands still at `--now`: running times do not grow, and a Time Entry s
 
 ## Isolated runs
 
-Runs with `--snapshot`, `--describe-menubar`, `--introduction` or `--now` are isolated: they use an in-memory store with demo data. A plain run reads and writes the real store in the app's container (`docs/adr/0006-project-store-location-and-demo-seeding.md`). So does a run whose only option of these is incomplete or mistyped: `--snapshot` without a path, `--introduction` with an unknown step, `--now` without a value. A `--now` value the app cannot read still isolates and counts as the present time.
+Runs with `--snapshot`, `--describe-menubar`, `--introduction` or `--now` are isolated: they use an in-memory store with demo data. A plain run reads and writes the real store in the app's container (`docs/adr/0006-project-store-location-and-demo-seeding.md`). So does a run whose only option of these is incomplete or mistyped: `--snapshot` without a path, `--introduction` with an unknown step, `--now` without a value. A `--now` value the app cannot read still isolates and counts as the present time, cut to the minute.
 
 Isolated runs also
 

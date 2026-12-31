@@ -149,7 +149,7 @@ struct ReportView: View {
             }
         }
         guard let name = LaunchOptions.reportEditor,
-              let stored = name == "running" ? book.runningTimeEntry : book.timeEntries.last(where: { $0.end != nil }),
+              let stored = name == "running" ? book.runningTimeEntry : book.lastFinishedTimeEntry,
               let entry = TimeEntryValue(stored)
         else { return }
         switch name {

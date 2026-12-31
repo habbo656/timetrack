@@ -62,6 +62,15 @@ struct TrackingTests {
         #expect(running.activity?.project == acme)
     }
 
+    @Test func theLastFinishedTimeEntryIsNotTheRunningOne() throws {
+        #expect(book.lastFinishedTimeEntry == nil)
+        for text in ["Email", "Fix login @Acme", "Review"] {
+            try book.submitInputLine(text)
+            advance(minutes: 10)
+        }
+        #expect(book.lastFinishedTimeEntry?.activity?.descriptionText == "Fix login")
+    }
+
     @Test func rejectedInputChangesNothing() throws {
         try book.submitInputLine("Email")
         #expect(throws: InputLineRejection.unknownProject("Nope")) { try book.submitInputLine("Fix @Nope") }

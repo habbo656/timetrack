@@ -154,6 +154,11 @@ extension ProjectBook {
         fetch(FetchDescriptor<TimeEntry>(sortBy: [SortDescriptor(\.start)]))
     }
 
+    /// The latest Time Entry that does not run.
+    public var lastFinishedTimeEntry: TimeEntry? {
+        fetchTimeEntries(#Predicate { $0.end != nil }, by: SortDescriptor(\.start, order: .reverse), limit: 1).first
+    }
+
     /// The earliest Time Entry.
     var firstTimeEntry: TimeEntry? {
         fetchTimeEntries(#Predicate { _ in true }, by: SortDescriptor(\.start), limit: 1).first
