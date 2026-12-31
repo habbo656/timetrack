@@ -170,6 +170,7 @@ extension ProjectError {
         case .nameContainsWhitespace: String(localized: "The name must be a single word.", comment: "Project name notice")
         case .nameTaken: String(localized: "Another Project already has this name.", comment: "Project name notice")
         case .hasTimeEntries: String(localized: "This Project has Time Entries and cannot be deleted.", comment: "Project notice")
+        case .missing: String(localized: "This Project no longer exists.", comment: "Project notice")
         }
     }
 }

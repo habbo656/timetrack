@@ -126,33 +126,32 @@ final class AppStore {
         String(localized: "The setting could not be saved.", comment: "Hint after saving failed")
     }
 
-    /// Stores what changed and applies it to the system.
+    /// Stores what changed, all of it or nothing, and then applies it to the system.
     private func storeSettings(changedFrom old: AppSettings) throws {
+        func hasChanged<Value: Equatable>(_ setting: KeyPath<AppSettings, Value>) -> Bool {
+            settings[keyPath: setting] != old[keyPath: setting]
+        }
         func store<Value: Equatable>(_ setting: KeyPath<AppSettings, Value>, _ set: (Value) throws -> Void) throws {
-            if settings[keyPath: setting] != old[keyPath: setting] { try set(settings[keyPath: setting]) }
+            if hasChanged(setting) { try set(settings[keyPath: setting]) }
         }
-        try store(\.inactivityMinutes, projectBook.setInactivityMinutes)
-        try store(\.shortAwayMinutes, projectBook.setShortAwayMinutes)
-        try store(\.reminderDelayMinutes, projectBook.setReminderDelayMinutes)
-        try store(\.reminderIntervalMinutes, projectBook.setReminderIntervalMinutes)
-        try store(\.isReminderOn) { isOn in
-            try projectBook.setReminderOn(isOn)
-            if isOn { onReminderSwitchedOn?() }
+        try projectBook.savingOnce {
+            try store(\.inactivityMinutes, projectBook.setInactivityMinutes)
+            try store(\.shortAwayMinutes, projectBook.setShortAwayMinutes)
+            try store(\.reminderDelayMinutes, projectBook.setReminderDelayMinutes)
+            try store(\.reminderIntervalMinutes, projectBook.setReminderIntervalMinutes)
+            try store(\.isReminderOn, projectBook.setReminderOn)
+            try store(\.showsWeekend, projectBook.setShowsWeekend)
+            try store(\.showsCalendarEvents, projectBook.setShowsCalendarEvents)
+            try store(\.roundingGridMinutes, projectBook.setRoundingGridMinutes)
+            try store(\.gapLimitMinutes, projectBook.setGapLimitMinutes)
+            try store(\.tracksMeetings, projectBook.setTracksMeetings)
+            try store(\.menuBarDisplay) { try projectBook.setMenuBarDisplay($0.rawValue) }
+            try store(\.launchesAtLogin, projectBook.setLaunchesAtLogin)
         }
-        try store(\.showsWeekend, projectBook.setShowsWeekend)
-        try store(\.showsCalendarEvents, projectBook.setShowsCalendarEvents)
-        try store(\.roundingGridMinutes, projectBook.setRoundingGridMinutes)
-        try store(\.gapLimitMinutes, projectBook.setGapLimitMinutes)
-        try store(\.tracksMeetings) { tracks in
-            try projectBook.setTracksMeetings(tracks)
-            onTracksMeetingsChanged?()
-        }
-        try store(\.menuBarDisplay) { try projectBook.setMenuBarDisplay($0.rawValue) }
-        try store(\.launchesAtLogin) { launches in
-            try projectBook.setLaunchesAtLogin(launches)
-            // Isolated runs never touch the system's login items.
-            if !LaunchOptions.usesIsolatedStore { LoginItem.apply(launches) }
-        }
+        if hasChanged(\.isReminderOn), settings.isReminderOn { onReminderSwitchedOn?() }
+        if hasChanged(\.tracksMeetings) { onTracksMeetingsChanged?() }
+        // Isolated runs never touch the system's login items.
+        if hasChanged(\.launchesAtLogin), !LaunchOptions.usesIsolatedStore { LoginItem.apply(settings.launchesAtLogin) }
     }
 
     // MARK: Tracking
@@ -426,12 +425,13 @@ final class AppStore {
         return projectBook.project(projectID).map(projectBook.hasTimeEntries) == true
     }
 
-    /// Creates a Project (`id: nil`) or changes an existing one; returns its id.
+    /// Creates a Project (`id: nil`) or changes an existing one; returns its id. Refused when that one is gone.
     func saveProject(_ id: ProjectValue.ID?, name: String, description: String, colorHex: String) throws -> ProjectValue.ID {
         defer { syncProjects() }
-        guard let id, let project = projectBook.project(id) else {
+        guard let id else {
             return try projectBook.createProject(name: name, description: description, colorHex: colorHex).id
         }
+        guard let project = projectBook.project(id) else { throw ProjectError.missing }
         try projectBook.update(project, name: name, description: description, colorHex: colorHex)
         return id
     }

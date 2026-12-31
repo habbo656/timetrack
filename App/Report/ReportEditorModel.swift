@@ -268,10 +268,10 @@ final class ReportEditing {
     /// Without confirmation: ⌘Z takes it back.
     func deleteDaysOff(_ id: DaysOffPeriod.ID) {
         guard store.requestEdit() else { return }
-        store.editWorkingHours(undoName: String(localized: "Delete Days Off", comment: "Undo menu item's action")) {
+        let isSaved = store.editWorkingHours(undoName: String(localized: "Delete Days Off", comment: "Undo menu item's action")) {
             try $0.removeDaysOff(id)
         }
-        if selection == .daysOff(id) { deselect() }
+        if isSaved, selection == .daysOff(id) { deselect() }
     }
 
     /// What the Delete key does; `nil` without a selected period, Time Entry, Planned Entry or event.
