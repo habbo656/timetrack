@@ -375,26 +375,30 @@ private struct ProjectCard: View {
 
     private var summary: some View {
         HStack(alignment: .top) {
-            if let summary = group.summary {
-                VStack(alignment: .leading, spacing: 3) {
-                    if summary.isEdited || summary.isOutdated {
-                        HStack(spacing: 4) {
-                            if summary.isEdited { Badge(text: "Edited", color: .blue) }
-                            if summary.isOutdated { Badge(text: "Outdated", color: .orange) }
+            Group {
+                if let summary = group.summary {
+                    VStack(alignment: .leading, spacing: 3) {
+                        if summary.isEdited || summary.isOutdated {
+                            HStack(spacing: 4) {
+                                if summary.isEdited { Badge(text: "Edited", color: .blue) }
+                                if summary.isOutdated { Badge(text: "Outdated", color: .orange) }
+                            }
+                        }
+                        ForEach(Array(summary.bullets.enumerated()), id: \.offset) { _, bullet in
+                            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                                Text(verbatim: "•")
+                                Text(bullet)
+                            }
+                            .font(.callout)
                         }
                     }
-                    ForEach(Array(summary.bullets.enumerated()), id: \.offset) { _, bullet in
-                        HStack(alignment: .firstTextBaseline, spacing: 6) {
-                            Text(verbatim: "•")
-                            Text(bullet)
-                        }
-                        .font(.callout)
-                    }
+                } else {
+                    Text("No Project Summary yet").font(.callout).foregroundStyle(.tertiary)
                 }
-            } else {
-                Text("No Project Summary yet").font(.callout).foregroundStyle(.tertiary)
             }
-            Spacer(minLength: 0)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+            .opensOnDoubleClick(beginEditing)
             // Always offered where the Project Summary is missing.
             IconButton(symbol: "arrow.clockwise", help: regenerateTitle, isVisible: isHovered || group.summary == nil, action: regenerate)
                 .disabled(isSummarizing)
@@ -403,8 +407,6 @@ private struct ProjectCard: View {
             if group.summary == nil { copy.hidden() } else { copy }
             IconButton(symbol: "pencil", help: "Edit Project Summary", isVisible: isHovered, action: beginEditing)
         }
-        .contentShape(Rectangle())
-        .onTapGesture(count: 2, perform: beginEditing)
     }
 
     private func beginEditing() {
@@ -471,16 +473,15 @@ private struct ActivityRow: View {
                     Spacer()
                     Text(Format.duration(minutes: group.minutes)).font(.callout.monospacedDigit())
                 }
-                .accessibilityElement(children: .combine)
-                .accessibilityAction(.default, edit)
+                .contentShape(Rectangle())
+                .opensOnDoubleClick(press: edit) {
+                    if onlyTimeEntry == nil { withAnimation { showsTimeEntries.toggle() } } else { edit() }
+                }
                 IconButton(symbol: "pencil", help: onlyTimeEntry == nil ? "Edit Activity" : "Edit Time Entry", isVisible: isHovered,
                            action: edit)
             }
             .contentShape(Rectangle())
             .onHover { isHovered = $0 }
-            .onTapGesture(count: 2) {
-                if onlyTimeEntry == nil { withAnimation { showsTimeEntries.toggle() } } else { edit() }
-            }
             .contextMenu {
                 if let onlyTimeEntry {
                     Button("Edit Time Entry…") { editing.open(.edit(onlyTimeEntry)) }

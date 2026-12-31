@@ -20,16 +20,17 @@ extension View {
         .accessibilityActions { if pressOpens { Button("Select", action: click) } }
     }
 
-    /// A list row opened by a double-click, the space bar or VoiceOver's press. A single click does nothing.
-    func opensOnDoubleClick(_ open: @escaping () -> Void) -> some View {
+    /// A list row opened by a double-click, the space bar or VoiceOver's press. A single click does nothing. With `press`,
+    /// the space bar and VoiceOver do that instead.
+    func opensOnDoubleClick(press: (() -> Void)? = nil, _ open: @escaping () -> Void) -> some View {
         Button {
-            if let event = NSApp.currentEvent, event.type == .leftMouseUp, event.clickCount != 2 { return }
-            open()
+            guard let event = NSApp.currentEvent, event.type == .leftMouseUp else { return (press ?? open)() }
+            if event.clickCount == 2 { open() }
         } label: {
             self
         }
         .buttonStyle(CalendarItemStyle())
-        .accessibilityAction(.default, open)
+        .accessibilityAction(.default, press ?? open)
     }
 }
 
