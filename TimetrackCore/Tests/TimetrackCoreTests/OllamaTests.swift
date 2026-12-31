@@ -75,7 +75,7 @@ final class FakeOllama: OllamaConnection, @unchecked Sendable {
 struct OllamaTests {
     let connection = FakeOllama()
     var ollama: Ollama { Ollama(connection: connection, listTimeout: .milliseconds(50), answerTimeout: .milliseconds(50)) }
-    let request = SummaryRequest(instructions: "Be brief.", prompt: "Activities:\n- Fix login (90 minutes)")
+    let request = SummaryRequest(instructions: "Be brief.", prompt: "<activities>\n- Fix login (90 minutes)\n</activities>")
 
     func problem() async -> OllamaProblem? {
         do {
