@@ -51,6 +51,8 @@ public final class ProjectBook {
     public private(set) var historyRevision = 0
     /// `nil` until `historyIndex` is first read.
     var loadedHistoryIndex: HistoryIndex?
+    /// The latest answer of `activitiesByRecentUse`, valid for this revision of the history and this minute.
+    var recentUse: (revision: Int, minute: Date, activities: [Activity])?
 
     /// Opens the store at `url`, migrating one of an earlier version after copying it (StoreSchema.swift), or an in-memory store when `inMemory` (tests, snapshots).
     public init(inMemory: Bool = false, url: URL? = nil, clock: @escaping () -> Date = { .now }) throws {
@@ -146,6 +148,7 @@ public final class ProjectBook {
         for activity in project.activities { context.delete(activity) }
         deleteSummaries(of: project)
         removeFromPlannedEntries(project)
+        removeFromCalendarDecisions(project)
         context.delete(project)
         try save()
     }

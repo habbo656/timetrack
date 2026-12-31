@@ -81,6 +81,8 @@ public final class Summarizer {
     private struct Target {
         let day: Date
         let projectID: UUID?
+        /// Has a current Plain List, which only the language model replaces.
+        var needsModel = false
     }
 
     /// What a run is for.
@@ -161,13 +163,14 @@ public final class Summarizer {
     /// Fills every missing or outdated Project Summary of these Days that was not edited by hand. A Plain List counts as
     /// missing once the language model is available and turned on.
     public func summarize(days: [Date], calendar: Calendar) async {
-        await run(.fill, calendar: calendar) { [book] usesModel in
+        await run(.fill, calendar: calendar) { [book] in
             book.report(days: days, calendar: calendar, roundingGridMinutes: 1, runningUntil: book.currentMinute).flatMap { day in
-                day.projects.filter { project in
-                    guard let summary = project.summary else { return true }
-                    return !summary.isEdited && (summary.isOutdated || summary.isPlainList && usesModel)
+                day.projects.compactMap { project in
+                    let target = Target(day: day.day, projectID: project.project?.id)
+                    guard let summary = project.summary else { return target }
+                    guard !summary.isEdited, summary.isOutdated || summary.isPlainList else { return nil }
+                    return summary.isOutdated ? target : Target(day: target.day, projectID: target.projectID, needsModel: true)
                 }
-                .map { Target(day: day.day, projectID: $0.project?.id) }
             }
         }
     }
@@ -178,7 +181,7 @@ public final class Summarizer {
         func current() -> ReportProject? { book.summaryGroup(day: day, projectID: projectID, calendar: calendar) }
         // As it is now: an edit made while the run waits or generates is a newer one and stays.
         let purpose = Purpose.single(replacing: current()?.summary)
-        await run(purpose, calendar: calendar) { _ in
+        await run(purpose, calendar: calendar) {
             guard let group = current(), !purpose.protects(group.summary) else { return [] }
             return [Target(day: day, projectID: projectID)]
         }
@@ -200,13 +203,12 @@ public final class Summarizer {
         return try await task.value
     }
 
-    /// `targets` is asked again after waiting, since the history may have changed; its argument tells whether the
-    /// language model writes the summaries.
-    private func run(_ purpose: Purpose, calendar: Calendar, targets: (_ usesModel: Bool) -> [Target]) async {
+    /// `targets` reads the whole period, so it is asked again only after waiting, when the history may have changed.
+    private func run(_ purpose: Purpose, calendar: Calendar, targets: () -> [Target]) async {
         guard phase == .idle else { return }
         notice = nil
-        // With the model, no fewer Project Summaries are due than without it.
-        guard !targets(true).isEmpty else { return }
+        var due = targets()
+        guard !due.isEmpty else { return }
         defer { phase = .idle }
         isWaitCancelled = false
         isRunEnded = false
@@ -221,18 +223,19 @@ public final class Summarizer {
                 try? await cancellable { try await generator.waitWhilePreparing() }
                 availability = await generator.availability()
             }
+            if isRunEnded { return }
+            due = targets()
         }
-        if isRunEnded { return }
         // Cancelled, the model stays out even when it has become available unnoticed.
         let usesModel = book.summarizesWithModel && !isWaitCancelled && availability == .available
         if isWaitCancelled, case .single = purpose { return }
         // Also when only Plain Lists are due, which stay as they are. Turned off, the user knows why.
-        if book.summarizesWithModel, case let .unavailable(reason) = availability, !targets(true).isEmpty { notice = .unavailable(reason) }
-        let targets = targets(usesModel)
+        if book.summarizesWithModel, case let .unavailable(reason) = availability, !due.isEmpty { notice = .unavailable(reason) }
+        if !usesModel { due.removeAll { $0.needsModel } }
         var failures = 0
-        for (index, target) in targets.enumerated() {
+        for (index, target) in due.enumerated() {
             if isRunEnded { return }
-            phase = .generating(done: index, total: targets.count)
+            phase = .generating(done: index, total: due.count)
             do {
                 try await write(target, with: usesModel ? generator : nil, purpose: purpose, calendar: calendar)
             } catch {

@@ -37,14 +37,18 @@ extension ProjectBook {
     }
 
     /// All Activities, the one used last first; an Activity's last use is the latest end of its Time Entries,
-    /// the running one counted as now.
+    /// the running one counted as now. Kept until the history or the minute changes, since the Input Line asks at every keystroke.
     public var activitiesByRecentUse: [Activity] {
         let now = currentMinute
+        if let recentUse, recentUse.revision == historyRevision, recentUse.minute == now { return recentUse.activities }
         var lastUse: [UUID: Date] = [:]
         for entry in historyIndex.entries.values {
             guard let activityID = entry.activityID else { continue }
             lastUse[activityID] = max(lastUse[activityID] ?? .distantPast, entry.end ?? max(now, entry.start))
         }
-        return activities.sorted { lastUse[$0.id, default: .distantPast] > lastUse[$1.id, default: .distantPast] }
+        let sorted = activities.sorted { lastUse[$0.id, default: .distantPast] > lastUse[$1.id, default: .distantPast] }
+        // Not after a failed read, so that the next query tries again.
+        if loadedHistoryIndex != nil, !sorted.isEmpty { recentUse = (historyRevision, now, sorted) }
+        return sorted
     }
 }

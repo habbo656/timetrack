@@ -166,6 +166,12 @@ extension ProjectBook {
         for event in fetch(FetchDescriptor<StoredCalendarEvent>()) { context.delete(event) }
     }
 
+    /// Events taken over for a deleted Project or hidden stay so, without the Project. Does not save.
+    func removeFromCalendarDecisions(_ project: Project) {
+        let id: UUID? = project.id
+        for decision in fetch(FetchDescriptor<StoredCalendarDecision>(predicate: #Predicate { $0.projectID == id })) { decision.projectID = nil }
+    }
+
     // MARK: Internals
 
     var storedCalendarDecisions: [StoredCalendarDecision] { fetch(FetchDescriptor<StoredCalendarDecision>()) }

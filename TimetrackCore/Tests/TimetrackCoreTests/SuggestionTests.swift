@@ -63,6 +63,20 @@ struct SuggestionTests {
         #expect(suggested("") == ["Write release notes", "Fix login @Acme"])
     }
 
+    /// The order is kept between two keystrokes.
+    @Test func everyChangeOfTheHistoryChangesTheOrderAtOnce() throws {
+        try track("Fix login @Acme", "Write release notes")
+        #expect(suggested("") == ["Write release notes", "Fix login @Acme"])
+        try book.submitInputLine("Fix login @Acme")
+        #expect(suggested("") == ["Fix login @Acme", "Write release notes"])
+        try book.stopTracking()
+        #expect(suggested("") == ["Write release notes", "Fix login @Acme"])
+        try book.delete(try #require(book.timeEntries.last))
+        #expect(suggested("") == ["Fix login @Acme"])
+        try book.rename(try #require(book.projects.first), to: "Customer")
+        #expect(suggested("") == ["Fix login @Customer"])
+    }
+
     @Test func atMostEightAreSuggested() throws {
         for number in 1...10 { try track("Ticket \(number)") }
         #expect(suggested("ticket") == (3...10).reversed().map { "Ticket \($0)" })

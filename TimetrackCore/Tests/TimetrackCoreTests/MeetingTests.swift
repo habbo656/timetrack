@@ -54,6 +54,17 @@ struct MeetingTests {
     func lock(_ minute: Double) { clock.now = at(minute); book.screenLocked() }
     func unlock(_ minute: Double) { clock.now = at(minute); book.screenUnlocked() }
 
+    /// It would bring back what the user has just undone.
+    @Test func anUndoneTimeEntryDoesNotContinueAfterTheMeeting() throws {
+        clock.now = at(0)
+        let undo = try #require(try book.recordingUndo { try book.submitInputLine("Fix login @Acme") })
+        observe(10, isActive: true)
+        observe(11, isActive: true)
+        try book.undo(undo)
+        observe(30, isActive: false)
+        #expect(history == ["Teams meeting 10-30"])
+    }
+
     // MARK: Part of the interrupted Activity
 
     /// The latest meeting, assigned to the Activity it interrupted.
