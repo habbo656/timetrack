@@ -29,8 +29,8 @@ struct MeetingQuestionTests {
 
     @Test func theTypedTextNamesTheMeeting() throws {
         let panel = try ask(.ended)
-        try type("Kickoff @website ", in: panel)
-        try press("\r", 36, in: panel)
+        try panel.type("Kickoff @website ")
+        try panel.press("\r", 36)
         #expect(app.history.contains("14:30–14:55 Meeting: Kickoff @Website"))
         #expect(app.history.last == "14:55– Fix login @Acme")
         #expect(!panel.isVisible)
@@ -39,8 +39,8 @@ struct MeetingQuestionTests {
     @Test func theFirstRowMakesTheMeetingPartOfTheInterruptedActivity() throws {
         let before = app.history
         let panel = try ask(.ended)
-        try press("\u{F701}", 125, in: panel)
-        try press("\r", 36, in: panel)
+        try panel.press("\u{F701}", 125)
+        try panel.press("\r", 36)
         #expect(!panel.isVisible)
         #expect(app.history.last == before.last)
         #expect(app.store.undoManager.undoActionName == "Assign Meeting")
@@ -48,13 +48,13 @@ struct MeetingQuestionTests {
 
     @Test func severalMeetingsAreAskedOneAfterTheOther() async throws {
         let panel = try ask(.several)
-        try type("stand", in: panel)
-        try press("\u{F701}", 125, in: panel)
-        try press("\r", 36, in: panel)
+        try panel.type("stand")
+        try panel.press("\u{F701}", 125)
+        try panel.press("\r", 36)
         #expect(app.history.contains("14:25–14:35 Meeting: Team standup"))
         #expect(await waitUntil { panel.isVisible })
         // Esc: later.
-        try press("\u{1B}", 53, in: panel)
+        try panel.press("\u{1B}", 53)
         #expect(app.history.contains("14:40–14:55 Teams meeting"))
         #expect(!panel.isVisible)
     }
@@ -71,10 +71,10 @@ struct MeetingQuestionTests {
     @Test func theQuestionWaitsForAnOpenInputLine() async throws {
         let panel = inputLine.show(text: "Half typed")
         _ = try ask(.ended)
-        #expect(try field(in: panel).stringValue == "Half typed")
+        #expect(try panel.field().stringValue == "Half typed")
         inputLine.close()
         #expect(await waitUntil { panel.isVisible })
-        #expect(try field(in: panel).stringValue == "Meeting: ")
+        #expect(try panel.field().stringValue == "Meeting: ")
         inputLine.close()
     }
 
@@ -85,30 +85,6 @@ struct MeetingQuestionTests {
         #expect(app.store.parseMeeting("Meeting: @Acme") == .failure(.missingDescription))
         #expect(app.store.meetingSuggestions(for: "Meeting: ").count == 2)
         #expect(!app.store.meetingSuggestions(for: "").contains { $0.description == MeetingQuestion.placeholder })
-    }
-
-    private func field(in panel: NSPanel) throws -> NSTextField {
-        func find(_ view: NSView) -> NSTextField? {
-            if let field = view as? NSTextField, field.isEditable { return field }
-            return view.subviews.lazy.compactMap(find).first
-        }
-        panel.layoutIfNeeded()
-        return try #require(panel.contentView.flatMap(find))
-    }
-
-    private func type(_ text: String, in panel: NSPanel) throws {
-        let field = try field(in: panel)
-        if field.currentEditor() == nil { panel.makeFirstResponder(field) }
-        let editor = try #require(field.currentEditor() as? NSTextView)
-        editor.insertText(text, replacementRange: NSRange(location: (editor.string as NSString).length, length: 0))
-    }
-
-    private func press(_ character: String, _ keyCode: UInt16, in panel: NSPanel) throws {
-        let field = try field(in: panel)
-        if field.currentEditor() == nil { panel.makeFirstResponder(field) }
-        panel.sendEvent(try #require(NSEvent.keyEvent(
-            with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: panel.windowNumber, context: nil,
-            characters: character, charactersIgnoringModifiers: character, isARepeat: false, keyCode: keyCode)))
     }
 
     // MARK: Calls

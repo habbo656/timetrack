@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import Testing
 @testable import TimetrackCore
 
@@ -87,4 +87,31 @@ final class TestApp {
 func waitUntil(_ condition: () -> Bool) async -> Bool {
     for _ in 0..<1000 where !condition() { await Task.yield() }
     return condition()
+}
+
+/// The keyboard in an Input Line.
+extension NSPanel {
+    func field() throws -> NSTextField {
+        func find(_ view: NSView) -> NSTextField? {
+            if let field = view as? NSTextField, field.isEditable { return field }
+            return view.subviews.lazy.compactMap(find).first
+        }
+        layoutIfNeeded()
+        return try #require(contentView.flatMap(find))
+    }
+
+    func type(_ text: String) throws {
+        let field = try field()
+        if field.currentEditor() == nil { makeFirstResponder(field) }
+        let editor = try #require(field.currentEditor() as? NSTextView)
+        editor.insertText(text, replacementRange: NSRange(location: (editor.string as NSString).length, length: 0))
+    }
+
+    func press(_ character: String, _ keyCode: UInt16) throws {
+        let field = try field()
+        if field.currentEditor() == nil { makeFirstResponder(field) }
+        sendEvent(try #require(NSEvent.keyEvent(
+            with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: windowNumber, context: nil,
+            characters: character, charactersIgnoringModifiers: character, isARepeat: false, keyCode: keyCode)))
+    }
 }

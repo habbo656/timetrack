@@ -21,8 +21,8 @@ final class InputLineController: NSObject, NSWindowDelegate {
     private let submit: (InputLineCommand) -> Void
     private lazy var panel = InputLinePanel(delegate: self)
     private var model: InputLineModel?
-    /// The text of an input line closed by a click elsewhere. That click may be the one that opens it again (on the reminder
-    /// or a widget), so an opening within a few seconds brings the text back.
+    /// The text of an input line closed without submitting it. An opening within a few seconds brings it back: a click elsewhere
+    /// may be the one that opens it again (on the reminder or a widget), and Esc or the shortcut may have been a mistake.
     private var closedText: (text: String, at: Date)?
     private var clickMonitor: Any?
     /// Questions about meetings, asked one after the other once no input line is open.
@@ -44,7 +44,7 @@ final class InputLineController: NSObject, NSWindowDelegate {
     }
 
     func toggle() {
-        if panel.isVisible, model?.question == nil { close() } else { show() }
+        if panel.isVisible, model?.question == nil { closeKeepingText() } else { show() }
     }
 
     /// Leaves an input line that is already open as it is, with the text typed so far.
@@ -63,7 +63,7 @@ final class InputLineController: NSObject, NSWindowDelegate {
                 close()
                 submit(command)
             },
-            close: { [unowned self] in close() })
+            close: { [unowned self] in closeKeepingText() })
         present(model)
         return panel
     }
@@ -139,6 +139,10 @@ final class InputLineController: NSObject, NSWindowDelegate {
 
     private func closeAfterClick() {
         guard panel.isVisible, !isClosing, model?.question == nil else { return }
+        closeKeepingText()
+    }
+
+    private func closeKeepingText() {
         let text = model?.text ?? ""
         close()
         closedText = (text, .now)
