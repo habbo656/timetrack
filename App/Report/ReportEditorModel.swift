@@ -10,7 +10,9 @@ final class ReportEditing {
     /// The editor shown as a sheet.
     var sheet: ReportEditorModel?
     /// The create popup, shown at its place in the Timeline.
-    var creating: ReportEditorModel?
+    var creating: ReportEditorModel? {
+        didSet { store.newEntry = creating }
+    }
     /// The preview of filling gaps, shown as a sheet.
     var fillingGaps: GapFillRequest?
     /// The Planned Entry or event being taken over, with the preview as a sheet.
@@ -346,6 +348,11 @@ final class ReportEditorModel: Identifiable {
     /// The Project the Activity already has: stays valid as `@Name` when archived.
     private let currentProjectID: ProjectValue.ID?
 
+    /// Whether the popup for a new entry is open. macOS closes it when the user turns to another window.
+    private(set) var isPopupOpen = true
+    /// Asks the user whether to discard the typed Activity; replaced by tests.
+    @ObservationIgnored var confirmsDiscarding = UnsavedChanges.confirmsDiscarding
+
     /// Input line syntax: description with optional `@Name`.
     var text = "" {
         // A text field also writes back unchanged text, which must not hide the notice.
@@ -478,6 +485,36 @@ final class ReportEditorModel: Identifiable {
     func setEndToNext() {
         if let nextStart { end = nextStart.time }
     }
+
+    // MARK: Closing the popup for a new entry
+
+    /// Whether closing the popup would lose a typed Activity. Changed times alone do not count.
+    var hasUnsavedText: Bool {
+        guard case .create = kind else { return false }
+        return !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    /// Asks before a typed Activity is lost; `false` keeps the popup open, with everything as typed.
+    func mayDiscard() -> Bool {
+        guard hasUnsavedText else { return true }
+        let question = isPlanned
+            ? String(localized: "Discard the new Planned Entry?", comment: "Question before the popup for a new entry closes")
+            : String(localized: "Discard the new Time Entry?", comment: "Question before the popup for a new entry closes")
+        let info = String(localized: "“\(text)” has not been saved.", comment: "Explains the question; the value is the Activity as typed")
+        guard !confirmsDiscarding(question, info) else { return true }
+        // The question itself has closed it.
+        reopenPopup()
+        return false
+    }
+
+    /// macOS closed the popup: after Esc, which cancels, or because the user turned to another window or app. Then a typed
+    /// Activity waits for `reopenPopup`. Clicks in the Report do not get here with one (`ReportWindow`).
+    func popupClosed(byEsc: Bool) {
+        isPopupOpen = false
+        if byEsc || !hasUnsavedText { close() }
+    }
+
+    func reopenPopup() { isPopupOpen = true }
 
     private var input: Result<ParsedActivity, InputLineRejection> {
         store.parseActivity(text, keeping: currentProjectID)

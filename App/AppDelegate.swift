@@ -178,20 +178,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if projects.hasUnsavedChanges { projectsWindow.show() }
             guard projects.mayQuit() else { return .terminateCancel }
         }
-        return mayQuitWithSummaryDrafts() ? .terminateNow : .terminateCancel
+        return mayQuitWithSummaryDrafts() && mayQuitWithNewEntry() ? .terminateNow : .terminateCancel
     }
 
     /// Stores an address typed in Settings, and asks before one that cannot be stored is lost.
     private func mayQuitWithOllamaAddress() -> Bool {
         guard !store.languageModel.storeAddress() else { return true }
         settingsWindow.show()
-        let alert = NSAlert()
-        alert.messageText = String(localized: "Discard the new address of Ollama?", comment: "Question before quitting")
-        alert.informativeText = String(localized: "“\(store.languageModel.addressText)” is not valid or could not be saved.",
-                                       comment: "Explains the question before quitting; the value is the address as typed")
-        alert.addButton(withTitle: String(localized: "Cancel")).keyEquivalent = "\u{1b}"
-        alert.addButton(withTitle: String(localized: "Discard")).hasDestructiveAction = true
-        return alert.runModal() == .alertSecondButtonReturn
+        return UnsavedChanges.confirmsDiscarding(
+            String(localized: "Discard the new address of Ollama?", comment: "Question before quitting"),
+            info: String(localized: "“\(store.languageModel.addressText)” is not valid or could not be saved.",
+                         comment: "Explains the question before quitting; the value is the address as typed"))
     }
 
     /// Stores the texts typed in Settings, and asks before one that cannot be stored is lost.
@@ -210,6 +207,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
         return true
+    }
+
+    /// Asks before the Activity typed in the Report's popup for a new entry is lost. macOS itself does not quit while one
+    /// of the Report's sheets is open.
+    private func mayQuitWithNewEntry() -> Bool {
+        guard let editor = store.newEntry, editor.hasUnsavedText else { return true }
+        reportWindow.show()
+        return editor.mayDiscard()
     }
 
     private func mayQuitWithSummaryDrafts() -> Bool {

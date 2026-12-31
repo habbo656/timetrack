@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Undoes with the store's undo manager. The window handles the menu's Undo itself: SwiftUI replaces the window's delegate,
 /// so `windowWillReturnUndoManager` is not asked, and `NSWindow` keeps the menu item disabled for another undo manager.
-private final class ReportWindow: NSWindow {
+final class ReportWindow: NSWindow {
     var reportUndoManager: UndoManager?
     override var undoManager: UndoManager? { reportUndoManager ?? super.undoManager }
 
@@ -11,6 +11,24 @@ private final class ReportWindow: NSWindow {
     private var activeUndoManager: UndoManager? {
         if let text = firstResponder as? NSText, let manager = text.undoManager, manager.canUndo { return manager }
         return undoManager
+    }
+
+    /// The popup for a new entry, while it is open.
+    var newEntry: () -> ReportEditorModel? = { nil }
+
+    /// A click beside the popup would close it and also do what it does elsewhere, such as closing the Report. With a typed
+    /// Activity, it only asks.
+    override func sendEvent(_ event: NSEvent) {
+        if [.leftMouseDown, .rightMouseDown, .otherMouseDown].contains(event.type), let editor = newEntry(), editor.hasUnsavedText {
+            if editor.mayDiscard() { editor.close() }
+            return
+        }
+        super.sendEvent(event)
+    }
+
+    override func becomeKey() {
+        super.becomeKey()
+        newEntry()?.reopenPopup()
     }
 
     @objc func undo(_ sender: Any?) {
@@ -64,6 +82,7 @@ final class ReportWindowController {
         } else {
             let window = ReportWindow(contentViewController: content)
             window.reportUndoManager = store.undoManager
+            window.newEntry = { [store] in store.newEntry }
             window.title = String(localized: "Report", comment: "Report window title")
             window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
             window.setContentSize(NSSize(width: 1200, height: 760))

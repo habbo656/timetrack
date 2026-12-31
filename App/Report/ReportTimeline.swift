@@ -297,9 +297,20 @@ private struct NewTimeEntryPlaceholder: View {
 
     var body: some View {
         NewTimeEntryShape()
-            .popover(isPresented: Binding(get: { true }, set: { if !$0 { model.close() } }), arrowEdge: .trailing) {
+            .popover(isPresented: Binding(get: { model.isPopupOpen }, set: { if !$0 { popupClosed() } }), arrowEdge: .trailing) {
                 ReportEditorView(model: model)
             }
+    }
+
+    private func popupClosed() {
+        let event = NSApp.currentEvent
+        model.popupClosed(byEsc: event?.type == .keyDown && event?.keyCode == 53)
+        // Once macOS has finished closing it, and also a menu that did. In another window or app, `ReportWindow` reopens it later.
+        RunLoop.main.perform(inModes: [.default]) {
+            MainActor.assumeIsolated {
+                if NSApp.keyWindow is ReportWindow { model.reopenPopup() }
+            }
+        }
     }
 }
 

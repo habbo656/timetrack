@@ -4110,6 +4110,39 @@
         }
       }
     },
+    "Discard the new Planned Entry?": {
+      "comment": "Question before the popup for a new entry closes",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neuen geplanten Eintrag verwerfen?"
+          }
+        }
+      }
+    },
+    "Discard the new Time Entry?": {
+      "comment": "Question before the popup for a new entry closes",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neuen Zeiteintrag verwerfen?"
+          }
+        }
+      }
+    },
+    "“%@” has not been saved.": {
+      "comment": "Explains the question; the value is the Activity as typed",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%@“ wurde nicht gesichert."
+          }
+        }
+      }
+    },
     "Discard the new address of Ollama?": {
       "comment": "Question before quitting",
       "localizations": {

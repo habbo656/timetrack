@@ -232,6 +232,12 @@ Leave each text unsaved. Log out with the Apple menu.
   - Expected: no second question, and the Project Summary contains your text.
 - [ ] **8.3** Choose *Manage Projects…*, change the description of `Beta`, close no window and log out. Click "Discard". Log in.
   - Expected: "Save the changes to “Beta”?" appears in front. After logging in, `Beta` has its old description.
+- [ ] **8.4** In the Report, double-click empty space in the Timeline, type `Half a sent` and log out. Click "Cancel" in the question.
+  - Expected: "Discard the new Time Entry?" (or "Planned Entry") names the text. After "Cancel" you are still logged in, and the popup is open with the text and its times.
+- [ ] **8.5** Click elsewhere in the Report, then on its red close button, and "Cancel" each time. Switch to another app and back. Click elsewhere once more and choose "Discard".
+  - Expected: each click only asks; the Report stays open. Switching asks nothing, and the text is still there. "Discard" closes the popup.
+- [ ] **8.6** Open the popup again and click elsewhere without typing. Open it once more, type something and press Esc.
+  - Expected: it closes both times, without a question.
 
 ## 9. Full disk
 
