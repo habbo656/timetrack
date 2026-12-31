@@ -7,6 +7,8 @@ The widgets (#82) run in an extension that macOS loads only sandboxed, in a proc
 
 The file holds the Day's finished times, the running Time Entry and the next Days' Target Hours rather than finished texts. It therefore changes only with the user's data or the Day, and the widgets count on from it by themselves: macOS limits how often widgets are reloaded. That calculation is in `TimetrackCore` (`WidgetSnapshot.swift`) and must agree with the Report's.
 
+Only the user may read the file and its folder (`0600` and `0700`). The widgets show nothing from a file that the app cannot have written: larger than one megabyte, or with impossible values. That keeps other users out, but not other programs of the same user.
+
 ## Consequences
 
 The app rewrites the file every minute as a sign of life. After a crash the widgets go on counting for up to an hour, until macOS asks them for new content and they find the file older than five minutes; tracking then counts as stopped when it was last written.

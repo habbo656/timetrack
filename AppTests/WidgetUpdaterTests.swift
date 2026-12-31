@@ -109,6 +109,67 @@ struct WidgetUpdaterTests {
         }
     }
 
+    @Test func onlyTheUserMayReadAndWriteTheFile() throws {
+        func permissions(_ url: URL) throws -> Int? {
+            try FileManager.default.attributesOfItem(atPath: url.path(percentEncoded: false))[.posixPermissions] as? Int
+        }
+        let snapshot = app.book.widgetSnapshot(calendar: .timetrack, roundingGridMinutes: 15)
+        try withFile { url in
+            let folder = url.deletingLastPathComponent()
+            try WidgetFile.write(snapshot, to: url)
+            #expect(try permissions(folder) == 0o700)
+            #expect(try permissions(url) == 0o600)
+            // As an earlier version left them.
+            try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: folder.path(percentEncoded: false))
+            try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: url.path(percentEncoded: false))
+            try WidgetFile.write(snapshot, to: url)
+            #expect(try permissions(folder) == 0o700)
+            #expect(try permissions(url) == 0o600)
+            #expect(WidgetFile.read(from: url) == snapshot)
+        }
+    }
+
+    @Test func aHugeFileIsNotRead() throws {
+        try withFile { url in
+            try WidgetFile.write(app.book.widgetSnapshot(calendar: .timetrack, roundingGridMinutes: 15), to: url)
+            // Spaces at the end leave the JSON valid.
+            var data = try Data(contentsOf: url)
+            data.append(Data(repeating: 0x20, count: WidgetFile.maximumBytes - data.count))
+            try data.write(to: url)
+            #expect(WidgetFile.read(from: url) != nil)
+            data.append(0x20)
+            try data.write(to: url)
+            #expect(WidgetFile.read(from: url) == nil)
+        }
+    }
+
+    /// Without the check, the widgets would crash or show nonsense.
+    @Test(arguments: [("roundingGridMinutes", 0.0), ("roundingGridMinutes", -15), ("roundingGridMinutes", 7), ("writtenAt", 1e300),
+                      ("day", -1e300), ("finished", -1), ("finished", 1501), ("targets", -1), ("targets", 1441), ("running", 1e300)])
+    func impossibleValuesAreNotRead(key: String, value: Double) throws {
+        try withFile { url in
+            try WidgetFile.write(app.book.widgetSnapshot(calendar: .timetrack, roundingGridMinutes: 15), to: url)
+            var json = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+            switch key {
+            case "finished", "targets":
+                var items = try #require(json[key] as? [[String: Any]])
+                try #require(!items.isEmpty)
+                items[0]["minutes"] = Int(value)
+                json[key] = items
+            case "running":
+                var running = try #require(json[key] as? [String: Any])
+                running["start"] = value
+                json[key] = running
+            default: json[key] = value
+            }
+            let data = try JSONSerialization.data(withJSONObject: json)
+            // It is the value that is refused, not the format.
+            _ = try JSONDecoder().decode(WidgetSnapshot.self, from: data)
+            try data.write(to: url)
+            #expect(WidgetFile.read(from: url) == nil)
+        }
+    }
+
     @Test func withoutAHomeFolderWritingFails() {
         let snapshot = app.book.widgetSnapshot(calendar: .timetrack, roundingGridMinutes: 15)
         #expect(throws: CocoaError.self) { try WidgetFile.write(snapshot, to: nil) }

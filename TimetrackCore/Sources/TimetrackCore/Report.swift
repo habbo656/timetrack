@@ -102,7 +102,7 @@ extension [ReportDay] {
 
 extension ProjectBook {
     /// The rounding grids offered, in minutes.
-    public static let roundingGrids = [1, 5, 6, 10, 15, 30, 60]
+    public nonisolated static let roundingGrids = [1, 5, 6, 10, 15, 30, 60]
 
     /// The Days containing `days`, each with its Time Entries grouped by Project, then Activity. The running Time Entry
     /// counts up to `runningUntil` (the moment the Report was opened or refreshed), per-Project-per-Day durations are
